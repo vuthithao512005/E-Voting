@@ -1,0 +1,48 @@
+# Node modules
+node_modules/
+**/node_modules/
+
+# Compilation output
+/dist/
+**/dist/
+
+# pnpm deploy output
+/bundle/
+
+# Hardhat Build Artifacts
+/artifacts/
+
+# Hardhat compilation cache
+/cache/
+
+# Typechain output
+/types/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Hardhat coverage reports
+/coverage/
+
+# Gas snapshot files
+/.gas-snapshot
+
+# Snapshot cheatcodes output
+/snapshots/
+
+# Circom / ZKP generated files
+circuits/build/
+*.wasm
+*.zkey
+*.ptau
+*.r1cs
+
+# Private keys and local secrets
+*.pem
+*.key
+
+# Operating system files
+.DS_Store
+Thumbs.db
