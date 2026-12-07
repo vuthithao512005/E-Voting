@@ -46,3 +46,6 @@ circuits/build/
 # Operating system files
 .DS_Store
 Thumbs.db
+# Local backups
+backup-before-github/
+frontend/backup-before-evoting/
