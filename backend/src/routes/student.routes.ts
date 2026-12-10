@@ -73,7 +73,12 @@ router.post("/bulk", async (req, res) => {
   if (new Set(emails).size !== emails.length) return res.status(409).json({ message: "File co email bi trung." });
 
   const existing = await prisma.student.findMany({
-    where: { OR: [{ studentCode: { in: normalized.map(x => x.studentCode) } }, { email: { in: emails } }] },
+    where: {
+      OR: [
+        ...normalized.map(item => ({ studentCode: { equals: item.studentCode, mode: "insensitive" as const } })),
+        ...emails.map(email => ({ email: { equals: email, mode: "insensitive" as const } }))
+      ]
+    },
     select: { studentCode: true, email: true }
   });
   if (existing.length) return res.status(409).json({
