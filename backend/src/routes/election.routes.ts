@@ -117,6 +117,68 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
   res.status(201).json({ message: "Them ung vien thanh cong.", data: candidate });
 });
 
+router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  const candidateId = req.params.candidateId;
+
+  if (!electionId || typeof candidateId !== "string") {
+    return res.status(400).json({ message: "ID cuoc bau cu hoac ung vien khong hop le." });
+  }
+
+  const schema = z.object({
+    candidateCode: z.string().trim().min(1).optional(),
+    fullName: z.string().trim().min(2).optional(),
+    manifesto: z.string().trim().max(2000).nullable().optional()
+  }).refine(data => Object.keys(data).length > 0, {
+    message: "Can cung cap it nhat mot thong tin de cap nhat."
+  });
+
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      message: "Thong tin cap nhat ung vien khong hop le.",
+      errors: parsed.error.flatten()
+    });
+  }
+
+  const existing = await prisma.candidate.findFirst({
+    where: { id: candidateId, electionId },
+    select: { id: true }
+  });
+
+  if (!existing) {
+    return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
+  }
+
+  const candidate = await prisma.candidate.update({
+    where: { id: candidateId },
+    data: parsed.data
+  });
+
+  return res.json({ message: "Cap nhat ung vien thanh cong.", data: candidate });
+});
+
+router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  const candidateId = req.params.candidateId;
+
+  if (!electionId || typeof candidateId !== "string") {
+    return res.status(400).json({ message: "ID cuoc bau cu hoac ung vien khong hop le." });
+  }
+
+  const existing = await prisma.candidate.findFirst({
+    where: { id: candidateId, electionId },
+    select: { id: true }
+  });
+
+  if (!existing) {
+    return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
+  }
+
+  await prisma.candidate.delete({ where: { id: candidateId } });
+  return res.json({ message: "Da xoa ung vien." });
+});
+
 router.get("/:id/eligibility/me", authenticate, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
