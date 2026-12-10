@@ -5,18 +5,30 @@ import authRoutes from "./routes/auth.routes.js";
 import studentRoutes from "./routes/student.routes.js";
 import electionRoutes from "./routes/election.routes.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
+import { prisma } from "./config/database.js";
 
 const app = express();
 
 app.use(cors({ origin: env.CORS_ORIGIN.split(",").map(value => value.trim()) }));
 app.use(express.json({ limit: "1mb" }));
 
-app.get("/api/health", (_req, res) => {
-  res.json({
-    status: "ok",
-    service: "E-Voting Backend",
-    timestamp: new Date().toISOString()
-  });
+app.get("/api/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.json({
+      status: "ok",
+      database: "ok",
+      service: "E-Voting Backend",
+      timestamp: new Date().toISOString()
+    });
+  } catch {
+    return res.status(503).json({
+      status: "error",
+      database: "error",
+      service: "E-Voting Backend",
+      timestamp: new Date().toISOString()
+    });
+  }
 });
 
 app.use("/api/auth", authRoutes);
