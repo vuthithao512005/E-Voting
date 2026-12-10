@@ -87,7 +87,7 @@ router.post("/bulk", async (req, res) => {
 
   const normalized = parsed.data.students.map((item) => ({
     studentCode: item.studentCode.trim(),
-    fullName: item.fullName.trim().replace(/\\s+/g, " "),
+    fullName: item.fullName.trim().replace(/\s+/g, " "),
     email: item.email.trim().toLowerCase(),
     password: item.password
   }));
@@ -126,11 +126,20 @@ router.post("/bulk", async (req, res) => {
 });
 
 router.delete("/:id", async (req, res) => {
-  const result = await prisma.student.deleteMany({ where: { id: req.params.id, role: "STUDENT" } });
-  if (result.count === 0) {
-    return res.status(404).json({ message: "Khong tim thay tai khoan sinh vien." });
-  }
-  res.json({ message: "Da xoa sinh vien." });
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Student" WHERE "id" = ${req.params.id}::uuid FOR UPDATE`;
+    const student = await tx.student.findFirst({
+      where: { id: req.params.id, role: "STUDENT" },
+      select: { id: true, _count: { select: { participations: true } } }
+    });
+    if (!student) return "NOT_FOUND" as const;
+    if (student._count.participations > 0) return "HAS_VOTES" as const;
+    await tx.student.delete({ where: { id: student.id } });
+    return "DELETED" as const;
+  });
+  if (result === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay tai khoan sinh vien." });
+  if (result === "HAS_VOTES") return res.status(409).json({ message: "Khong the xoa sinh vien da tham gia bo phieu de bao toan lich su." });
+  return res.json({ message: "Da xoa sinh vien." });
 });
 
 export default router;
