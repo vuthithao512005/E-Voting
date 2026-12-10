@@ -185,15 +185,15 @@ function App() {
   function parseImportCsv(text: string): string[][] {
     const rows: string[][] = [];
     let row: string[] = [], cell = "", quoted = false;
-    const input = text.replace(/^\\uFEFF/, "");
+    const input = text.replace(/^\uFEFF/, "");
     for (let i = 0; i < input.length; i++) {
       const ch = input[i];
       if (ch === '"') {
         if (quoted && input[i + 1] === '"') { cell += '"'; i++; }
         else quoted = !quoted;
       } else if (ch === "," && !quoted) { row.push(cell.trim()); cell = ""; }
-      else if ((ch === "\\n" || ch === "\\r") && !quoted) {
-        if (ch === "\\r" && input[i + 1] === "\\n") i++;
+      else if ((ch === "\n" || ch === "\\r") && !quoted) {
+        if (ch === "\\r" && input[i + 1] === "\n") i++;
         row.push(cell.trim()); cell = "";
         if (row.some(v => v !== "")) rows.push(row);
         row = [];
@@ -216,12 +216,13 @@ function App() {
       const requiredIndexes = kind === "students" ? [0,1,2,3] : kind === "elections" ? [0,2,3] : [0,1];
       if (requiredIndexes.some(column => !row[column]?.trim())) errors.push(`Dòng ${line}: thiếu trường bắt buộc.`);
       if (kind === "students" && row.length === 4) {
-        if (row[2] && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(row[2])) errors.push(`Dòng ${line}: email không hợp lệ.`);
+        if (row[2] && !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(row[2])) errors.push(`Dòng ${line}: email không hợp lệ.`);
         if (row[3] && row[3].length < 8) errors.push(`Dòng ${line}: mật khẩu phải có ít nhất 8 ký tự.`);
       }
       if (kind === "elections" && row.length === 4) {
+        const hasTimezone = value => /(?:Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/i.test(value.trim());
         const start = new Date(row[2]), end = new Date(row[3]);
-        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) errors.push(`Dòng ${line}: ngày giờ không hợp lệ hoặc kết thúc không sau bắt đầu.`);
+        if (!hasTimezone(row[2]) || !hasTimezone(row[3]) || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) errors.push(`Dòng ${line}: ngày giờ phải đúng ISO 8601 có múi giờ và kết thúc sau bắt đầu.`);
       }
       if (kind !== "elections" && row.length === expected) {
         const key = kind === "students" ? row[0].trim().toLowerCase() : row[0].trim().toLowerCase();
@@ -311,7 +312,7 @@ function App() {
     const token = sessionStorage.getItem("evoting_token");
     if (!token || !selectedElectionId) return;
     const normalizedCode = candidateCode.trim();
-    const normalizedName = candidateName.trim().replace(/\\s+/g, " ");
+    const normalizedName = candidateName.trim().replace(/\s+/g, " ");
     const normalizedManifesto = candidateManifesto.trim();
     if (!normalizedCode || normalizedName.length < 2) {
       setActionError("Mã ứng viên và họ tên không được để trống; họ tên tối thiểu 2 ký tự.");
@@ -337,7 +338,7 @@ function App() {
     const token = sessionStorage.getItem("evoting_token");
     if (!token || !selectedElectionId || !editingCandidateId) return;
     const normalizedCode = candidateCode.trim();
-    const normalizedName = candidateName.trim().replace(/\\s+/g, " ");
+    const normalizedName = candidateName.trim().replace(/\s+/g, " ");
     if (!normalizedCode || normalizedName.length < 2) {
       setActionError("Mã ứng viên không được để trống; họ tên tối thiểu 2 ký tự.");
       return;
@@ -811,7 +812,7 @@ function App() {
                   </tbody></table></div>
                   <p className="muted-note">Kết quả được tổng hợp từ bảng phiếu bầu. API chỉ cho phép quản trị viên xem khi trạng thái cuộc bầu cử là CLOSED; dữ liệu không chứa danh tính người bỏ phiếu.</p>
                 </>}
-                <div className="panel-heading"><div><h3>Báo cáo quản trị tổng quan</h3><p>Thống kê số lượng cuộc bầu cử, sinh viên và ứng viên.</p></div><button className="secondary-button" onClick={()=>{const rows=[["Cuộc bầu cử","Trạng thái","Ứng viên","Cử tri đủ điều kiện"],...elections.map(e=>[e.title,e.status,String(e.candidates?.length||0),String(e._count?.eligibilities||0)])];const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="bao-cao-e-voting.csv";a.click();URL.revokeObjectURL(url);}}>Xuất CSV</button></div>
+                <div className="panel-heading"><div><h3>Báo cáo quản trị tổng quan</h3><p>Thống kê số lượng cuộc bầu cử, sinh viên và ứng viên.</p></div><button className="secondary-button" onClick={()=>{const rows=[["Cuộc bầu cử","Trạng thái","Ứng viên","Cử tri đủ điều kiện"],...elections.map(e=>[e.title,e.status,String(e.candidates?.length||0),String(e._count?.eligibilities||0)])];const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="bao-cao-e-voting.csv";a.click();URL.revokeObjectURL(url);}}>Xuất CSV</button></div>
                 <div className="stats-grid report-stats-grid"><article className="metric-card"><strong>{elections.length}</strong><span className="metric-label">Tổng cuộc bầu cử</span></article><article className="metric-card"><strong>{students.length}</strong><span className="metric-label">Tài khoản sinh viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e.candidates?.length||0),0)}</strong><span className="metric-label">Ứng viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e._count?.eligibilities||0),0)}</strong><span className="metric-label">Lượt đủ điều kiện</span></article></div>
               </section>}
               
