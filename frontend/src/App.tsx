@@ -50,6 +50,10 @@ function App() {
   const [darkMode, setDarkMode] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [englishMode, setEnglishMode] = useState(false);
+  const [voteStatuses, setVoteStatuses] = useState<Record<string, { eligible: boolean; hasVoted: boolean }>>({});
+  const [selectedVoteElectionId, setSelectedVoteElectionId] = useState("");
+  const [selectedCandidateId, setSelectedCandidateId] = useState("");
+  const [voteSubmitting, setVoteSubmitting] = useState(false);
 
   const translate = (vi: string, en: string) => englishMode ? en : vi;
 
@@ -228,6 +232,42 @@ function App() {
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
   }
 
+  async function submitVote() {
+    if (!selectedVoteElectionId || !selectedCandidateId) {
+      setActionError("Vui lòng chọn một ứng viên trước khi bỏ phiếu.");
+      return;
+    }
+    const election = elections.find((item) => item.id === selectedVoteElectionId);
+    const candidate = election?.candidates?.find((item: any) => item.id === selectedCandidateId);
+    if (!election || !candidate) return;
+    if (!window.confirm(`Bạn xác nhận bỏ phiếu cho ứng viên ${candidate.fullName}? Sau khi gửi, bạn không thể thay đổi lựa chọn.`)) return;
+
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    setVoteSubmitting(true);
+    setActionError("");
+    setActionMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${selectedVoteElectionId}/vote`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ candidateId: selectedCandidateId })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể gửi phiếu bầu.");
+      setVoteStatuses((current) => ({
+        ...current,
+        [selectedVoteElectionId]: { eligible: true, hasVoted: true }
+      }));
+      setSelectedCandidateId("");
+      setActionMessage("Bỏ phiếu thành công. Phiếu của bạn đã được ghi nhận.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra khi bỏ phiếu.");
+    } finally {
+      setVoteSubmitting(false);
+    }
+  }
+
   async function addEligibility(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const token = localStorage.getItem("evoting_token");
@@ -280,6 +320,29 @@ function App() {
       if (token) loadElections(token);
     }
   }, [user?.id]);
+
+  useEffect(() => {
+    if (user?.role !== "STUDENT" || elections.length === 0) return;
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    let active = true;
+    Promise.all(elections.map(async (election) => {
+      try {
+        const response = await fetch(`${API_URL}/api/elections/${election.id}/eligibility/me`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!response.ok) return null;
+        const data = await response.json();
+        return [election.id, { eligible: Boolean(data.eligible), hasVoted: Boolean(data.hasVoted) }] as const;
+      } catch {
+        return null;
+      }
+    })).then((results) => {
+      if (!active) return;
+      setVoteStatuses(Object.fromEntries(results.filter((item): item is NonNullable<typeof item> => item !== null)));
+    });
+    return () => { active = false; };
+  }, [user?.id, user?.role, elections]);
 
   useEffect(() => {
     let active = true;
@@ -478,7 +541,31 @@ function App() {
                 <p className="muted-note">Báo cáo hiện phản ánh dữ liệu quản trị và danh sách đủ điều kiện. Hệ thống chưa lưu lá phiếu nên chưa thể thống kê số người đã bỏ phiếu hoặc kết quả kiểm phiếu.</p>
               </section>}
 
-              {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card placeholder-panel"><span className="placeholder-icon">▣</span><h3>Chức năng bỏ phiếu đang chờ tích hợp</h3><p>Tài khoản hiện có thể xem danh sách cuộc bầu cử. Để bỏ phiếu an toàn, Backend cần bổ sung mô hình lá phiếu, kiểm tra quyền cử tri và cơ chế chống bỏ phiếu trùng trước khi mở chức năng này.</p></section>}
+              {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card voting-workspace">
+                <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div></div>
+                {elections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào.</div> : <div className="voting-election-list">
+                  {elections.map((election: any) => {
+                    const status = voteStatuses[election.id];
+                    const isOpen = election.status === "OPEN" && Date.now() >= new Date(election.startAt).getTime() && Date.now() <= new Date(election.endAt).getTime();
+                    const selected = selectedVoteElectionId === election.id;
+                    return <article className={`voting-election-card ${selected ? "selected" : ""}`} key={election.id}>
+                      <div className="voting-election-header">
+                        <div><strong>{election.title}</strong><p>{election.description || "Không có mô tả."}</p><small>{new Date(election.startAt).toLocaleString("vi-VN")} – {new Date(election.endAt).toLocaleString("vi-VN")}</small></div>
+                        <span className={`status-pill ${status?.hasVoted ? "closed" : isOpen ? "open" : "draft"}`}>{status?.hasVoted ? "Đã bỏ phiếu" : isOpen ? "Đang mở" : "Chưa mở / Đã kết thúc"}</span>
+                      </div>
+                      {!status ? <p className="voting-note">Đang kiểm tra quyền tham gia...</p> : !status.eligible ? <p className="voting-note">Tài khoản của bạn chưa được cấp quyền tham gia cuộc bầu cử này.</p> : status.hasVoted ? <p className="voting-success">✓ Phiếu của bạn đã được ghi nhận. Bạn không thể bỏ phiếu lần thứ hai.</p> : !isOpen ? <p className="voting-note">Cuộc bầu cử hiện chưa trong thời gian nhận phiếu.</p> : <>
+                        <button type="button" className="secondary-button voting-select-election" onClick={() => { setSelectedVoteElectionId(selected ? "" : election.id); setSelectedCandidateId(""); }}>{selected ? "Thu gọn" : "Xem ứng viên và bỏ phiếu"}</button>
+                        {selected && <div className="candidate-choice-list">
+                          {(election.candidates || []).length === 0 ? <div className="empty-state">Cuộc bầu cử chưa có ứng viên.</div> : election.candidates.map((candidate: any) => <button type="button" key={candidate.id} className={`candidate-choice ${selectedCandidateId === candidate.id ? "active" : ""}`} onClick={() => setSelectedCandidateId(candidate.id)}>
+                            <span className="candidate-choice-radio">{selectedCandidateId === candidate.id ? "●" : "○"}</span><span><strong>{candidate.fullName}</strong><small>Mã ứng viên: {candidate.candidateCode}</small>{candidate.manifesto && <p>{candidate.manifesto}</p>}</span>
+                          </button>)}
+                          <div className="vote-submit-row"><span>{selectedCandidateId ? "Đã chọn một ứng viên." : "Bạn chưa chọn ứng viên."}</span><button type="button" className="primary-button" disabled={!selectedCandidateId || voteSubmitting} onClick={submitVote}>{voteSubmitting ? "Đang gửi phiếu..." : "Xác nhận bỏ phiếu"}</button></div>
+                        </div>}
+                      </>}
+                    </article>;
+                  })}
+                </div>}
+              </section>}
 
             </main>
             <footer className="footer">E‑Voting © 2026 · Hệ thống bỏ phiếu điện tử minh bạch</footer>
