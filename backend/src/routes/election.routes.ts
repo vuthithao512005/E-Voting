@@ -7,7 +7,7 @@ const router = Router();
 
 function getElectionId(req: import("express").Request): string | null {
   const id = req.params.id;
-  return typeof id === "string" ? id : null;
+  return typeof id === "string" && z.string().uuid().safeParse(id).success ? id : null;
 }
 
 const electionSchema = z.object({
@@ -199,7 +199,7 @@ router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res)
   })).min(1).max(500) });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Danh sach ung vien khong hop le.", errors: parsed.error.flatten() });
-  const rows = parsed.data.candidates.map(x => ({ ...x, fullName: x.fullName.replace(/\\s+/g, " ") }));
+  const rows = parsed.data.candidates.map(x => ({ ...x, fullName: x.fullName.replace(/\s+/g, " ") }));
   const codes = rows.map(x => x.candidateCode);
   if (new Set(codes).size !== codes.length) return res.status(409).json({ message: "File co ma ung vien bi trung." });
   const result = await prisma.$transaction(async tx => {
@@ -224,7 +224,7 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
   const electionId = getElectionId(req);
   const candidateId = req.params.candidateId;
 
-  if (!electionId || typeof candidateId !== "string") {
+  if (!electionId || typeof candidateId !== "string" || !z.string().uuid().safeParse(candidateId).success) {
     return res.status(400).json({ message: "ID cuoc bau cu hoac ung vien khong hop le." });
   }
 
