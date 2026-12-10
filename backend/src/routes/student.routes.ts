@@ -25,6 +25,7 @@ router.get("/", async (_req, res) => {
       role: true,
       createdAt: true
     },
+    where: { role: "STUDENT" },
     orderBy: { createdAt: "desc" }
   });
   res.json({ data: students });
@@ -54,7 +55,10 @@ router.post("/", async (req, res) => {
 });
 
 router.delete("/:id", async (req, res) => {
-  await prisma.student.delete({ where: { id: req.params.id } });
+  const result = await prisma.student.deleteMany({ where: { id: req.params.id, role: "STUDENT" } });
+  if (result.count === 0) {
+    return res.status(404).json({ message: "Khong tim thay tai khoan sinh vien." });
+  }
   res.json({ message: "Da xoa sinh vien." });
 });
 
