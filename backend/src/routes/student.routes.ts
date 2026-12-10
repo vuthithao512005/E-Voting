@@ -127,6 +127,10 @@ router.post("/bulk", async (req, res) => {
 });
 
 router.delete("/:id", async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) {
+    return res.status(400).json({ message: "ID sinh vien khong hop le." });
+  }
+
   const result = await prisma.$transaction(async (tx) => {
     const student = await tx.student.findFirst({
       where: { id: req.params.id, role: "STUDENT" },
