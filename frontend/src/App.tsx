@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
 
 const API_URL = "http://localhost:3000";
@@ -45,6 +45,7 @@ function App() {
   const [eligibilityCode, setEligibilityCode] = useState("");
   const [eligibleStudents, setEligibleStudents] = useState<any[]>([]);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
+  const eligibilityRequestId = useRef(0);
   const [candidateCode, setCandidateCode] = useState("");
   const [candidateName, setCandidateName] = useState("");
   const [candidateManifesto, setCandidateManifesto] = useState("");
@@ -374,8 +375,14 @@ function App() {
 
 
   async function loadEligibleStudents(electionId: string) {
+    const requestId = ++eligibilityRequestId.current;
     const token = sessionStorage.getItem("evoting_token");
-    if (!token || !electionId) { setEligibleStudents([]); return; }
+    if (!token || !electionId) {
+      setEligibleStudents([]);
+      setEligibilityLoading(false);
+      return;
+    }
+    setEligibleStudents([]);
     setEligibilityLoading(true);
     try {
       const response = await fetch(`${API_URL}/api/elections/${electionId}/eligibility`, {
@@ -383,11 +390,15 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được danh sách cử tri.");
-      setEligibleStudents(data.data || []);
+      if (requestId === eligibilityRequestId.current) setEligibleStudents(data.data || []);
     } catch (err) {
-      setEligibleStudents([]);
-      setActionError(err instanceof Error ? err.message : "Không tải được danh sách cử tri.");
-    } finally { setEligibilityLoading(false); }
+      if (requestId === eligibilityRequestId.current) {
+        setEligibleStudents([]);
+        setActionError(err instanceof Error ? err.message : "Không tải được danh sách cử tri.");
+      }
+    } finally {
+      if (requestId === eligibilityRequestId.current) setEligibilityLoading(false);
+    }
   }
 
   async function removeEligibility(student: any) {
