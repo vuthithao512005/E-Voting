@@ -278,7 +278,7 @@ router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async 
   const electionId = getElectionId(req);
   const candidateId = req.params.candidateId;
 
-  if (!electionId || typeof candidateId !== "string") {
+  if (!electionId || typeof candidateId !== "string" || !z.string().uuid().safeParse(candidateId).success) {
     return res.status(400).json({ message: "ID cuoc bau cu hoac ung vien khong hop le." });
   }
 
