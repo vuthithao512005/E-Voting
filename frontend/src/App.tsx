@@ -293,8 +293,13 @@ function App() {
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
   }
 
-  async function deleteStudent(id: string) {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa tài khoản sinh viên này?")) return;
+  async function deleteStudent(student: any) {
+    const participationCount = Number(student._count?.participations || 0);
+    const warning = participationCount > 0
+      ? "Sinh viên " + student.studentCode + " đã tham gia " + participationCount + " lượt bầu cử. Nếu xóa tài khoản, thông tin định danh sẽ bị xóa và lịch sử tham gia vẫn được giữ ở dạng ẩn danh để bảo toàn thống kê. Bạn có chắc chắn muốn tiếp tục?"
+      : "Bạn có chắc chắn muốn xóa tài khoản sinh viên " + student.studentCode + "?";
+    if (!window.confirm(warning)) return;
+    const id = student.id;
     const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setActionError(""); setActionMessage("");
@@ -302,7 +307,7 @@ function App() {
       const response = await fetch(`${API_URL}/api/students/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể xóa sinh viên.");
-      setActionMessage("Đã xóa tài khoản sinh viên.");
+      setActionMessage(data.message || "Đã xóa tài khoản sinh viên.");
       await loadStudents();
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
   }
@@ -777,7 +782,7 @@ function App() {
               {activeSection === "Sinh viên" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{translate("Quản lý sinh viên","Student Management")}</h3><p>{translate("Tạo tài khoản và quản lý danh sách sinh viên trong hệ thống.","Create accounts and manage the student directory.")}</p></div><button className="primary-button" onClick={()=>setShowStudentForm(!showStudentForm)}>＋ Thêm sinh viên</button></div>{renderBulkImport()}
                 {showStudentForm && <form className="election-form" onSubmit={createStudent}><div className="form-dates"><label>Mã sinh viên<input required minLength={2} value={studentForm.studentCode} onChange={e=>setStudentForm({...studentForm,studentCode:e.target.value})}/></label><label>Họ và tên<input required minLength={2} value={studentForm.fullName} onChange={e=>setStudentForm({...studentForm,fullName:e.target.value})}/></label></div><label>Email<input required type="email" value={studentForm.email} onChange={e=>setStudentForm({...studentForm,email:e.target.value})}/></label><label>Mật khẩu tạm thời<input required minLength={8} type="password" value={studentForm.password} onChange={e=>setStudentForm({...studentForm,password:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setShowStudentForm(false)}>Hủy</button><button className="primary-button">Tạo tài khoản</button></div></form>}
-                <div className="student-list-summary"><span><strong>{students.length}</strong> tài khoản sinh viên</span><span>Chỉ hiển thị tài khoản có vai trò Sinh viên</span></div><div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td><span className="status-pill student-role">Sinh viên</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s.id)}>Xóa</button></td></tr>)}</tbody></table></div>
+                <div className="student-list-summary"><span><strong>{students.length}</strong> tài khoản sinh viên</span><span>Chỉ hiển thị tài khoản có vai trò Sinh viên</span></div><div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td><span className="status-pill student-role">Sinh viên</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s)}>Xóa</button></td></tr>)}</tbody></table></div>
                 {students.length===0 && <div className="empty-state">Chưa có sinh viên hoặc chưa tải được dữ liệu.</div>}
               </section>}
 
