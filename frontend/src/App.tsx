@@ -81,7 +81,7 @@ function App() {
 
   async function createElection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setActionMessage("");
     setActionError("");
@@ -121,7 +121,7 @@ function App() {
   }
 
   async function updateElectionStatus(id: string, status: string) {
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setActionMessage("");
     setActionError("");
@@ -142,7 +142,7 @@ function App() {
 
   async function deleteElection(id: string) {
     if (!window.confirm("Bạn có chắc chắn muốn xóa cuộc bầu cử này?")) return;
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setActionMessage("");
     setActionError("");
@@ -162,7 +162,7 @@ function App() {
 
 
   async function loadStudents() {
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     const response = await fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } });
     const data = await response.json();
@@ -172,7 +172,7 @@ function App() {
 
   async function createStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setActionError(""); setActionMessage("");
     try {
@@ -192,7 +192,7 @@ function App() {
 
   async function deleteStudent(id: string) {
     if (!window.confirm("Bạn có chắc chắn muốn xóa tài khoản sinh viên này?")) return;
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setActionError(""); setActionMessage("");
     try {
@@ -206,7 +206,7 @@ function App() {
 
   async function createCandidate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token || !selectedElectionId) return;
     setActionError(""); setActionMessage("");
     try {
@@ -225,7 +225,7 @@ function App() {
 
   async function addEligibility(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token || !selectedElectionId) return;
     setActionError("");
     setActionMessage("");
@@ -247,7 +247,7 @@ function App() {
 
   async function deleteCandidate(electionId: string, candidateId: string) {
     if (!window.confirm("Bạn có chắc chắn muốn xóa ứng viên này?")) return;
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setActionError(""); setActionMessage("");
     try {
@@ -269,7 +269,7 @@ function App() {
     if (!election || !candidate) return;
     if (!window.confirm(`Bạn xác nhận bỏ phiếu cho ứng viên ${candidate.fullName}? Sau khi gửi, bạn không thể thay đổi lựa chọn.`)) return;
 
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setVoteSubmitting(true);
     setActionError("");
@@ -297,7 +297,7 @@ function App() {
 
 
   async function loadElectionResults(electionId: string) {
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token || !electionId) return;
     setResultsLoading(true);
     setElectionResults(null);
@@ -317,7 +317,7 @@ function App() {
   }
 
   async function loadDashboardData() {
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     setDashboardRefreshing(true);
     setActionError("");
@@ -353,14 +353,14 @@ function App() {
   useEffect(() => {
     if (user?.role === "ADMIN") loadDashboardData();
     else if (user?.role === "STUDENT") {
-      const token = localStorage.getItem("evoting_token");
+      const token = sessionStorage.getItem("evoting_token");
       if (token) loadElections(token);
     }
   }, [user?.id]);
 
   useEffect(() => {
     if (user?.role !== "STUDENT" || elections.length === 0) return;
-    const token = localStorage.getItem("evoting_token");
+    const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     let active = true;
     Promise.all(elections.map(async (election) => {
@@ -401,7 +401,7 @@ function App() {
         }
       }
 
-      const token = localStorage.getItem("evoting_token");
+      const token = sessionStorage.getItem("evoting_token");
 
       if (!token) {
         if (active) {
@@ -417,7 +417,7 @@ function App() {
         });
 
         if (!response.ok) {
-          localStorage.removeItem("evoting_token");
+          sessionStorage.removeItem("evoting_token");
           if (active) {
             setUser(null);
             setSessionOnline(false);
@@ -477,7 +477,7 @@ function App() {
 
       const result = data as LoginResponse;
 
-      localStorage.setItem("evoting_token", result.token);
+      sessionStorage.setItem("evoting_token", result.token);
       setUser(result.user);
       setPassword("");
     } catch (err) {
@@ -492,7 +492,7 @@ function App() {
   }
 
   function handleLogout() {
-    localStorage.removeItem("evoting_token");
+    sessionStorage.removeItem("evoting_token");
     setUser(null);
     setStudentCode("");
     setPassword("");
@@ -565,7 +565,7 @@ function App() {
                     <div className="activity-summary"><div><strong>{elections.length}</strong><span>Tổng cuộc bầu cử</span></div><div><strong>{elections.filter((item) => item.status === "SCHEDULED").length}</strong><span>Sắp diễn ra</span></div><div><strong>{elections.filter((item) => item.status === "CLOSED").length}</strong><span>Đã kết thúc</span></div></div>
                     <div className="status-breakdown">{[{label:"Bản nháp",status:"DRAFT",color:"draft"},{label:"Đã lên lịch",status:"SCHEDULED",color:"scheduled"},{label:"Đang mở",status:"OPEN",color:"open"},{label:"Đã đóng",status:"CLOSED",color:"closed"}].map((entry) => { const count = elections.filter((item) => item.status === entry.status).length; const percent = elections.length ? (count / elections.length) * 100 : 0; return <div className="status-breakdown-row" key={entry.status}><div><span>{entry.label}</span><strong>{count}</strong></div><div className="status-track"><i className={entry.color} style={{width:`${percent}%`}} /></div></div>; })}</div>
                   </article>
-                  <article className="panel-card support-panel"><div className="panel-heading"><div><h3>Trạng thái hệ thống</h3><p>Kiểm tra kết nối Backend trực tiếp</p></div><span className={`live-badge ${backendOnline ? "" : "offline-badge"}`}>{backendOnline ? "ĐANG HOẠT ĐỘNG" : "CHƯA KẾT NỐI"}</span></div><div className="system-status"><div className={`status-ring ${backendOnline ? "" : "status-offline"}`}>{backendOnline ? "✓" : "!"}</div><div><strong>{backendOnline ? "Backend sẵn sàng" : "Không thể xác nhận Backend"}</strong><p>{backendOnline ? "API phản hồi thành công tại thời điểm kiểm tra." : "Kiểm tra máy chủ API và thử làm mới dữ liệu."}</p></div></div><div className="status-progress"><span className={backendOnline ? "" : "status-disabled"}/><span className={sessionOnline ? "" : "status-disabled"}/><span className={databaseOnline ? "" : "status-disabled"}/></div><div className="status-legend"><span>API</span><span>Phiên đăng nhập</span><span>Kết nối dữ liệu</span></div></article>
+                  <article className="panel-card support-panel"><div className="panel-heading"><div><h3>{translate("Trạng thái hệ thống","System Status")}</h3><p>{translate("Kiểm tra kết nối Backend trực tiếp","Live Backend connection check")}</p></div><span className={`live-badge ${backendOnline ? "" : "offline-badge"}`}>{backendOnline ? translate("ĐANG HOẠT ĐỘNG","ONLINE") : translate("CHƯA KẾT NỐI","OFFLINE")}</span></div><div className="system-status"><div className={`status-ring ${backendOnline ? "" : "status-offline"}`}>{backendOnline ? "✓" : "!"}</div><div><strong>{backendOnline ? translate("Backend sẵn sàng","Backend ready") : translate("Không thể xác nhận Backend","Backend unavailable")}</strong><p>{backendOnline ? translate("API phản hồi thành công tại thời điểm kiểm tra.","API responded successfully at the time of the check.") : translate("Kiểm tra máy chủ API và thử làm mới dữ liệu.","Check the API server and refresh the data.")}</p></div></div><div className="status-progress"><span className={backendOnline ? "" : "status-disabled"}/><span className={sessionOnline ? "" : "status-disabled"}/><span className={databaseOnline ? "" : "status-disabled"}/></div><div className="status-legend"><span>API</span><span>{translate("Phiên đăng nhập","Session")}</span><span>{translate("Kết nối dữ liệu","Database")}</span></div></article>
                 </section>
                 <section className="panel-card recent-panel"><div className="panel-heading"><div><h3>{translate("Cuộc bầu cử gần đây","Recent elections")}</h3><p>{translate("Danh sách các hoạt động mới nhất","Latest activity")}</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Quản lý cuộc bầu cử →</button></div>{elections.length === 0 ? <div className="empty-state">Chưa có dữ liệu bầu cử. Hãy tạo cuộc bầu cử đầu tiên.</div> : <div className="table-wrap"><table><thead><tr><th>TÊN CUỘC BẦU CỬ</th><th>THỜI GIAN</th><th>ỨNG VIÊN</th><th>TRẠNG THÁI</th></tr></thead><tbody>{elections.slice(0,5).map((item) => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.description || "Không có mô tả"}</small></td><td>{new Date(item.startAt).toLocaleDateString("vi-VN")} – {new Date(item.endAt).toLocaleDateString("vi-VN")}</td><td>{item.candidates?.length || 0}</td><td><span className={`status-pill ${String(item.status).toLowerCase()}`}>{({DRAFT:"Bản nháp",SCHEDULED:"Sắp diễn ra",OPEN:"Đang diễn ra",CLOSED:"Đã kết thúc"} as Record<string,string>)[item.status] || item.status}</span></td></tr>)}</tbody></table></div>}</section>
               </> : <>
