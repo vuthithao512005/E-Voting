@@ -315,3 +315,33 @@ td strong,td small { display: block; } td strong { color: #5d596c; font-size: 11
  .activity-summary strong { font-size: 19px; }
  .login-card { padding: 22px; }
 }
+
+
+/* Dashboard live-data enhancements */
+.heading-tools { display: flex; align-items: center; gap: 16px; }
+.refresh-button { border: 1px solid #e8e6f0; border-radius: 6px; padding: 9px 13px; background: #fff; color: #7367f0; font-size: 11px; font-weight: 600; box-shadow: 0 2px 7px rgba(76,78,100,.04); }
+.refresh-button:hover:not(:disabled) { background: #f5f4ff; border-color: #c9c4fb; }
+.refresh-button:disabled { opacity: .6; cursor: wait; }
+.dashboard-stats-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.dashboard-stats-grid .hero-analytics { grid-column: span 2; }
+.dashboard-stats-grid .metric-card { min-height: 190px; }
+.status-breakdown { display: grid; gap: 13px; margin-top: 23px; }
+.status-breakdown-row > div:first-child { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; color: #6f6b7d; font-size: 10px; }
+.status-breakdown-row strong { color: #5d596c; font-size: 11px; }
+.status-track { height: 8px; overflow: hidden; border-radius: 20px; background: #f1f0f4; }
+.status-track i { display: block; height: 100%; min-width: 0; border-radius: inherit; background: #a5a3ae; transition: width .3s ease; }
+.status-track i.scheduled { background: #00cfe8; }
+.status-track i.open { background: #28c76f; }
+.status-track i.closed { background: #ea5455; }
+.offline-badge { color: #ea5455; background: #fff0f0; }
+.status-ring.status-offline { color: #ea5455; border-color: #fff0f0; }
+.status-progress .status-disabled { background: #ecebf0; }
+@media(max-width:1100px) {
+  .dashboard-stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dashboard-stats-grid .hero-analytics { grid-column: 1 / -1; }
+}
+@media(max-width:760px) {
+  .dashboard-stats-grid { grid-template-columns: 1fr; }
+  .dashboard-stats-grid .hero-analytics { grid-column: auto; }
+  .heading-tools { align-items: flex-end; flex-direction: column; gap: 8px; }
+}
