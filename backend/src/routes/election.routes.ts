@@ -193,7 +193,138 @@ router.get("/:id/eligibility/me", authenticate, async (req, res) => {
     select: { id: true }
   });
 
-  res.json({ eligible: Boolean(eligibility) });
+  const participation = await prisma.voteParticipation.findUnique({
+    where: {
+      electionId_studentId: {
+        electionId,
+        studentId: req.user!.id
+      }
+    },
+    select: { id: true }
+  });
+
+  res.json({
+    eligible: Boolean(eligibility),
+    hasVoted: Boolean(participation)
+  });
+});
+
+// Sinh vien bo phieu. Danh tinh chi duoc ghi trong VoteParticipation,
+// con Ballot khong chua studentId.
+router.post("/:id/vote", authenticate, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) {
+    return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  }
+
+  if (req.user!.role !== "STUDENT") {
+    return res.status(403).json({ message: "Chi sinh vien moi duoc bo phieu." });
+  }
+
+  const schema = z.object({
+    candidateId: z.string().uuid()
+  });
+  const parsed = schema.safeParse(req.body);
+
+  if (!parsed.success) {
+    return res.status(400).json({ message: "Vui long chon ung vien hop le." });
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const election = await tx.election.findUnique({
+        where: { id: electionId },
+        select: { id: true, status: true, startAt: true, endAt: true }
+      });
+
+      if (!election) {
+        return { error: "NOT_FOUND" as const };
+      }
+
+      const now = new Date();
+      if (
+        election.status !== "OPEN" ||
+        now < election.startAt ||
+        now > election.endAt
+      ) {
+        return { error: "ELECTION_CLOSED" as const };
+      }
+
+      const eligibility = await tx.eligibility.findUnique({
+        where: {
+          electionId_studentId: {
+            electionId,
+            studentId: req.user!.id
+          }
+        },
+        select: { id: true }
+      });
+
+      if (!eligibility) {
+        return { error: "NOT_ELIGIBLE" as const };
+      }
+
+      const candidate = await tx.candidate.findFirst({
+        where: {
+          id: parsed.data.candidateId,
+          electionId
+        },
+        select: { id: true }
+      });
+
+      if (!candidate) {
+        return { error: "INVALID_CANDIDATE" as const };
+      }
+
+      // Unique(electionId, studentId) ngan bo phieu hai lan,
+      // ke ca khi hai request den gan nhu dong thoi.
+      await tx.voteParticipation.create({
+        data: {
+          electionId,
+          studentId: req.user!.id
+        }
+      });
+
+      const ballot = await tx.ballot.create({
+        data: {
+          electionId,
+          candidateId: candidate.id
+        },
+        select: { id: true, createdAt: true }
+      });
+
+      return { ballot };
+    });
+
+    if ("error" in result) {
+      if (result.error === "NOT_FOUND") {
+        return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+      }
+      if (result.error === "ELECTION_CLOSED") {
+        return res.status(409).json({ message: "Cuoc bau cu chua mo hoac da ket thuc." });
+      }
+      if (result.error === "NOT_ELIGIBLE") {
+        return res.status(403).json({ message: "Ban khong co trong danh sach du dieu kien bo phieu." });
+      }
+      return res.status(400).json({ message: "Ung vien khong thuoc cuoc bau cu nay." });
+    }
+
+    return res.status(201).json({
+      message: "Bo phieu thanh cong.",
+      data: result.ballot
+    });
+  } catch (error) {
+    // Loi unique constraint cho biet sinh vien da co ban ghi tham gia.
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: string }).code === "P2002"
+    ) {
+      return res.status(409).json({ message: "Ban da bo phieu trong cuoc bau cu nay." });
+    }
+    throw error;
+  }
 });
 
 router.post("/:id/eligibility", authenticate, requireAdmin, async (req, res) => {
