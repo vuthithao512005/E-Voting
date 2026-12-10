@@ -76,20 +76,40 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     return res.status(400).json({ message: "Trang thai khong hop le." });
   }
 
+  const current = await prisma.election.findUnique({
+    where: { id: electionId },
+    select: { id: true, status: true }
+  });
+  if (!current) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  if (current.status === "CLOSED" && parsed.data.status !== "CLOSED") {
+    return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai hoac thay doi trang thai." });
+  }
+
   const election = await prisma.election.update({
     where: { id: electionId },
     data: { status: parsed.data.status }
   });
 
-  res.json({ message: "Cap nhat trang thai thanh cong.", data: election });
+  return res.json({ message: "Cap nhat trang thai thanh cong.", data: election });
 });
 
 router.delete("/:id", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
 
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+    select: { id: true, _count: { select: { ballots: true, participations: true } } }
+  });
+  if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  if (election._count.ballots > 0 || election._count.participations > 0) {
+    return res.status(409).json({
+      message: "Khong the xoa cuoc bau cu da phat sinh luot bo phieu. Hay giu lai de bao toan lich su."
+    });
+  }
+
   await prisma.election.delete({ where: { id: electionId } });
-  res.json({ message: "Da xoa cuoc bau cu." });
+  return res.json({ message: "Da xoa cuoc bau cu." });
 });
 
 router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
@@ -150,6 +170,13 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
     return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
   }
 
+  const ballotCount = await prisma.ballot.count({ where: { electionId, candidateId } });
+  if (ballotCount > 0) {
+    return res.status(409).json({
+      message: "Ung vien da co phieu bau, khong the sua thong tin de bao toan tinh chinh xac cua ket qua."
+    });
+  }
+
   const candidate = await prisma.candidate.update({
     where: { id: candidateId },
     data: parsed.data
@@ -173,6 +200,13 @@ router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async 
 
   if (!existing) {
     return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
+  }
+
+  const ballotCount = await prisma.ballot.count({ where: { electionId, candidateId } });
+  if (ballotCount > 0) {
+    return res.status(409).json({
+      message: "Ung vien da co phieu bau, khong the xoa."
+    });
   }
 
   await prisma.candidate.delete({ where: { id: candidateId } });
