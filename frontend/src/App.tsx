@@ -53,7 +53,7 @@ function App() {
   const [voteStatuses, setVoteStatuses] = useState<Record<string, { eligible: boolean; hasVoted: boolean }>>({});
   const [selectedVoteElectionId, setSelectedVoteElectionId] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
-  const [voteSubmitting, setVoteSubmitting] = useState(false);
+  const [voteSubmitting, setVoteSubmitting] = useState(false);\n  const [resultElectionId, setResultElectionId] = useState("");\n  const [electionResults, setElectionResults] = useState<any>(null);\n  const [resultsLoading, setResultsLoading] = useState(false);
 
   const translate = (vi: string, en: string) => englishMode ? en : vi;
 
@@ -287,6 +287,27 @@ function App() {
       setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra khi bỏ phiếu.");
     } finally {
       setVoteSubmitting(false);
+    }
+  }
+
+
+  async function loadElectionResults(electionId: string) {
+    const token = localStorage.getItem("evoting_token");
+    if (!token || !electionId) return;
+    setResultsLoading(true);
+    setElectionResults(null);
+    setActionError("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${electionId}/results`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Khong the tai ket qua bau cu.");
+      setElectionResults(data.data);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Khong the tai ket qua bau cu.");
+    } finally {
+      setResultsLoading(false);
     }
   }
 
@@ -555,12 +576,40 @@ function App() {
               </section>}
 
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
-                <div className="panel-heading"><div><h3>{translate("Báo cáo quản trị","Administration Report")}</h3><p>{translate("Thống kê dữ liệu cuộc bầu cử hiện có trong hệ thống.","Statistics for election data currently in the system.")}</p></div><button className="secondary-button" onClick={()=>{const rows=[["Cuộc bầu cử","Trạng thái","Ứng viên","Cử tri đủ điều kiện"],...elections.map(e=>[e.title,e.status,String(e.candidates?.length||0),String(e._count?.eligibilities||0)])];const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="bao-cao-e-voting.csv";a.click();URL.revokeObjectURL(url);}}>Xuất CSV</button></div>
+                <div className="panel-heading"><div><h3>{translate("Kết quả bầu cử","Election Results")}</h3><p>{translate("Thống kê tổng phiếu và số phiếu của từng ứng viên. Kết quả chỉ hiển thị sau khi cuộc bầu cử đóng.","Vote totals and candidate results. Results are available only after an election is closed.")}</p></div></div>
+                <div className="election-form">
+                  <label>Chọn cuộc bầu cử đã kết thúc
+                    <select value={resultElectionId} onChange={(e) => { setResultElectionId(e.target.value); setElectionResults(null); if (e.target.value) loadElectionResults(e.target.value); }}>
+                      <option value="">-- Chọn cuộc bầu cử --</option>
+                      {elections.filter((item) => item.status === "CLOSED").map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                    </select>
+                  </label>
+                </div>
+                {elections.every((item) => item.status !== "CLOSED") && <div className="empty-state">Chưa có cuộc bầu cử nào ở trạng thái Đã đóng. Kết quả chưa được công bố.</div>}
+                {resultsLoading && <div className="empty-state">Đang tải kết quả...</div>}
+                {electionResults && <>
+                  <div className="stats-grid report-stats-grid">
+                    <article className="metric-card"><strong>{electionResults.summary.totalVotes}</strong><span className="metric-label">Tổng số phiếu</span></article>
+                    <article className="metric-card"><strong>{electionResults.summary.eligibleCount}</strong><span className="metric-label">Cử tri đủ điều kiện</span></article>
+                    <article className="metric-card"><strong>{electionResults.summary.participationCount}</strong><span className="metric-label">Số người đã tham gia</span></article>
+                    <article className="metric-card"><strong>{electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">Tỷ lệ tham gia</span></article>
+                  </div>
+                  <div className="panel-heading"><div><h3>Kết quả theo ứng viên</h3><p>{electionResults.election.title}</p></div></div>
+                  {electionResults.candidates.length === 0 ? <div className="empty-state">Cuộc bầu cử không có ứng viên.</div> : <div className="status-breakdown">
+                    {electionResults.candidates.map((candidate: any) => <div className="status-breakdown-row" key={candidate.id}>
+                      <div><span>{candidate.fullName} ({candidate.candidateCode})</span><strong>{candidate.votes} phiếu · {candidate.percentage}%</strong></div>
+                      <div className="status-track"><i className="open" style={{ width: `${candidate.percentage}%` }} /></div>
+                    </div>)}
+                  </div>}
+                  <div className="table-wrap"><table><thead><tr><th>ỨNG VIÊN</th><th>SỐ PHIẾU</th><th>TỶ LỆ</th></tr></thead><tbody>
+                    {electionResults.candidates.map((candidate: any) => <tr key={candidate.id}><td><strong>{candidate.fullName}</strong><small>{candidate.candidateCode}</small></td><td>{candidate.votes}</td><td>{candidate.percentage}%</td></tr>)}
+                  </tbody></table></div>
+                  <p className="muted-note">Kết quả được tổng hợp từ bảng phiếu bầu. API chỉ cho phép quản trị viên xem khi trạng thái cuộc bầu cử là CLOSED; dữ liệu không chứa danh tính người bỏ phiếu.</p>
+                </>}
+                <div className="panel-heading"><div><h3>Báo cáo quản trị tổng quan</h3><p>Thống kê số lượng cuộc bầu cử, sinh viên và ứng viên.</p></div><button className="secondary-button" onClick={()=>{const rows=[["Cuộc bầu cử","Trạng thái","Ứng viên","Cử tri đủ điều kiện"],...elections.map(e=>[e.title,e.status,String(e.candidates?.length||0),String(e._count?.eligibilities||0)])];const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="bao-cao-e-voting.csv";a.click();URL.revokeObjectURL(url);}}>Xuất CSV</button></div>
                 <div className="stats-grid report-stats-grid"><article className="metric-card"><strong>{elections.length}</strong><span className="metric-label">Tổng cuộc bầu cử</span></article><article className="metric-card"><strong>{students.length}</strong><span className="metric-label">Tài khoản sinh viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e.candidates?.length||0),0)}</strong><span className="metric-label">Ứng viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e._count?.eligibilities||0),0)}</strong><span className="metric-label">Lượt đủ điều kiện</span></article></div>
-                <div className="table-wrap"><table><thead><tr><th>CUỘC BẦU CỬ</th><th>TRẠNG THÁI</th><th>ỨNG VIÊN</th><th>CỬ TRI ĐỦ ĐIỀU KIỆN</th></tr></thead><tbody>{elections.map(e=><tr key={e.id}><td><strong>{e.title}</strong></td><td>{e.status}</td><td>{e.candidates?.length||0}</td><td>{e._count?.eligibilities||0}</td></tr>)}</tbody></table></div>
-                <p className="muted-note">Báo cáo hiện phản ánh dữ liệu quản trị và danh sách đủ điều kiện. Hệ thống chưa lưu lá phiếu nên chưa thể thống kê số người đã bỏ phiếu hoặc kết quả kiểm phiếu.</p>
               </section>}
-
+              
               {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card voting-workspace">
                 <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div></div>
                 {elections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào.</div> : <div className="voting-election-list">
