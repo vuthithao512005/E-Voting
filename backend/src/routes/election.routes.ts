@@ -531,7 +531,9 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
 
 router.get("/:id/eligibility", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
-  if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  if (!electionId || !z.string().uuid().safeParse(electionId).success) {
+    return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  }
 
   const election = await prisma.election.findUnique({ where: { id: electionId }, select: { id: true } });
   if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
