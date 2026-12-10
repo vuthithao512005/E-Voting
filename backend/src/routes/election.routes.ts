@@ -529,6 +529,54 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
   });
 });
 
+router.get("/:id/eligibility", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+
+  const election = await prisma.election.findUnique({ where: { id: electionId }, select: { id: true } });
+  if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+
+  const eligibilities = await prisma.eligibility.findMany({
+    where: { electionId },
+    include: { student: { select: { id: true, studentCode: true, fullName: true, email: true } } },
+    orderBy: { student: { studentCode: "asc" } }
+  });
+  return res.json({ data: eligibilities.map((item) => item.student) });
+});
+
+router.delete("/:id/eligibility/:studentId", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  const studentId = typeof req.params.studentId === "string" ? req.params.studentId : "";
+  if (!electionId || !z.string().uuid().safeParse(studentId).success) {
+    return res.status(400).json({ message: "ID cuoc bau cu hoac sinh vien khong hop le." });
+  }
+
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
+    });
+    if (!election) return { error: "NOT_FOUND" as const };
+    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
+      return { error: "LOCKED" as const };
+    }
+    const eligibility = await tx.eligibility.findUnique({
+      where: { electionId_studentId: { electionId, studentId } }
+    });
+    if (!eligibility) return { error: "NOT_FOUND_ELIGIBILITY" as const };
+    await tx.eligibility.delete({ where: { electionId_studentId: { electionId, studentId } } });
+    return { success: true };
+  });
+
+  if ("error" in result) {
+    if (result.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (result.error === "NOT_FOUND_ELIGIBILITY") return res.status(404).json({ message: "Sinh vien khong nam trong danh sach du dieu kien cua cuoc bau cu." });
+    return res.status(409).json({ message: "Khong the thay doi danh sach du dieu kien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
+  }
+  return res.json({ message: "Da xoa sinh vien khoi danh sach du dieu kien cua cuoc bau cu." });
+});
+
 router.post("/:id/eligibility", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
