@@ -958,3 +958,24 @@ td { padding-top: 16px; padding-bottom: 16px; }
 .dashboard-shell > .sidebar .sidebar-caption:nth-of-type(2) {
   margin-top: 26px !important;
 }
+
+
+/* Improve readability: stronger text contrast across light dashboard and login surfaces */
+:root {
+  --ink: #292334;
+  --muted: #625b6d;
+}
+.page-heading p, .panel-heading p, .metric-card small, .activity-summary span,
+.system-status p, .status-legend, .sidebar-caption, .page-heading .eyebrow,
+.breadcrumb, .empty-state, .student-list-summary, .muted-note,
+.voting-election-header small, .voting-note, .candidate-choice small,
+.vote-submit-row, .election-info p, .election-info small, .placeholder-panel p,
+.notification-popover p {
+  color: #625b6d !important;
+}
+.footer, .login-footer { color: #625b6d !important; }
+.info-card h3, .info-card small, .notice-card p, .login-security p,
+.api-status, .loading-screen { color: #625b6d !important; }
+.table-wrap th, th { color: #51495e !important; }
+td small { color: #625b6d !important; }
+.sidebar-caption { color: #71697d !important; }
