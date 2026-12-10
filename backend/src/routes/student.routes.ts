@@ -38,20 +38,44 @@ router.post("/", async (req, res) => {
   }
 
   const { password, ...data } = parsed.data;
-  const passwordHash = await bcrypt.hash(password, 12);
-
-  const student = await prisma.student.create({
-    data: { ...data, passwordHash },
-    select: {
-      id: true,
-      studentCode: true,
-      fullName: true,
-      email: true,
-      role: true
-    }
+  const duplicate = await prisma.student.findFirst({
+    where: {
+      OR: [
+        { studentCode: { equals: data.studentCode, mode: "insensitive" } },
+        { email: { equals: data.email, mode: "insensitive" } }
+      ]
+    },
+    select: { studentCode: true, email: true }
   });
+  if (duplicate) {
+    const conflicts = [];
+    if (duplicate.studentCode.toLowerCase() === data.studentCode.toLowerCase()) conflicts.push("studentCode");
+    if (duplicate.email.toLowerCase() === data.email.toLowerCase()) conflicts.push("email");
+    return res.status(409).json({
+      message: "Ma sinh vien hoac email da ton tai.",
+      conflicts
+    });
+  }
 
-  res.status(201).json({ message: "Tao sinh vien thanh cong.", data: student });
+  const passwordHash = await bcrypt.hash(password, 12);
+  try {
+    const student = await prisma.student.create({
+      data: { ...data, passwordHash },
+      select: {
+        id: true,
+        studentCode: true,
+        fullName: true,
+        email: true,
+        role: true
+      }
+    });
+    return res.status(201).json({ message: "Tao sinh vien thanh cong.", data: student });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return res.status(409).json({ message: "Ma sinh vien hoac email da ton tai." });
+    }
+    throw error;
+  }
 });
 
 router.post("/bulk", async (req, res) => {
