@@ -39,6 +39,14 @@ function App() {
   const [activeSection, setActiveSection] = useState("Tổng quan");
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
+  const [selectedElectionId, setSelectedElectionId] = useState("");
+  const [candidateCode, setCandidateCode] = useState("");
+  const [candidateName, setCandidateName] = useState("");
+  const [candidateManifesto, setCandidateManifesto] = useState("");
+  const [studentForm, setStudentForm] = useState({ studentCode: "", fullName: "", email: "", password: "" });
+  const [showStudentForm, setShowStudentForm] = useState(false);
+  const [eligibilityCode, setEligibilityCode] = useState("");
+
 
   async function loadElections(token: string) {
     setElectionLoading(true);
@@ -125,6 +133,101 @@ function App() {
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
     }
+  }
+
+
+  async function loadStudents() {
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    const response = await fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Không tải được danh sách sinh viên.");
+    setStudents(data.data || []);
+  }
+
+  async function createStudent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionError(""); setActionMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/students`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(studentForm)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể tạo sinh viên.");
+      setStudentForm({ studentCode: "", fullName: "", email: "", password: "" });
+      setShowStudentForm(false);
+      setActionMessage("Đã tạo tài khoản sinh viên.");
+      await loadStudents();
+    } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
+  }
+
+  async function deleteStudent(id: string) {
+    if (!window.confirm("Bạn có chắc chắn muốn xóa tài khoản sinh viên này?")) return;
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionError(""); setActionMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/students/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể xóa sinh viên.");
+      setActionMessage("Đã xóa tài khoản sinh viên.");
+      await loadStudents();
+    } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
+  }
+
+  async function createCandidate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = localStorage.getItem("evoting_token");
+    if (!token || !selectedElectionId) return;
+    setActionError(""); setActionMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${selectedElectionId}/candidates`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ candidateCode: candidateCode.trim(), fullName: candidateName.trim(), manifesto: candidateManifesto.trim() })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể thêm ứng viên.");
+      setCandidateCode(""); setCandidateName(""); setCandidateManifesto("");
+      setActionMessage("Đã thêm ứng viên.");
+      await loadElections(token);
+    } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
+  }
+
+  async function deleteCandidate(electionId: string, candidateId: string) {
+    if (!window.confirm("Bạn có chắc chắn muốn xóa ứng viên này?")) return;
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionError(""); setActionMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${electionId}/candidates/${candidateId}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể xóa ứng viên.");
+      setActionMessage("Đã xóa ứng viên.");
+      await loadElections(token);
+    } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
+  }
+
+  async function addEligibility(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = localStorage.getItem("evoting_token");
+    if (!token || !selectedElectionId) return;
+    setActionError(""); setActionMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${selectedElectionId}/eligibility`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ studentCode: eligibilityCode.trim() })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể cấp quyền tham gia.");
+      setEligibilityCode(""); setActionMessage("Đã thêm sinh viên vào danh sách đủ điều kiện.");
+      await loadElections(token);
+    } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
   }
 
   async function loadDashboardData() {
@@ -344,7 +447,30 @@ function App() {
                 {electionLoading ? <div className="empty-state">Đang tải dữ liệu...</div> : elections.length === 0 ? <div className="empty-state">Chưa có cuộc bầu cử nào được tạo.</div> : <div className="election-list">{elections.map((item) => <article className="election-row" key={item.id}><div className="election-symbol">◉</div><div className="election-info"><strong>{item.title}</strong><p>{item.description || "Chưa có mô tả"}</p><small>{new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")} · {item.candidates?.length || 0} ứng viên · {item._count?.eligibilities || 0} cử tri đủ điều kiện</small></div><span className={`status-pill ${String(item.status).toLowerCase()}`}>{item.status}</span>{isAdmin && <div className="row-actions"><select aria-label="Trạng thái" value={item.status} onChange={(e) => updateElectionStatus(item.id,e.target.value)}><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Đã lên lịch</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></select><button className="danger-action" onClick={() => deleteElection(item.id)}>Xóa</button></div>}</article>)}</div>}
               </section>}
 
-              {activeSection !== "Tổng quan" && activeSection !== "Cuộc bầu cử" && <section className="panel-card placeholder-panel"><span className="placeholder-icon">✦</span><h3>{activeSection}</h3><p>Phân hệ này sẽ được tích hợp theo cùng hệ thống giao diện E‑Voting. Các chức năng chưa được kết nối sẽ không hiển thị dữ liệu giả.</p></section>}
+
+              {activeSection === "Ứng viên" && isAdmin && <section className="panel-card">
+                <div className="panel-heading"><div><h3>Quản lý ứng viên</h3><p>Thêm và xóa hồ sơ ứng viên theo từng cuộc bầu cử.</p></div></div>
+                <div className="election-form"><label>Chọn cuộc bầu cử<select value={selectedElectionId} onChange={e=>setSelectedElectionId(e.target.value)}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>
+                <form onSubmit={createCandidate}><div className="form-dates"><label>Mã ứng viên<input required value={candidateCode} onChange={e=>setCandidateCode(e.target.value)} /></label><label>Họ và tên<input required minLength={2} value={candidateName} onChange={e=>setCandidateName(e.target.value)} /></label></div><label>Chương trình hành động<textarea value={candidateManifesto} onChange={e=>setCandidateManifesto(e.target.value)} /></label><div className="form-actions"><button className="primary-button" disabled={!selectedElectionId}>＋ Thêm ứng viên</button></div></form></div>
+                {!selectedElectionId ? <div className="empty-state">Chọn cuộc bầu cử để xem danh sách ứng viên.</div> : (elections.find(e=>e.id===selectedElectionId)?.candidates || []).map((candidate:any)=><article className="election-row" key={candidate.id}><div className="election-symbol">♙</div><div className="election-info"><strong>{candidate.fullName}</strong><p>{candidate.manifesto || "Chưa có chương trình hành động."}</p><small>Mã ứng viên: {candidate.candidateCode}</small></div><button className="danger-action" onClick={()=>deleteCandidate(selectedElectionId,candidate.id)}>Xóa</button></article>)}
+              </section>}
+
+              {activeSection === "Sinh viên" && isAdmin && <section className="panel-card">
+                <div className="panel-heading"><div><h3>Quản lý sinh viên</h3><p>Tạo tài khoản và quản lý danh sách sinh viên trong hệ thống.</p></div><button className="primary-button" onClick={()=>setShowStudentForm(!showStudentForm)}>＋ Thêm sinh viên</button></div>
+                {showStudentForm && <form className="election-form" onSubmit={createStudent}><div className="form-dates"><label>Mã sinh viên<input required minLength={2} value={studentForm.studentCode} onChange={e=>setStudentForm({...studentForm,studentCode:e.target.value})}/></label><label>Họ và tên<input required minLength={2} value={studentForm.fullName} onChange={e=>setStudentForm({...studentForm,fullName:e.target.value})}/></label></div><label>Email<input required type="email" value={studentForm.email} onChange={e=>setStudentForm({...studentForm,email:e.target.value})}/></label><label>Mật khẩu tạm thời<input required minLength={8} type="password" value={studentForm.password} onChange={e=>setStudentForm({...studentForm,password:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setShowStudentForm(false)}>Hủy</button><button className="primary-button">Tạo tài khoản</button></div></form>}
+                <div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td><span className="status-pill">{s.role}</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s.id)}>Xóa</button></td></tr>)}</tbody></table></div>
+                {students.length===0 && <div className="empty-state">Chưa có sinh viên hoặc chưa tải được dữ liệu.</div>}
+              </section>}
+
+              {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
+                <div className="panel-heading"><div><h3>Báo cáo quản trị</h3><p>Thống kê dữ liệu cuộc bầu cử hiện có trong hệ thống.</p></div><button className="secondary-button" onClick={()=>{const rows=[["Cuộc bầu cử","Trạng thái","Ứng viên","Cử tri đủ điều kiện"],...elections.map(e=>[e.title,e.status,String(e.candidates?.length||0),String(e._count?.eligibilities||0)])];const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="bao-cao-e-voting.csv";a.click();URL.revokeObjectURL(url);}}>Xuất CSV</button></div>
+                <div className="stats-grid"><article className="metric-card"><strong>{elections.length}</strong><span className="metric-label">Tổng cuộc bầu cử</span></article><article className="metric-card"><strong>{students.length}</strong><span className="metric-label">Tài khoản sinh viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e.candidates?.length||0),0)}</strong><span className="metric-label">Ứng viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e._count?.eligibilities||0),0)}</strong><span className="metric-label">Lượt đủ điều kiện</span></article></div>
+                <div className="table-wrap"><table><thead><tr><th>CUỘC BẦU CỬ</th><th>TRẠNG THÁI</th><th>ỨNG VIÊN</th><th>CỬ TRI ĐỦ ĐIỀU KIỆN</th></tr></thead><tbody>{elections.map(e=><tr key={e.id}><td><strong>{e.title}</strong></td><td>{e.status}</td><td>{e.candidates?.length||0}</td><td>{e._count?.eligibilities||0}</td></tr>)}</tbody></table></div>
+                <p className="muted-note">Báo cáo hiện phản ánh dữ liệu quản trị và danh sách đủ điều kiện. Hệ thống chưa lưu lá phiếu nên chưa thể thống kê số người đã bỏ phiếu hoặc kết quả kiểm phiếu.</p>
+              </section>}
+
+              {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card placeholder-panel"><span className="placeholder-icon">▣</span><h3>Chức năng bỏ phiếu đang chờ tích hợp</h3><p>Tài khoản hiện có thể xem danh sách cuộc bầu cử. Để bỏ phiếu an toàn, Backend cần bổ sung mô hình lá phiếu, kiểm tra quyền cử tri và cơ chế chống bỏ phiếu trùng trước khi mở chức năng này.</p></section>}
+
             </main>
             <footer className="footer">E‑Voting © 2026 · Hệ thống bỏ phiếu điện tử minh bạch</footer>
           </div>
