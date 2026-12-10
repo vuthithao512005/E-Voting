@@ -709,3 +709,86 @@ td { padding-top: 16px; padding-bottom: 16px; }
   .metric-sparkline { width: 30%; min-width: 76px; }
   .navbar-actions .logout-button { font-size: 12px; padding: 8px 10px; }
 }
+
+
+/* Navbar controls and exact top alignment */
+.navbar-actions { position: relative; gap: 10px; }
+.navbar-actions .logout-button {
+  min-height: 31px;
+  padding: 6px 9px;
+  font-size: 11px;
+  gap: 5px;
+  border-radius: 6px;
+}
+.navbar-actions .logout-button span { font-size: 13px; }
+.navbar-actions .role-badge { font-size: 12px; padding: 7px 10px; }
+.navbar-tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 7px;
+  color: #6f6b7d;
+  background: #f5f4f8;
+  font-size: 17px;
+  cursor: pointer;
+}
+.navbar-tool:hover { color: #7367f0; background: #eeedfd; }
+.language-tool { font-size: 11px; font-weight: 750; letter-spacing: .3px; }
+.notification-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #ea5455;
+}
+.notification-popover {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 12px);
+  right: 100px;
+  width: 260px;
+  padding: 16px;
+  border: 1px solid #eeedf0;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(76,78,100,.16);
+  color: #5d596c;
+}
+.notification-popover strong { font-size: 13px; }
+.notification-popover p { margin: 9px 0 13px; color: #a5a3ae; font-size: 12px; line-height: 1.6; }
+.notification-popover button { padding: 6px 12px; border: 0; border-radius: 5px; color: #fff; background: #7367f0; font-size: 11px; cursor: pointer; }
+.dashboard-shell { margin: 0 !important; padding: 0 !important; }
+.dashboard-shell > .sidebar {
+  align-self: stretch;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  min-height: 100vh;
+  margin: 0 !important;
+  padding: 0 14px 16px !important;
+  border-radius: 0 !important;
+  box-sizing: border-box;
+}
+.dashboard-shell > .sidebar .sidebar-brand {
+  display: flex;
+  margin: 0 -14px 12px !important;
+  padding: 15px 14px 12px !important;
+  border-radius: 0 !important;
+}
+.dashboard-shell > .sidebar .sidebar-caption:first-of-type { margin-top: 8px !important; }
+.dashboard-main { padding-top: 0 !important; }
+.dashboard-main > .app-navbar { margin-top: 0 !important; top: 0; }
+.theme-dark .navbar-tool { color: #e5e3f0; background: #414057; }
+.theme-dark .notification-popover { color: #f1f0f7; background: #302f45; border-color: #414057; }
+.theme-dark .notification-popover p { color: #b8b6c8; }
+@media(max-width:680px) {
+  .notification-popover { right: 0; width: min(260px, calc(100vw - 48px)); }
+  .navbar-actions .role-badge { font-size: 11px; }
+}
