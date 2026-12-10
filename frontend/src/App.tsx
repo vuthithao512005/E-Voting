@@ -30,6 +30,8 @@ function App() {
   const [students, setStudents] = useState<any[]>([]);
   const [dashboardRefreshing, setDashboardRefreshing] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
+  const [sessionOnline, setSessionOnline] = useState(false);
+  const [databaseOnline, setDatabaseOnline] = useState(false);
   const [electionLoading, setElectionLoading] = useState(false);
   const [showElectionForm, setShowElectionForm] = useState(false);
   const [electionTitle, setElectionTitle] = useState("");
@@ -320,8 +322,15 @@ function App() {
     setDashboardRefreshing(true);
     setActionError("");
     const healthCheck = fetch(`${API_URL}/api/health`)
-      .then((response) => setBackendOnline(response.ok))
-      .catch(() => setBackendOnline(false));
+      .then(async (response) => {
+        setBackendOnline(response.ok);
+        const health = response.ok ? await response.json() : null;
+        setDatabaseOnline(health?.database === "ok");
+      })
+      .catch(() => {
+        setBackendOnline(false);
+        setDatabaseOnline(false);
+      });
     try {
       const [electionResponse, studentResponse] = await Promise.all([
         fetch(`${API_URL}/api/elections`, { headers: { Authorization: `Bearer ${token}` } }),
@@ -378,8 +387,11 @@ function App() {
     async function checkSession() {
       try {
         const health = await fetch(`${API_URL}/api/health`);
+        const healthData = health.ok ? await health.json() : null;
         if (active) {
           setApiStatus(health.ok ? "Đang hoạt động" : "Không khả dụng");
+          setBackendOnline(health.ok);
+          setDatabaseOnline(healthData?.database === "ok");
         }
       } catch {
         if (active) setApiStatus("Không kết nối được");
@@ -537,7 +549,7 @@ function App() {
                     <div className="activity-summary"><div><strong>{elections.length}</strong><span>Tổng cuộc bầu cử</span></div><div><strong>{elections.filter((item) => item.status === "SCHEDULED").length}</strong><span>Sắp diễn ra</span></div><div><strong>{elections.filter((item) => item.status === "CLOSED").length}</strong><span>Đã kết thúc</span></div></div>
                     <div className="status-breakdown">{[{label:"Bản nháp",status:"DRAFT",color:"draft"},{label:"Đã lên lịch",status:"SCHEDULED",color:"scheduled"},{label:"Đang mở",status:"OPEN",color:"open"},{label:"Đã đóng",status:"CLOSED",color:"closed"}].map((entry) => { const count = elections.filter((item) => item.status === entry.status).length; const percent = elections.length ? (count / elections.length) * 100 : 0; return <div className="status-breakdown-row" key={entry.status}><div><span>{entry.label}</span><strong>{count}</strong></div><div className="status-track"><i className={entry.color} style={{width:`${percent}%`}} /></div></div>; })}</div>
                   </article>
-                  <article className="panel-card support-panel"><div className="panel-heading"><div><h3>Trạng thái hệ thống</h3><p>Kiểm tra kết nối Backend trực tiếp</p></div><span className={`live-badge ${backendOnline ? "" : "offline-badge"}`}>{backendOnline ? "ĐANG HOẠT ĐỘNG" : "CHƯA KẾT NỐI"}</span></div><div className="system-status"><div className={`status-ring ${backendOnline ? "" : "status-offline"}`}>{backendOnline ? "✓" : "!"}</div><div><strong>{backendOnline ? "Backend sẵn sàng" : "Không thể xác nhận Backend"}</strong><p>{backendOnline ? "API phản hồi thành công tại thời điểm kiểm tra." : "Kiểm tra máy chủ API và thử làm mới dữ liệu."}</p></div></div><div className="status-progress"><span className={backendOnline ? "" : "status-disabled"}/><span className={backendOnline ? "" : "status-disabled"}/><span className={backendOnline ? "" : "status-disabled"}/></div><div className="status-legend"><span>API</span><span>Phiên đăng nhập</span><span>Kết nối dữ liệu</span></div></article>
+                  <article className="panel-card support-panel"><div className="panel-heading"><div><h3>Trạng thái hệ thống</h3><p>Kiểm tra kết nối Backend trực tiếp</p></div><span className={`live-badge ${backendOnline ? "" : "offline-badge"}`}>{backendOnline ? "ĐANG HOẠT ĐỘNG" : "CHƯA KẾT NỐI"}</span></div><div className="system-status"><div className={`status-ring ${backendOnline ? "" : "status-offline"}`}>{backendOnline ? "✓" : "!"}</div><div><strong>{backendOnline ? "Backend sẵn sàng" : "Không thể xác nhận Backend"}</strong><p>{backendOnline ? "API phản hồi thành công tại thời điểm kiểm tra." : "Kiểm tra máy chủ API và thử làm mới dữ liệu."}</p></div></div><div className="status-progress"><span className={backendOnline ? "" : "status-disabled"}/><span className={sessionOnline ? "" : "status-disabled"}/><span className={databaseOnline ? "" : "status-disabled"}/></div><div className="status-legend"><span>API</span><span>Phiên đăng nhập</span><span>Kết nối dữ liệu</span></div></article>
                 </section>
                 <section className="panel-card recent-panel"><div className="panel-heading"><div><h3>{translate("Cuộc bầu cử gần đây","Recent elections")}</h3><p>{translate("Danh sách các hoạt động mới nhất","Latest activity")}</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Quản lý cuộc bầu cử →</button></div>{elections.length === 0 ? <div className="empty-state">Chưa có dữ liệu bầu cử. Hãy tạo cuộc bầu cử đầu tiên.</div> : <div className="table-wrap"><table><thead><tr><th>TÊN CUỘC BẦU CỬ</th><th>THỜI GIAN</th><th>ỨNG VIÊN</th><th>TRẠNG THÁI</th></tr></thead><tbody>{elections.slice(0,5).map((item) => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.description || "Không có mô tả"}</small></td><td>{new Date(item.startAt).toLocaleDateString("vi-VN")} – {new Date(item.endAt).toLocaleDateString("vi-VN")}</td><td>{item.candidates?.length || 0}</td><td><span className={`status-pill ${String(item.status).toLowerCase()}`}>{({DRAFT:"Bản nháp",SCHEDULED:"Sắp diễn ra",OPEN:"Đang diễn ra",CLOSED:"Đã kết thúc"} as Record<string,string>)[item.status] || item.status}</span></td></tr>)}</tbody></table></div>}</section>
               </> : <>
