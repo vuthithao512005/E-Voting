@@ -864,3 +864,46 @@ td { padding-top: 16px; padding-bottom: 16px; }
   .dashboard-shell > .sidebar .sidebar-caption:first-of-type { margin-top: 15px !important; }
   .dashboard-shell > .sidebar .sidebar-caption:nth-of-type(2) { margin-top: 18px !important; }
 }
+
+
+/* Student ballot and voting flow */
+.voting-workspace { padding: 24px; }
+.voting-election-list { display: grid; gap: 14px; }
+.voting-election-card {
+  padding: 20px;
+  border: 1px solid #eeedf3;
+  border-radius: 10px;
+  background: #fff;
+}
+.voting-election-card.selected { border-color: #a49cf6; box-shadow: 0 0 0 3px rgba(115,103,240,.08); }
+.voting-election-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.voting-election-header strong { color: #5d596c; font-size: 15px; }
+.voting-election-header p { margin: 7px 0; color: #6f6b7d; font-size: 12px; }
+.voting-election-header small { color: #a5a3ae; font-size: 11px; }
+.voting-note,.voting-success { margin: 14px 0 0; font-size: 12px; line-height: 1.6; }
+.voting-note { color: #a5a3ae; }
+.voting-success { color: #28a66a; font-weight: 600; }
+.voting-select-election { margin-top: 15px; }
+.candidate-choice-list { display: grid; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #f0eff2; }
+.candidate-choice {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px;
+  border: 1px solid #e9e8ee; border-radius: 8px; text-align: left; background: #fff;
+  color: #6f6b7d; cursor: pointer;
+}
+.candidate-choice:hover,.candidate-choice.active { border-color: #8e84f3; background: #fbfaff; }
+.candidate-choice-radio { color: #7367f0; font-size: 17px; line-height: 1.2; }
+.candidate-choice strong { display: block; color: #5d596c; font-size: 13px; }
+.candidate-choice small { display: block; margin-top: 4px; color: #a5a3ae; font-size: 11px; }
+.candidate-choice p { margin: 8px 0 0; color: #6f6b7d; font-size: 12px; line-height: 1.6; }
+.vote-submit-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 8px; color: #a5a3ae; font-size: 11px; }
+.vote-submit-row .primary-button:disabled { opacity: .5; cursor: not-allowed; }
+.theme-dark .voting-election-card,.theme-dark .candidate-choice { background: #302f45; border-color: #414057; }
+.theme-dark .voting-election-header strong,.theme-dark .candidate-choice strong { color: #f1f0f7; }
+.theme-dark .voting-election-header p,.theme-dark .candidate-choice p { color: #b8b6c8; }
+.theme-dark .candidate-choice.active { background: #393751; border-color: #8e84f3; }
+@media(max-width:680px) {
+  .voting-workspace { padding: 16px; }
+  .voting-election-header,.vote-submit-row { align-items: stretch; flex-direction: column; }
+  .voting-election-header .status-pill { align-self: flex-start; }
+  .vote-submit-row .primary-button { width: 100%; }
+}
