@@ -316,11 +316,13 @@ function App() {
     if (!token) return;
     setDashboardRefreshing(true);
     setActionError("");
+    const healthCheck = fetch(`${API_URL}/api/health`)
+      .then((response) => setBackendOnline(response.ok))
+      .catch(() => setBackendOnline(false));
     try {
-      const [electionResponse, studentResponse, healthResponse] = await Promise.all([
+      const [electionResponse, studentResponse] = await Promise.all([
         fetch(`${API_URL}/api/elections`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/health`)
+        fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } })
       ]);
       const electionData = await electionResponse.json();
       if (!electionResponse.ok) throw new Error(electionData.message || "Không tải được dữ liệu bầu cử.");
@@ -329,15 +331,13 @@ function App() {
         const studentData = await studentResponse.json();
         setStudents(studentData.data || []);
       }
-      setBackendOnline(healthResponse.ok);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu tổng quan.");
-      setBackendOnline(false);
     } finally {
+      await healthCheck;
       setDashboardRefreshing(false);
     }
   }
-
   useEffect(() => {
     if (user?.role === "ADMIN") loadDashboardData();
     else if (user?.role === "STUDENT") {
@@ -520,7 +520,7 @@ function App() {
               {actionMessage && <div className="alert-success">{actionMessage}</div>}
               {actionError && <div className="alert-error">{actionError}</div>}
 
-              {activeSection === "Tổng quan" && <>
+              {activeSection === "Tổng quan" && (isAdmin ? <>
                 <section className="stats-grid dashboard-stats-grid">
                   <article className="hero-analytics"><div className="hero-dots">● ● ●</div><span className="hero-kicker">E‑VOTING ANALYTICS</span><h2>Minh bạch trong<br/>từng lá phiếu.</h2><p>Theo dõi hoạt động bầu cử và dữ liệu quản trị được cập nhật trực tiếp từ hệ thống.</p><div className="hero-pills"><span>🔒 Xác thực an toàn</span><span>◈ Dữ liệu minh bạch</span></div><div className="hero-orbit">◉</div></article>
                   <article className="metric-card"><div className="metric-top"><span className="metric-icon violet">▣</span><span className="metric-trend">● {translate("Dữ liệu thật","Live data")}</span></div><strong>{elections.length}</strong><span className="metric-label">{translate("Cuộc bầu cử","Elections")}</span><small>{translate("Tổng số cuộc bầu cử đã tạo","Total elections created")}</small></article>
@@ -537,7 +537,36 @@ function App() {
                   <article className="panel-card support-panel"><div className="panel-heading"><div><h3>Trạng thái hệ thống</h3><p>Kiểm tra kết nối Backend trực tiếp</p></div><span className={`live-badge ${backendOnline ? "" : "offline-badge"}`}>{backendOnline ? "ĐANG HOẠT ĐỘNG" : "CHƯA KẾT NỐI"}</span></div><div className="system-status"><div className={`status-ring ${backendOnline ? "" : "status-offline"}`}>{backendOnline ? "✓" : "!"}</div><div><strong>{backendOnline ? "Backend sẵn sàng" : "Không thể xác nhận Backend"}</strong><p>{backendOnline ? "API phản hồi thành công tại thời điểm kiểm tra." : "Kiểm tra máy chủ API và thử làm mới dữ liệu."}</p></div></div><div className="status-progress"><span className={backendOnline ? "" : "status-disabled"}/><span className={backendOnline ? "" : "status-disabled"}/><span className={backendOnline ? "" : "status-disabled"}/></div><div className="status-legend"><span>API</span><span>Phiên đăng nhập</span><span>Kết nối dữ liệu</span></div></article>
                 </section>
                 <section className="panel-card recent-panel"><div className="panel-heading"><div><h3>{translate("Cuộc bầu cử gần đây","Recent elections")}</h3><p>{translate("Danh sách các hoạt động mới nhất","Latest activity")}</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Quản lý cuộc bầu cử →</button></div>{elections.length === 0 ? <div className="empty-state">Chưa có dữ liệu bầu cử. Hãy tạo cuộc bầu cử đầu tiên.</div> : <div className="table-wrap"><table><thead><tr><th>TÊN CUỘC BẦU CỬ</th><th>THỜI GIAN</th><th>ỨNG VIÊN</th><th>TRẠNG THÁI</th></tr></thead><tbody>{elections.slice(0,5).map((item) => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.description || "Không có mô tả"}</small></td><td>{new Date(item.startAt).toLocaleDateString("vi-VN")} – {new Date(item.endAt).toLocaleDateString("vi-VN")}</td><td>{item.candidates?.length || 0}</td><td><span className={`status-pill ${String(item.status).toLowerCase()}`}>{({DRAFT:"Bản nháp",SCHEDULED:"Sắp diễn ra",OPEN:"Đang diễn ra",CLOSED:"Đã kết thúc"} as Record<string,string>)[item.status] || item.status}</span></td></tr>)}</tbody></table></div>}</section>
-              </>}
+              </> : <>
+                {(() => {
+                  const eligibleElections = elections.filter((item) => voteStatuses[item.id]?.eligible);
+                  const openElections = eligibleElections.filter((item) => item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() <= new Date(item.endAt).getTime());
+                  const votedCount = eligibleElections.filter((item) => voteStatuses[item.id]?.hasVoted).length;
+                  const pendingCount = eligibleElections.filter((item) => !voteStatuses[item.id]?.hasVoted).length;
+                  return <>
+                    <section className="student-welcome-card">
+                      <div><span className="hero-kicker">KHÔNG GIAN CỬ TRI</span><h2>Tiếng nói của bạn<br/>bắt đầu từ lá phiếu.</h2><p>Theo dõi các cuộc bầu cử bạn được quyền tham gia và thực hiện bỏ phiếu an toàn, minh bạch.</p><button className="primary-button" onClick={() => setActiveSection("Lá phiếu")}>Đến lá phiếu của tôi →</button></div>
+                      <div className="student-welcome-mark">✓</div>
+                    </section>
+                    <section className="stats-grid student-overview-stats">
+                      <article className="metric-card"><div className="metric-top"><span className="metric-icon violet">▣</span><span className="metric-trend">Được cấp quyền</span></div><strong>{eligibleElections.length}</strong><span className="metric-label">Cuộc bầu cử tham gia</span><small>Các cuộc bầu cử tài khoản của bạn đủ điều kiện</small></article>
+                      <article className="metric-card"><div className="metric-top"><span className="metric-icon cyan">◉</span><span className="metric-trend">Đang nhận phiếu</span></div><strong>{openElections.length}</strong><span className="metric-label">Đang mở</span><small>Cuộc bầu cử hiện đang trong thời gian bỏ phiếu</small></article>
+                      <article className="metric-card"><div className="metric-top"><span className="metric-icon violet">✓</span><span className="metric-trend">Đã hoàn thành</span></div><strong>{votedCount}</strong><span className="metric-label">Đã bỏ phiếu</span><small>Lượt tham gia đã được hệ thống ghi nhận</small></article>
+                      <article className="metric-card"><div className="metric-top"><span className="metric-icon cyan">◷</span><span className="metric-trend">Cần thực hiện</span></div><strong>{pendingCount}</strong><span className="metric-label">Chưa bỏ phiếu</span><small>Các cuộc bầu cử đủ điều kiện chưa gửi phiếu</small></article>
+                    </section>
+                    <section className="panel-card student-election-panel">
+                      <div className="panel-heading"><div><h3>Cuộc bầu cử dành cho bạn</h3><p>Trạng thái tham gia được cập nhật từ hệ thống.</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Xem tất cả →</button></div>
+                      {electionLoading ? <div className="empty-state">Đang tải danh sách cuộc bầu cử...</div> : eligibleElections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào cấp quyền tham gia cho tài khoản của bạn.</div> : <div className="student-election-cards">
+                        {eligibleElections.slice(0,4).map((item) => {
+                          const isOpen = item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() <= new Date(item.endAt).getTime();
+                          const hasVoted = Boolean(voteStatuses[item.id]?.hasVoted);
+                          return <article className="student-election-item" key={item.id}><div className="student-election-item-top"><span className={`status-pill ${hasVoted ? "closed" : isOpen ? "open" : "draft"}`}>{hasVoted ? "Đã bỏ phiếu" : isOpen ? "Đang mở" : "Chưa mở / Đã kết thúc"}</span><span>{item.candidates?.length || 0} ứng viên</span></div><h4>{item.title}</h4><p>{item.description || "Không có mô tả."}</p><small>{new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")}</small><button className={`student-election-action ${isOpen && !hasVoted ? "ready" : ""}`} onClick={() => setActiveSection("Lá phiếu")}>{isOpen && !hasVoted ? "Tham gia bỏ phiếu →" : "Xem trạng thái →"}</button></article>;
+                        })}
+                      </div>}
+                    </section>
+                  </>;
+                })()}
+              </>)}
 
               {activeSection === "Cuộc bầu cử" && <section className="panel-card election-manager"><div className="panel-heading"><div><h3>{translate("Quản lý cuộc bầu cử","Election Management")}</h3><p>{translate("Tạo mới, theo dõi và điều chỉnh trạng thái cuộc bầu cử.","Create, monitor and update election status.")}</p></div>{isAdmin && <button className="primary-button" onClick={() => setShowElectionForm(!showElectionForm)}>＋ Tạo cuộc bầu cử</button>}</div>
                 {isAdmin && <div className="election-form">
