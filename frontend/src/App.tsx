@@ -207,11 +207,14 @@ function App() {
   function validateBulkRows(kind: typeof bulkKind, rows: string[][]): string[] {
     const errors: string[] = [];
     const expected = kind === "students" ? 4 : kind === "elections" ? 4 : 3;
+    const maxRows = kind === "elections" ? 200 : 500;
+    if (rows.length > maxRows) errors.push(`File vượt quá giới hạn ${maxRows} dòng.`);
+    const seen = new Set<string>();
     rows.forEach((row, index) => {
       const line = index + 2;
       if (row.length !== expected) errors.push(`Dòng ${line}: cần đúng ${expected} cột, hiện có ${row.length}.`);
       const requiredIndexes = kind === "students" ? [0,1,2,3] : kind === "elections" ? [0,2,3] : [0,1];
-      if (requiredIndexes.some(index => !row[index]?.trim())) errors.push(`Dòng ${line}: thiếu trường bắt buộc.`);
+      if (requiredIndexes.some(column => !row[column]?.trim())) errors.push(`Dòng ${line}: thiếu trường bắt buộc.`);
       if (kind === "students" && row.length === 4) {
         if (row[2] && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(row[2])) errors.push(`Dòng ${line}: email không hợp lệ.`);
         if (row[3] && row[3].length < 8) errors.push(`Dòng ${line}: mật khẩu phải có ít nhất 8 ký tự.`);
@@ -219,6 +222,17 @@ function App() {
       if (kind === "elections" && row.length === 4) {
         const start = new Date(row[2]), end = new Date(row[3]);
         if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) errors.push(`Dòng ${line}: ngày giờ không hợp lệ hoặc kết thúc không sau bắt đầu.`);
+      }
+      if (kind !== "elections" && row.length === expected) {
+        const key = kind === "students" ? row[0].trim().toLowerCase() : row[0].trim().toLowerCase();
+        if (key && seen.has(key)) errors.push(`Dòng ${line}: mã ${kind === "students" ? "sinh viên" : "ứng viên"} bị trùng trong file.`);
+        seen.add(key);
+        if (kind === "students") {
+          const email = row[2]?.trim().toLowerCase();
+          const emailKey = `email:${email}`;
+          if (email && seen.has(emailKey)) errors.push(`Dòng ${line}: email bị trùng trong file.`);
+          if (email) seen.add(emailKey);
+        }
       }
     });
     if (rows.length === 0) errors.push("File không có dữ liệu.");
@@ -250,7 +264,7 @@ function App() {
     return <div className="bulk-import-panel">
       <div className="form-dates"><label>Loại dữ liệu<select value={bulkKind} onChange={e=>{setBulkKind(e.target.value as typeof bulkKind);setBulkRows([]);setBulkErrors([]);setBulkFileName("");}}><option value="students">Sinh viên</option><option value="elections">Cuộc bầu cử</option><option value="candidates">Ứng viên</option></select></label>{bulkKind==="candidates" && <label>Cuộc bầu cử<select value={selectedElectionId} onChange={e=>setSelectedElectionId(e.target.value)}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}</div>
       <p className="muted-note">Chỉ hỗ trợ CSV UTF-8. Thứ tự cột: <code>{headers}</code>. Sinh viên cần mật khẩu tối thiểu 8 ký tự; ngày giờ cuộc bầu cử dùng ISO 8601 có múi giờ, ví dụ 2026-12-15T08:00:00.000Z. File phải có dòng tiêu đề.</p>
-      <input type="file" accept=".csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;const all=parseImportCsv(await file.text());setBulkFileName(file.name);const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors(validateBulkRows(bulkKind,dataRows));}} />
+      <input type="file" accept=".csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;const all=parseImportCsv(await file.text());setBulkFileName(file.name);const expectedHeaders=(bulkKind==="students"?"studentCode,fullName,email,password":bulkKind==="elections"?"title,description,startAt,endAt":"candidateCode,fullName,manifesto").split(",");const actualHeaders=(all[0]||[]).map(value=>value.trim());const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors([...(expectedHeaders.join("|")===actualHeaders.join("|")?[]:[`Dòng tiêu đề phải đúng: ${expectedHeaders.join(",")}`]),...validateBulkRows(bulkKind,dataRows)]);}} />
       {bulkFileName && <p className="muted-note">File: {bulkFileName} · {bulkRows.length} dòng dữ liệu</p>}
       {bulkErrors.length>0 && <div className="alert-error"><strong>Phát hiện lỗi:</strong>{bulkErrors.map((err,i)=><p key={i}>{err}</p>)}</div>}
       {bulkRows.length>0 && <><div className="table-wrap"><table><thead><tr>{headers.split(",").map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{bulkRows.slice(0,10).map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{bulkKind==="students"&&j===3?"••••••••":cell}</td>)}</tr>)}</tbody></table></div><p className="muted-note">Xem trước tối đa 10 dòng.</p></>}
@@ -751,7 +765,7 @@ function App() {
 
 
 
-              {detailElectionId && (()=>{const item=elections.find(e=>e.id===detailElectionId);if(!item)return null;const locked=item.status==="CLOSED"||(item._count?.ballots||0)>0||(item._count?.participations||0)>0;return <div className="detail-overlay" role="dialog" aria-modal="true" aria-label="Chi tiết cuộc bầu cử"><section className="panel-card election-detail-modal"><div className="panel-heading"><div><h3>Chi tiết cuộc bầu cử</h3><p>{item.title}</p></div><button type="button" className="secondary-button" onClick={()=>setDetailElectionId("")}>Đóng</button></div><p>{item.description||"Chưa có mô tả."}</p><div className="stats-grid report-stats-grid"><article className="metric-card"><strong>{item.candidates?.length||0}</strong><span className="metric-label">Ứng viên</span></article><article className="metric-card"><strong>{item._count?.eligibilities||0}</strong><span className="metric-label">Cử tri đủ điều kiện</span></article><article className="metric-card"><strong>{item._count?.participations||0}</strong><span className="metric-label">Lượt tham gia</span></article><article className="metric-card"><strong>{item._count?.ballots||0}</strong><span className="metric-label">Lá phiếu</span></article></div><p><strong>Thời gian:</strong> {new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")}</p><p><strong>Trạng thái:</strong> {item.status}</p>{locked&&<p className="muted-note">Cuộc bầu cử đã khóa. Không thể chỉnh sửa danh sách ứng viên hoặc xóa dữ liệu có phiếu.</p>}<h4>Danh sách ứng viên</h4>{!item.candidates?.length?<div className="empty-state">Cuộc bầu cử chưa có ứng viên.</div>:item.candidates.map((c:any)=><div className="election-row" key={c.id}><div className="election-info"><strong>{c.fullName}</strong><small>{c.candidateCode}</small><p>{c.manifesto||"Chưa có chương trình hành động."}</p></div></div>)}</section></div>;})()}
+              {detailElectionId && (()=>{const item=elections.find(e=>e.id===detailElectionId);if(!item)return null;const locked=item.status==="CLOSED"||(item._count?.ballots||0)>0||(item._count?.participations||0)>0;return <div className="detail-overlay" role="dialog" aria-modal="true" aria-label="Chi tiết cuộc bầu cử"><section className="panel-card election-detail-modal"><div className="panel-heading"><div><h3>Chi tiết cuộc bầu cử</h3><p>{item.title}</p></div><button type="button" className="secondary-button" onClick={()=>setDetailElectionId("")}>Đóng</button></div><p>{item.description||"Chưa có mô tả."}</p><div className="stats-grid report-stats-grid"><article className="metric-card"><strong>{item.candidates?.length||0}</strong><span className="metric-label">Ứng viên</span></article>{isAdmin && <><article className="metric-card"><strong>{item._count?.eligibilities||0}</strong><span className="metric-label">Cử tri đủ điều kiện</span></article><article className="metric-card"><strong>{item._count?.participations||0}</strong><span className="metric-label">Lượt tham gia</span></article><article className="metric-card"><strong>{item._count?.ballots||0}</strong><span className="metric-label">Lá phiếu</span></article></>}</div><p><strong>Thời gian:</strong> {new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")}</p><p><strong>Trạng thái:</strong> {item.status}</p>{locked&&<p className="muted-note">Cuộc bầu cử đã khóa. Không thể chỉnh sửa danh sách ứng viên hoặc xóa dữ liệu có phiếu.</p>}<h4>Danh sách ứng viên</h4>{!item.candidates?.length?<div className="empty-state">Cuộc bầu cử chưa có ứng viên.</div>:item.candidates.map((c:any)=><div className="election-row" key={c.id}><div className="election-info"><strong>{c.fullName}</strong><small>{c.candidateCode}</small><p>{c.manifesto||"Chưa có chương trình hành động."}</p></div></div>)}</section></div>;})()}
               {activeSection === "Ứng viên" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{translate("Quản lý ứng viên","Candidate Management")}</h3><p>{translate("Thêm và xóa hồ sơ ứng viên theo từng cuộc bầu cử.","Add and remove candidate profiles for each election.")}</p></div></div>{renderBulkImport()}
                 <div className="election-form"><label>Chọn cuộc bầu cử<select value={selectedElectionId} onChange={e=>setSelectedElectionId(e.target.value)}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label><div className="list-toolbar"><input placeholder="Tìm ứng viên theo mã hoặc họ tên..." value={candidateSearch} onChange={e=>setCandidateSearch(e.target.value)} /></div>
