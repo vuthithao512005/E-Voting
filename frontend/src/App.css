@@ -345,3 +345,37 @@ td strong,td small { display: block; } td strong { color: #5d596c; font-size: 11
   .dashboard-stats-grid .hero-analytics { grid-column: auto; }
   .heading-tools { align-items: flex-end; flex-direction: column; gap: 8px; }
 }
+
+
+/* Unified Vuexy palette for E-Voting login and dashboard */
+.login-hero {
+  background:
+    radial-gradient(ellipse at 12% 90%, rgba(255,255,255,.13), transparent 34%),
+    radial-gradient(ellipse at 88% 8%, rgba(190,185,255,.30), transparent 36%),
+    linear-gradient(145deg, #5e50ee 0%, #7367f0 55%, #9e95f5 100%);
+}
+.brand-icon {
+  border-color: rgba(255,255,255,.35);
+  background: linear-gradient(145deg, #ffffff, #eeedfd);
+  color: #7367f0;
+}
+.hero-main .eyebrow { color: #eeedfd; }
+.hero-features span { color: #fff; }
+.login-button {
+  background: linear-gradient(100deg, #7367f0, #9e95f5);
+  box-shadow: 0 3px 8px rgba(115,103,240,.25);
+}
+.login-button:hover:not(:disabled) {
+  background: #6558e8;
+  box-shadow: 0 6px 14px rgba(115,103,240,.28);
+}
+.password-toggle,.security-icon { color: #7367f0; }
+.input-wrap:focus-within {
+  border-color: #9e95f5;
+  box-shadow: 0 0 0 4px rgba(115,103,240,.10);
+}
+.error-message {
+  color: #d94345;
+  background: #fff0f0;
+  border-color: #ffdddd;
+}
