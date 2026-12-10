@@ -152,7 +152,7 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
 
   const schema = z.object({
-    candidateCode: z.string().trim().min(1).max(30),
+    candidateCode: z.string().trim().min(1).max(30).transform(value => value.toUpperCase()),
     fullName: z.string().trim().min(2).max(120),
     manifesto: z.string().trim().max(2000).optional()
   });
@@ -229,7 +229,7 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
   }
 
   const schema = z.object({
-    candidateCode: z.string().trim().min(1).optional(),
+    candidateCode: z.string().trim().min(1).max(30).transform(value => value.toUpperCase()).optional(),
     fullName: z.string().trim().min(2).optional(),
     manifesto: z.string().trim().max(2000).nullable().optional()
   }).refine(data => Object.keys(data).length > 0, {
