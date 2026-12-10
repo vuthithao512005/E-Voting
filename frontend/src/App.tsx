@@ -26,6 +26,110 @@ function App() {
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
   const [apiStatus, setApiStatus] = useState("Đang kiểm tra...");
+  const [elections, setElections] = useState<any[]>([]);
+  const [electionLoading, setElectionLoading] = useState(false);
+  const [showElectionForm, setShowElectionForm] = useState(false);
+  const [electionTitle, setElectionTitle] = useState("");
+  const [electionDescription, setElectionDescription] = useState("");
+  const [electionStart, setElectionStart] = useState("");
+  const [electionEnd, setElectionEnd] = useState("");
+  const [activeSection, setActiveSection] = useState("Tổng quan");
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  async function loadElections(token: string) {
+    setElectionLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/elections`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không tải được danh sách cuộc bầu cử.");
+      setElections(data.data || []);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu.");
+    } finally {
+      setElectionLoading(false);
+    }
+  }
+
+  async function createElection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionMessage("");
+    setActionError("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          title: electionTitle.trim(),
+          description: electionDescription.trim(),
+          startAt: new Date(electionStart).toISOString(),
+          endAt: new Date(electionEnd).toISOString()
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể tạo cuộc bầu cử.");
+      setElectionTitle("");
+      setElectionDescription("");
+      setElectionStart("");
+      setElectionEnd("");
+      setShowElectionForm(false);
+      setActionMessage("Đã tạo cuộc bầu cử mới.");
+      await loadElections(token);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
+    }
+  }
+
+  async function updateElectionStatus(id: string, status: string) {
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionMessage("");
+    setActionError("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể cập nhật trạng thái.");
+      setActionMessage("Đã cập nhật trạng thái cuộc bầu cử.");
+      await loadElections(token);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
+    }
+  }
+
+  async function deleteElection(id: string) {
+    if (!window.confirm("Bạn có chắc chắn muốn xóa cuộc bầu cử này?")) return;
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionMessage("");
+    setActionError("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể xóa cuộc bầu cử.");
+      setActionMessage("Đã xóa cuộc bầu cử.");
+      await loadElections(token);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
+    }
+  }
+
+  useEffect(() => {
+    if (user?.role === "ADMIN") {
+      const token = localStorage.getItem("evoting_token");
+      if (token) loadElections(token);
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -154,53 +258,63 @@ function App() {
           </div>
         </header>
 
-        <section className="dashboard-content">
-          <div className="welcome-card">
-            <div>
-              <span className="eyebrow">E-VOTING PLATFORM</span>
-              <h1>{isAdmin ? "Trung tâm quản trị" : "Không gian bầu cử"}</h1>
-              <p>
-                Xin chào <strong>{user.fullName}</strong>. Chào mừng bạn đến với
-                hệ thống bỏ phiếu điện tử E-Voting.
-              </p>
-            </div>
-            <div className="welcome-symbol">✎</div>
+        <section className="dashboard-shell">
+          <aside className="sidebar">
+            <a className="sidebar-brand" href="#home"><span className="sidebar-logo">V</span><span>E‑VOTING</span></a>
+            <div className="sidebar-caption">MENU CHÍNH</div>
+            <button className={`side-link ${activeSection === "Tổng quan" ? "active" : ""}`} onClick={() => setActiveSection("Tổng quan")}><span>▦</span> Tổng quan</button>
+            {isAdmin ? <>
+              <div className="sidebar-caption">QUẢN TRỊ HỆ THỐNG</div>
+              <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> Cuộc bầu cử</button>
+              <button className={`side-link ${activeSection === "Ứng viên" ? "active" : ""}`} onClick={() => setActiveSection("Ứng viên")}><span>♙</span> Ứng viên</button>
+              <button className={`side-link ${activeSection === "Sinh viên" ? "active" : ""}`} onClick={() => setActiveSection("Sinh viên")}><span>♧</span> Sinh viên</button>
+              <button className={`side-link ${activeSection === "Báo cáo" ? "active" : ""}`} onClick={() => setActiveSection("Báo cáo")}><span>▤</span> Báo cáo & thống kê</button>
+            </> : <>
+              <div className="sidebar-caption">KHÔNG GIAN BẦU CỬ</div>
+              <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> Cuộc bầu cử</button>
+              <button className={`side-link ${activeSection === "Lá phiếu" ? "active" : ""}`} onClick={() => setActiveSection("Lá phiếu")}><span>▣</span> Lá phiếu của tôi</button>
+            </>}
+            <div className="sidebar-bottom"><div className="sidebar-user"><span className="avatar">{user.fullName.charAt(0).toUpperCase()}</span><div><strong>{user.fullName}</strong><small>{isAdmin ? "Quản trị viên" : "Sinh viên"}</small></div></div></div>
+          </aside>
+
+          <div className="dashboard-main">
+            <header className="app-navbar">
+              <div className="quick-search"><span>⌕</span><input placeholder="Tìm kiếm nhanh (Ctrl + /)" /></div>
+              <div className="navbar-actions"><button aria-label="Ngôn ngữ">🇻🇳</button><button aria-label="Giao diện">☾</button><button aria-label="Phím tắt">▦</button><button className="notification-button" aria-label="Thông báo">♧<i>4</i></button><span className="avatar online-avatar">{user.fullName.charAt(0).toUpperCase()}</span></div>
+            </header>
+
+            <main className="dashboard-content">
+              <div className="page-heading"><div><span className="eyebrow">E‑VOTING PLATFORM</span><h1>{activeSection === "Tổng quan" ? (isAdmin ? "Trung tâm quản trị" : "Không gian bầu cử") : activeSection}</h1><p>Xin chào {user.fullName}, chúc bạn một ngày làm việc hiệu quả.</p></div><div className="breadcrumb">Trang chủ <span>/</span> {activeSection}</div></div>
+
+              {actionMessage && <div className="alert-success">{actionMessage}</div>}
+              {actionError && <div className="alert-error">{actionError}</div>}
+
+              {activeSection === "Tổng quan" && <>
+                <section className="stats-grid">
+                  <article className="hero-analytics"><div className="hero-dots">● ● ●</div><span className="hero-kicker">E‑VOTING ANALYTICS</span><h2>Minh bạch trong<br/>từng lá phiếu.</h2><p>Nền tảng quản lý và tổ chức bầu cử điện tử dành cho lớp, Đoàn và Hội Sinh viên.</p><div className="hero-pills"><span>🔒 Xác thực an toàn</span><span>◈ Dữ liệu minh bạch</span></div><div className="hero-orbit">◉</div></article>
+                  <article className="metric-card"><div className="metric-top"><span className="metric-icon violet">▣</span><span className="metric-trend">● Hệ thống</span></div><strong>{elections.length}</strong><span className="metric-label">Cuộc bầu cử</span><small>Tổng số cuộc bầu cử đã tạo</small></article>
+                  <article className="metric-card"><div className="metric-top"><span className="metric-icon cyan">◉</span><span className="metric-trend">● Cập nhật</span></div><strong>{elections.filter((item) => item.status === "OPEN").length}</strong><span className="metric-label">Đang diễn ra</span><small>Cuộc bầu cử đang mở</small></article>
+                </section>
+                <section className="content-grid two-columns">
+                  <article className="panel-card">
+                    <div className="panel-heading"><div><h3>Hoạt động bầu cử</h3><p>Tình trạng các cuộc bầu cử trên hệ thống</p></div><button className="text-action" onClick={() => { setActiveSection("Cuộc bầu cử"); const token = localStorage.getItem("evoting_token"); if(token) loadElections(token); }}>Xem tất cả →</button></div>
+                    <div className="activity-summary"><div><strong>{elections.length}</strong><span>Tổng cuộc bầu cử</span></div><div><strong>{elections.filter((item) => item.status === "SCHEDULED").length}</strong><span>Sắp diễn ra</span></div><div><strong>{elections.filter((item) => item.status === "CLOSED").length}</strong><span>Đã kết thúc</span></div></div>
+                    <div className="mini-bars"><i/><i/><i/><i/><i/><i/><i/></div><div className="chart-labels"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
+                  </article>
+                  <article className="panel-card support-panel"><div className="panel-heading"><div><h3>Trạng thái hệ thống</h3><p>Theo dõi dịch vụ E‑Voting</p></div><span className="live-badge">ĐANG HOẠT ĐỘNG</span></div><div className="system-status"><div className="status-ring">✓</div><div><strong>Hệ thống sẵn sàng</strong><p>Dịch vụ xác thực và API đang hoạt động.</p></div></div><div className="status-progress"><span/><span/><span/></div><div className="status-legend"><span>API</span><span>Đăng nhập</span><span>Dữ liệu</span></div></article>
+                </section>
+                <section className="panel-card recent-panel"><div className="panel-heading"><div><h3>Cuộc bầu cử gần đây</h3><p>Danh sách các hoạt động mới nhất</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Quản lý cuộc bầu cử →</button></div>{elections.length === 0 ? <div className="empty-state">Chưa có dữ liệu bầu cử. Hãy tạo cuộc bầu cử đầu tiên.</div> : <div className="table-wrap"><table><thead><tr><th>TÊN CUỘC BẦU CỬ</th><th>THỜI GIAN</th><th>ỨNG VIÊN</th><th>TRẠNG THÁI</th></tr></thead><tbody>{elections.slice(0,5).map((item) => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.description || "Không có mô tả"}</small></td><td>{new Date(item.startAt).toLocaleDateString("vi-VN")} – {new Date(item.endAt).toLocaleDateString("vi-VN")}</td><td>{item.candidates?.length || 0}</td><td><span className={`status-pill ${String(item.status).toLowerCase()}`}>{item.status}</span></td></tr>)}</tbody></table></div>}</section>
+              </>}
+
+              {activeSection === "Cuộc bầu cử" && <section className="panel-card election-manager"><div className="panel-heading"><div><h3>Quản lý cuộc bầu cử</h3><p>Tạo mới, theo dõi và điều chỉnh trạng thái cuộc bầu cử.</p></div>{isAdmin && <button className="primary-button" onClick={() => setShowElectionForm(!showElectionForm)}>＋ Tạo cuộc bầu cử</button>}</div>
+                {showElectionForm && <form className="election-form" onSubmit={createElection}><label>Tên cuộc bầu cử<input required minLength={3} value={electionTitle} onChange={(e) => setElectionTitle(e.target.value)} placeholder="Ví dụ: Bầu ban cán sự lớp D18CNPM4"/></label><label>Mô tả<textarea value={electionDescription} onChange={(e) => setElectionDescription(e.target.value)} placeholder="Thông tin và mục đích cuộc bầu cử"/></label><div className="form-dates"><label>Thời gian bắt đầu<input required type="datetime-local" value={electionStart} onChange={(e) => setElectionStart(e.target.value)}/></label><label>Thời gian kết thúc<input required type="datetime-local" value={electionEnd} onChange={(e) => setElectionEnd(e.target.value)}/></label></div><div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowElectionForm(false)}>Hủy</button><button className="primary-button" type="submit">Lưu cuộc bầu cử</button></div></form>}
+                {electionLoading ? <div className="empty-state">Đang tải dữ liệu...</div> : elections.length === 0 ? <div className="empty-state">Chưa có cuộc bầu cử nào được tạo.</div> : <div className="election-list">{elections.map((item) => <article className="election-row" key={item.id}><div className="election-symbol">◉</div><div className="election-info"><strong>{item.title}</strong><p>{item.description || "Chưa có mô tả"}</p><small>{new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")} · {item.candidates?.length || 0} ứng viên · {item._count?.eligibilities || 0} cử tri đủ điều kiện</small></div><span className={`status-pill ${String(item.status).toLowerCase()}`}>{item.status}</span>{isAdmin && <div className="row-actions"><select aria-label="Trạng thái" value={item.status} onChange={(e) => updateElectionStatus(item.id,e.target.value)}><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Đã lên lịch</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></select><button className="danger-action" onClick={() => deleteElection(item.id)}>Xóa</button></div>}</article>)}</div>}
+              </section>}
+
+              {activeSection !== "Tổng quan" && activeSection !== "Cuộc bầu cử" && <section className="panel-card placeholder-panel"><span className="placeholder-icon">✦</span><h3>{activeSection}</h3><p>Phân hệ này sẽ được tích hợp theo cùng hệ thống giao diện E‑Voting. Các chức năng chưa được kết nối sẽ không hiển thị dữ liệu giả.</p></section>}
+            </main>
+            <footer className="footer">E‑Voting © 2026 · Hệ thống bỏ phiếu điện tử minh bạch</footer>
           </div>
-
-          <div className="dashboard-grid">
-            <article className="info-card">
-              <span className="info-icon">♙</span>
-              <h3>Tài khoản</h3>
-              <p>{user.fullName}</p>
-              <small>{user.studentCode}</small>
-            </article>
-
-            <article className="info-card">
-              <span className="info-icon">✉</span>
-              <h3>Email</h3>
-              <p>{user.email}</p>
-              <small>Thông tin tài khoản</small>
-            </article>
-
-            <article className="info-card">
-              <span className="info-icon">◈</span>
-              <h3>Vai trò</h3>
-              <p>{isAdmin ? "Quản trị viên" : "Sinh viên"}</p>
-              <small>Phân quyền hệ thống</small>
-            </article>
-          </div>
-
-          <section className="notice-card">
-            <div className="notice-icon">i</div>
-            <div>
-              <h3>{isAdmin ? "Khu vực quản trị" : "Thông tin bầu cử"}</h3>
-              <p>
-                {isAdmin
-                  ? "Đăng nhập Admin đã được xác thực. Tại đây sẽ tập trung các công cụ điều phối và theo dõi hoạt động bầu cử khi được tích hợp."
-                  : "Bạn đã đăng nhập thành công. Các cuộc bầu cử bạn đủ điều kiện tham gia sẽ được hiển thị tại không gian này khi module bầu cử được tích hợp."}
-              </p>
-            </div>
-          </section>
         </section>
 
         <footer className="footer">
