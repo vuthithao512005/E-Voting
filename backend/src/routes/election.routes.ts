@@ -11,10 +11,10 @@ function getElectionId(req: import("express").Request): string | null {
 }
 
 const electionSchema = z.object({
-  title: z.string().min(3),
-  description: z.string().optional(),
-  startAt: z.string().datetime(),
-  endAt: z.string().datetime()
+  title: z.string().trim().min(3).max(200),
+  description: z.string().trim().max(5000).optional(),
+  startAt: z.string().datetime({ offset: true }),
+  endAt: z.string().datetime({ offset: true })
 });
 
 router.get("/", authenticate, async (req, res) => {
