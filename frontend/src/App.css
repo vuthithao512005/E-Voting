@@ -823,3 +823,7 @@ td { padding-top: 16px; padding-bottom: 16px; }
   padding: 0 14px !important;
   align-items: center;
 }
+
+
+/* E-Voting ballot-box brand mark */
+.sidebar-logo svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
