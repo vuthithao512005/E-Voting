@@ -76,6 +76,16 @@ function App() {
     if (!token) return;
     setActionMessage("");
     setActionError("");
+    const startTime = new Date(electionStart).getTime();
+    const endTime = new Date(electionEnd).getTime();
+    if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
+      setActionError("Vui lòng nhập thời gian bắt đầu và kết thúc hợp lệ.");
+      return;
+    }
+    if (endTime <= startTime) {
+      setActionError("Thời gian kết thúc phải sau thời gian bắt đầu.");
+      return;
+    }
     try {
       const response = await fetch(`${API_URL}/api/elections`, {
         method: "POST",
@@ -386,7 +396,7 @@ function App() {
       <main className={`dashboard ${darkMode ? "theme-dark" : ""}`}>
         <section className="dashboard-shell">
           <aside className="sidebar">
-            <a className="sidebar-brand" href="#home"><span className="sidebar-logo" aria-hidden="true"><svg viewBox="0 0 24 24" role="img"><path d="M7 3.75h10v5H7z" /><path d="M5 8.75h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20.75H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 8.75Z" /><path d="m8 14 2.5 2.5L16.5 11" /></svg></span><span>E-VOTING</span></a>
+            <a className="sidebar-brand" href="#home"><span className="sidebar-logo" aria-hidden="true"><svg viewBox="0 0 32 32" role="img"><path d="M9 5.5h10l5 5v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-18a2 2 0 0 1 2-2Z" /><path d="M19 5.5v6h5M11 16h6M11 20h4" /><circle cx="22.5" cy="22.5" r="6.5" /><path d="m19.5 22.5 2 2 4-4.5" /></svg></span><span>E-VOTING</span></a>
             <div className="sidebar-caption">{englishMode ? "MAIN MENU" : "MENU CHÍNH"}</div>
             <button className={`side-link ${activeSection === "Tổng quan" ? "active" : ""}`} onClick={() => setActiveSection("Tổng quan")}><span>▦</span> {englishMode ? "Overview" : "Tổng quan"}</button>
             {isAdmin ? <>
