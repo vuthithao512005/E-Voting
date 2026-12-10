@@ -23,7 +23,8 @@ router.get("/", async (_req, res) => {
       fullName: true,
       email: true,
       role: true,
-      createdAt: true
+      createdAt: true,
+      _count: { select: { participations: true } }
     },
     where: { role: "STUDENT" },
     orderBy: { createdAt: "desc" }
@@ -127,19 +128,22 @@ router.post("/bulk", async (req, res) => {
 
 router.delete("/:id", async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "Student" WHERE "id" = ${req.params.id}::uuid FOR UPDATE`;
     const student = await tx.student.findFirst({
       where: { id: req.params.id, role: "STUDENT" },
       select: { id: true, _count: { select: { participations: true } } }
     });
     if (!student) return "NOT_FOUND" as const;
-    if (student._count.participations > 0) return "HAS_VOTES" as const;
+    // SET NULL preserves anonymous participation history when the account is deleted.
     await tx.student.delete({ where: { id: student.id } });
-    return "DELETED" as const;
+    return { deleted: true, participationCount: student._count.participations };
   });
   if (result === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay tai khoan sinh vien." });
-  if (result === "HAS_VOTES") return res.status(409).json({ message: "Khong the xoa sinh vien da tham gia bo phieu de bao toan lich su." });
-  return res.json({ message: "Da xoa sinh vien." });
+  return res.json({
+    message: result.participationCount > 0
+      ? "Da xoa tai khoan. Lich su tham gia bau cu duoc giu lai duoi dang an danh."
+      : "Da xoa tai khoan sinh vien.",
+    participationCount: result.participationCount
+  });
 });
 
 export default router;
