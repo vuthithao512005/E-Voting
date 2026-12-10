@@ -809,3 +809,8 @@ td { padding-top: 16px; padding-bottom: 16px; }
 .navbar-actions .navbar-tool:first-child {
   font-size: 16px;
 }
+
+
+/* Final adjustment: keep admin role label Vietnamese and lower brand slightly */
+.navbar-actions .role-badge { font-size: 13px; }
+.dashboard-shell > .sidebar .sidebar-brand { padding-top: 19px !important; padding-bottom: 15px !important; }
