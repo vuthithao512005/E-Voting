@@ -394,13 +394,20 @@ function App() {
           setDatabaseOnline(healthData?.database === "ok");
         }
       } catch {
-        if (active) setApiStatus("Không kết nối được");
+        if (active) {
+          setApiStatus("Không kết nối được");
+          setBackendOnline(false);
+          setDatabaseOnline(false);
+        }
       }
 
       const token = localStorage.getItem("evoting_token");
 
       if (!token) {
-        if (active) setChecking(false);
+        if (active) {
+          setSessionOnline(false);
+          setChecking(false);
+        }
         return;
       }
 
@@ -411,15 +418,24 @@ function App() {
 
         if (!response.ok) {
           localStorage.removeItem("evoting_token");
-          if (active) setUser(null);
+          if (active) {
+            setUser(null);
+            setSessionOnline(false);
+          }
           return;
         }
 
         const data = await response.json();
 
-        if (active) setUser(data.user);
+        if (active) {
+          setUser(data.user);
+          setSessionOnline(true);
+        }
       } catch {
-        if (active) setError("Không thể kết nối Backend. Hãy kiểm tra máy chủ.");
+        if (active) {
+          setSessionOnline(false);
+          setError("Không thể kết nối Backend. Hãy kiểm tra máy chủ.");
+        }
       } finally {
         if (active) setChecking(false);
       }
@@ -517,7 +533,7 @@ function App() {
 
           <div className="dashboard-main">
             <header className="app-navbar">
-              <div className="quick-search"><span>⌕</span><input placeholder="Tìm kiếm nhanh trong quản trị..." value={quickSearch} onChange={(e) => { setQuickSearch(e.target.value); if (actionError === "Không tìm thấy trang phù hợp.") setActionError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { const query = quickSearch.trim(); if (!query) return; const pages = ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Báo cáo"]; const match = pages.find((page) => page.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))); if (match) { setActiveSection(match); setActionError(""); } else setActionError("Không tìm thấy trang phù hợp."); } }} /></div>
+              <div className="quick-search"><span>⌕</span><input placeholder={isAdmin ? "Tìm trang, cuộc bầu cử, ứng viên, sinh viên..." : "Tìm cuộc bầu cử..."} value={quickSearch} onChange={(e) => { setQuickSearch(e.target.value); if (actionError === "Không tìm thấy kết quả phù hợp.") setActionError(""); }} onKeyDown={(e) => { if (e.key !== "Enter") return; const query = quickSearch.trim().toLocaleLowerCase("vi"); if (!query) return; const pages = isAdmin ? ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Báo cáo"] : ["Tổng quan", "Cuộc bầu cử", "Lá phiếu"]; const page = pages.find((item) => item.toLocaleLowerCase("vi").includes(query)); if (page) { setActiveSection(page); setActionError(""); return; } const election = elections.find((item) => String(item.title || "").toLocaleLowerCase("vi").includes(query)); if (election) { setActiveSection("Cuộc bầu cử"); setSelectedElectionId(election.id); setActionError(""); return; } if (isAdmin) { const candidateElection = elections.find((item) => item.candidates?.some((candidate:any) => [candidate.fullName,candidate.candidateCode].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query)))); if (candidateElection) { setActiveSection("Ứng viên"); setSelectedElectionId(candidateElection.id); setActionError(""); return; } const student = students.find((item) => [item.fullName,item.studentCode,item.email].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query))); if (student) { setActiveSection("Sinh viên"); setActionError(""); return; } } setActionError("Không tìm thấy kết quả phù hợp."); }} /></div>
               <div className="navbar-actions">
                 <button className="navbar-tool" type="button" aria-label="Thông báo" title="Thông báo" onClick={() => setShowNotifications(!showNotifications)}>🔔<span className="notification-dot" /></button>
                 <button className="navbar-tool language-tool" type="button" onClick={() => setEnglishMode(!englishMode)} title={englishMode ? "Switch to Vietnamese" : "Switch to English"}>{englishMode ? "EN" : "VI"}</button>
