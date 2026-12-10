@@ -43,6 +43,8 @@ function App() {
   const [actionError, setActionError] = useState("");
   const [selectedElectionId, setSelectedElectionId] = useState("");
   const [eligibilityCode, setEligibilityCode] = useState("");
+  const [eligibleStudents, setEligibleStudents] = useState<any[]>([]);
+  const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [candidateCode, setCandidateCode] = useState("");
   const [candidateName, setCandidateName] = useState("");
   const [candidateManifesto, setCandidateManifesto] = useState("");
@@ -371,6 +373,44 @@ function App() {
   }
 
 
+  async function loadEligibleStudents(electionId: string) {
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token || !electionId) { setEligibleStudents([]); return; }
+    setEligibilityLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${electionId}/eligibility`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không tải được danh sách cử tri.");
+      setEligibleStudents(data.data || []);
+    } catch (err) {
+      setEligibleStudents([]);
+      setActionError(err instanceof Error ? err.message : "Không tải được danh sách cử tri.");
+    } finally { setEligibilityLoading(false); }
+  }
+
+  async function removeEligibility(student: any) {
+    const election = elections.find((item) => item.id === selectedElectionId);
+    if (!election) return;
+    if (!window.confirm("Xóa " + student.fullName + " (" + student.studentCode + ") khỏi danh sách được phép bỏ phiếu của cuộc bầu cử này? Tài khoản và các cuộc bầu cử khác không bị ảnh hưởng.")) return;
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionError(""); setActionMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${selectedElectionId}/eligibility/${student.id}`, {
+        method: "DELETE", headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể xóa quyền tham gia.");
+      setActionMessage(data.message || "Đã xóa sinh viên khỏi cuộc bầu cử.");
+      await loadEligibleStudents(selectedElectionId);
+      await loadElections(token);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
+    }
+  }
+
   async function addEligibility(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const token = sessionStorage.getItem("evoting_token");
@@ -387,6 +427,7 @@ function App() {
       if (!response.ok) throw new Error(data.message || "Không thể cấp quyền tham gia.");
       setEligibilityCode("");
       setActionMessage("Đã thêm sinh viên vào danh sách đủ điều kiện.");
+      await loadEligibleStudents(selectedElectionId);
       await loadElections(token);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
@@ -751,7 +792,7 @@ function App() {
               {activeSection === "Cuộc bầu cử" && <section className="panel-card election-manager"><div className="panel-heading"><div><h3>{translate("Quản lý cuộc bầu cử","Election Management")}</h3><p>{translate("Tạo mới, theo dõi và điều chỉnh trạng thái cuộc bầu cử.","Create, monitor and update election status.")}</p></div>{isAdmin && <button className="primary-button" onClick={() => setShowElectionForm(!showElectionForm)}>＋ Tạo cuộc bầu cử</button>}</div>{isAdmin && renderBulkImport()}
                 {isAdmin && <div className="election-form">
                   <label>Chọn cuộc bầu cử để cấp quyền
-                    <select value={selectedElectionId} onChange={(e) => setSelectedElectionId(e.target.value)}>
+                    <select value={selectedElectionId} onChange={(e) => { setSelectedElectionId(e.target.value); loadEligibleStudents(e.target.value); }}>
                       <option value="">-- Chọn cuộc bầu cử --</option>
                       {elections.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
                     </select>
@@ -764,6 +805,19 @@ function App() {
                       <button className="primary-button" type="submit" disabled={!selectedElectionId || !eligibilityCode.trim()}>＋ Cấp quyền tham gia</button>
                     </div>
                   </form>
+                  <div className="eligible-roster">
+                    <div className="panel-heading"><div><h3>Danh sách sinh viên được phép bỏ phiếu</h3><p>{eligibleStudents.length} sinh viên trong cuộc bầu cử đã chọn.</p></div></div>
+                    {eligibilityLoading ? <div className="empty-state">Đang tải danh sách...</div> : !selectedElectionId ? <div className="empty-state">Chọn cuộc bầu cử để xem danh sách.</div> : eligibleStudents.length === 0 ? <div className="empty-state">Chưa có sinh viên đủ điều kiện.</div> : eligibleStudents.map((student: any) => {
+                      const selectedElection = elections.find((item) => item.id === selectedElectionId);
+                      const locked = selectedElection?.status === "CLOSED" || (selectedElection?._count?.ballots || 0) > 0 || (selectedElection?._count?.participations || 0) > 0;
+                      return <article className="election-row" key={student.id}>
+                        <div className="election-symbol">♙</div>
+                        <div className="election-info"><strong>{student.fullName}</strong><p>Mã sinh viên: {student.studentCode}</p><small>{student.email}</small></div>
+                        <div className="row-actions"><button type="button" className="danger-action" disabled={locked} onClick={() => removeEligibility(student)}>Xóa khỏi cuộc bầu cử</button></div>
+                      </article>;
+                    })}
+                    {selectedElectionId && (elections.find((item) => item.id === selectedElectionId)?.status === "CLOSED" || (elections.find((item) => item.id === selectedElectionId)?._count?.ballots || 0) > 0 || (elections.find((item) => item.id === selectedElectionId)?._count?.participations || 0) > 0) && <p className="muted-note">Danh sách cử tri đã khóa vì cuộc bầu cử đã đóng hoặc đã phát sinh lượt bỏ phiếu.</p>}
+                  </div>
                 </div>}
                 {showElectionForm && <form className="election-form" onSubmit={createElection}><label>Tên cuộc bầu cử<input required minLength={3} value={electionTitle} onChange={(e) => setElectionTitle(e.target.value)} placeholder="Ví dụ: Bầu ban cán sự lớp D18CNPM4"/></label><label>Mô tả<textarea value={electionDescription} onChange={(e) => setElectionDescription(e.target.value)} placeholder="Thông tin và mục đích cuộc bầu cử"/></label><div className="form-dates"><label>Thời gian bắt đầu<input required type="datetime-local" value={electionStart} onChange={(e) => setElectionStart(e.target.value)}/></label><label>Thời gian kết thúc<input required type="datetime-local" value={electionEnd} onChange={(e) => setElectionEnd(e.target.value)}/></label></div><div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowElectionForm(false)}>Hủy</button><button className="primary-button" type="submit">Lưu cuộc bầu cử</button></div></form>}
                 {isAdmin && <div className="list-toolbar"><input placeholder="Tìm theo tên hoặc mô tả cuộc bầu cử..." value={electionSearch} onChange={e=>setElectionSearch(e.target.value)} /><select value={electionStatusFilter} onChange={e=>setElectionStatusFilter(e.target.value)}><option value="ALL">Tất cả trạng thái</option><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Sắp diễn ra</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></select></div>}{electionLoading ? <div className="empty-state">Đang tải dữ liệu...</div> : elections.length === 0 ? <div className="empty-state">Chưa có cuộc bầu cử nào được tạo.</div> : <div className="election-list">{elections.filter(item=>(electionStatusFilter==="ALL"||item.status===electionStatusFilter)&&`${item.title} ${item.description||""}`.toLowerCase().includes(electionSearch.trim().toLowerCase())).map((item) => <article className="election-row" key={item.id}><div className="election-symbol">◉</div><div className="election-info"><strong>{item.title}</strong><p>{item.description || "Chưa có mô tả"}</p><small>{new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")} · {item.candidates?.length || 0} ứng viên · {item._count?.eligibilities || 0} cử tri đủ điều kiện</small></div><span className={`status-pill ${String(item.status).toLowerCase()}`}>{({DRAFT:"Bản nháp",SCHEDULED:"Sắp diễn ra",OPEN:"Đang diễn ra",CLOSED:"Đã kết thúc"} as Record<string,string>)[item.status] || item.status}</span><button type="button" className="secondary-button" onClick={()=>setDetailElectionId(item.id)}>Chi tiết</button>{isAdmin && <div className="row-actions">{(() => { const locked = item.status === "CLOSED" || (item._count?.ballots || 0) > 0 || (item._count?.participations || 0) > 0; return <><select aria-label="Trạng thái" value={item.status} disabled={locked} title={locked ? "Cuộc bầu cử đã khóa do đóng hoặc đã phát sinh phiếu." : "Thay đổi trạng thái"} onChange={(e) => updateElectionStatus(item.id,e.target.value)}><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Đã lên lịch</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></select><button className="danger-action" disabled={(item._count?.ballots || 0) > 0 || (item._count?.participations || 0) > 0} title={(item._count?.ballots || 0) > 0 || (item._count?.participations || 0) > 0 ? "Không thể xóa cuộc bầu cử đã có lượt bỏ phiếu." : "Xóa cuộc bầu cử"} onClick={() => deleteElection(item.id)}>Xóa</button></>; })()}</div>}</article>)}</div>}
