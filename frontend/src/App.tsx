@@ -45,7 +45,6 @@ function App() {
   const [candidateManifesto, setCandidateManifesto] = useState("");
   const [studentForm, setStudentForm] = useState({ studentCode: "", fullName: "", email: "", password: "" });
   const [showStudentForm, setShowStudentForm] = useState(false);
-  const [eligibilityCode, setEligibilityCode] = useState("");
   const [quickSearch, setQuickSearch] = useState("");
   const [darkMode, setDarkMode] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -266,24 +265,6 @@ function App() {
     } finally {
       setVoteSubmitting(false);
     }
-  }
-
-  async function addEligibility(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const token = localStorage.getItem("evoting_token");
-    if (!token || !selectedElectionId) return;
-    setActionError(""); setActionMessage("");
-    try {
-      const response = await fetch(`${API_URL}/api/elections/${selectedElectionId}/eligibility`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ studentCode: eligibilityCode.trim() })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Không thể cấp quyền tham gia.");
-      setEligibilityCode(""); setActionMessage("Đã thêm sinh viên vào danh sách đủ điều kiện.");
-      await loadElections(token);
-    } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
   }
 
   async function loadDashboardData() {
