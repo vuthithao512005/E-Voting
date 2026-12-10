@@ -531,3 +531,29 @@ td { padding-top: 16px; padding-bottom: 16px; }
   .login-section { min-height: 100vh; padding: 28px 18px; }
   .login-card { padding: 25px 22px; box-shadow: none; border: 0; }
 }
+
+
+/* Functional admin forms and data tables */
+.election-form select,
+.election-form input,
+.election-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e8e7eb;
+  border-radius: 7px;
+  outline: 0;
+  background: #fff;
+  color: #5d596c;
+  font-size: 12px;
+}
+.election-form select:focus,
+.election-form input:focus,
+.election-form textarea:focus {
+  border-color: #9e95f5;
+  box-shadow: 0 0 0 3px rgba(115,103,240,.10);
+}
+.election-form form { display: grid; gap: 14px; }
+.election-form form label { display: grid; gap: 7px; color: #6f6b7d; font-size: 11px; font-weight: 600; }
+.election-form .primary-button:disabled { opacity: .5; cursor: not-allowed; }
+.muted-note { margin: 16px 0 0; color: #a5a3ae; font-size: 11px; line-height: 1.7; }
