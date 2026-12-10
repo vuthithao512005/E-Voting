@@ -827,3 +827,40 @@ td { padding-top: 16px; padding-bottom: 16px; }
 
 /* E-Voting ballot-box brand mark */
 .sidebar-logo svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+
+/* Brand refresh: lower the sidebar navigation and align identity block inward */
+.dashboard-shell > .sidebar .sidebar-brand {
+  padding-left: 25px !important;
+  padding-right: 18px !important;
+  gap: 12px;
+  margin-bottom: 18px !important;
+}
+.dashboard-shell > .sidebar .sidebar-caption:first-of-type {
+  margin-top: 27px !important;
+}
+.dashboard-shell > .sidebar .sidebar-caption:nth-of-type(2) {
+  margin-top: 29px !important;
+}
+.sidebar-logo {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #5e50ee 0%, #7367f0 58%, #a69ef7 100%);
+  box-shadow: 0 5px 12px rgba(115,103,240,.24), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.sidebar-logo svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.65;
+}
+.sidebar-brand > span:last-child {
+  letter-spacing: .65px;
+  font-weight: 800;
+}
+@media(max-width:680px) {
+  .dashboard-shell > .sidebar .sidebar-brand { padding-left: 18px !important; }
+  .dashboard-shell > .sidebar .sidebar-caption:first-of-type { margin-top: 15px !important; }
+  .dashboard-shell > .sidebar .sidebar-caption:nth-of-type(2) { margin-top: 18px !important; }
+}
