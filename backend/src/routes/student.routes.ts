@@ -9,9 +9,9 @@ const router = Router();
 router.use(authenticate, requireAdmin);
 
 const createStudentSchema = z.object({
-  studentCode: z.string().min(2),
-  fullName: z.string().min(2),
-  email: z.string().email(),
+  studentCode: z.string().trim().min(2),
+  fullName: z.string().trim().min(2),
+  email: z.string().trim().email().transform(value => value.toLowerCase()),
   password: z.string().min(8)
 });
 
