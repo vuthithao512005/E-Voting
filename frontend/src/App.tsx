@@ -210,7 +210,8 @@ function App() {
     rows.forEach((row, index) => {
       const line = index + 2;
       if (row.length !== expected) errors.push(`Dòng ${line}: cần đúng ${expected} cột, hiện có ${row.length}.`);
-      if (row.some(value => !value.trim())) errors.push(`Dòng ${line}: không được để trống trường dữ liệu.`);
+      const requiredIndexes = kind === "students" ? [0,1,2,3] : kind === "elections" ? [0,2,3] : [0,1];
+      if (requiredIndexes.some(index => !row[index]?.trim())) errors.push(`Dòng ${line}: thiếu trường bắt buộc.`);
       if (kind === "students" && row.length === 4) {
         if (row[2] && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(row[2])) errors.push(`Dòng ${line}: email không hợp lệ.`);
         if (row[3] && row[3].length < 8) errors.push(`Dòng ${line}: mật khẩu phải có ít nhất 8 ký tự.`);
@@ -252,7 +253,7 @@ function App() {
       <input type="file" accept=".csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;const all=parseImportCsv(await file.text());setBulkFileName(file.name);const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors(validateBulkRows(bulkKind,dataRows));}} />
       {bulkFileName && <p className="muted-note">File: {bulkFileName} · {bulkRows.length} dòng dữ liệu</p>}
       {bulkErrors.length>0 && <div className="alert-error"><strong>Phát hiện lỗi:</strong>{bulkErrors.map((err,i)=><p key={i}>{err}</p>)}</div>}
-      {bulkRows.length>0 && <><div className="table-wrap"><table><thead><tr>{headers.split(",").map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{bulkRows.slice(0,10).map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{cell}</td>)}</tr>)}</tbody></table></div><p className="muted-note">Xem trước tối đa 10 dòng.</p></>}
+      {bulkRows.length>0 && <><div className="table-wrap"><table><thead><tr>{headers.split(",").map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{bulkRows.slice(0,10).map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{bulkKind==="students"&&j===3?"••••••••":cell}</td>)}</tr>)}</tbody></table></div><p className="muted-note">Xem trước tối đa 10 dòng.</p></>}
       <button type="button" className="primary-button" disabled={!bulkRows.length||!!bulkErrors.length||bulkBusy||(bulkKind==="candidates"&&!selectedElectionId)} onClick={confirmBulkImport}>{bulkBusy?"Đang nhập...":`Xác nhận nhập ${bulkRows.length} dòng`}</button>
     </div>;
   }
@@ -727,7 +728,7 @@ function App() {
                 })()}
               </>)}
 
-              {activeSection === "Cuộc bầu cử" && <section className="panel-card election-manager"><div className="panel-heading"><div><h3>{translate("Quản lý cuộc bầu cử","Election Management")}</h3><p>{translate("Tạo mới, theo dõi và điều chỉnh trạng thái cuộc bầu cử.","Create, monitor and update election status.")}</p></div>{isAdmin && <button className="primary-button" onClick={() => setShowElectionForm(!showElectionForm)}>＋ Tạo cuộc bầu cử</button>}</div>
+              {activeSection === "Cuộc bầu cử" && <section className="panel-card election-manager"><div className="panel-heading"><div><h3>{translate("Quản lý cuộc bầu cử","Election Management")}</h3><p>{translate("Tạo mới, theo dõi và điều chỉnh trạng thái cuộc bầu cử.","Create, monitor and update election status.")}</p></div>{isAdmin && <button className="primary-button" onClick={() => setShowElectionForm(!showElectionForm)}>＋ Tạo cuộc bầu cử</button>}</div>{isAdmin && renderBulkImport()}
                 {isAdmin && <div className="election-form">
                   <label>Chọn cuộc bầu cử để cấp quyền
                     <select value={selectedElectionId} onChange={(e) => setSelectedElectionId(e.target.value)}>
