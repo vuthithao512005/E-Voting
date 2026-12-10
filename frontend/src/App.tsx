@@ -53,7 +53,10 @@ function App() {
   const [voteStatuses, setVoteStatuses] = useState<Record<string, { eligible: boolean; hasVoted: boolean }>>({});
   const [selectedVoteElectionId, setSelectedVoteElectionId] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
-  const [voteSubmitting, setVoteSubmitting] = useState(false);\n  const [resultElectionId, setResultElectionId] = useState("");\n  const [electionResults, setElectionResults] = useState<any>(null);\n  const [resultsLoading, setResultsLoading] = useState(false);
+  const [voteSubmitting, setVoteSubmitting] = useState(false);
+  const [resultElectionId, setResultElectionId] = useState("");
+  const [electionResults, setElectionResults] = useState<any>(null);
+  const [resultsLoading, setResultsLoading] = useState(false);
 
   const translate = (vi: string, en: string) => englishMode ? en : vi;
 
