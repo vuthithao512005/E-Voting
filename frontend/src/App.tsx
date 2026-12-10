@@ -216,11 +216,11 @@ function App() {
       const requiredIndexes = kind === "students" ? [0,1,2,3] : kind === "elections" ? [0,2,3] : [0,1];
       if (requiredIndexes.some(column => !row[column]?.trim())) errors.push(`Dòng ${line}: thiếu trường bắt buộc.`);
       if (kind === "students" && row.length === 4) {
-        if (row[2] && !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(row[2])) errors.push(`Dòng ${line}: email không hợp lệ.`);
+        if (row[2] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row[2])) errors.push(`Dòng ${line}: email không hợp lệ.`);
         if (row[3] && row[3].length < 8) errors.push(`Dòng ${line}: mật khẩu phải có ít nhất 8 ký tự.`);
       }
       if (kind === "elections" && row.length === 4) {
-        const hasTimezone = (value: string) => /(?:Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/i.test(value.trim());
+        const hasTimezone = (value: string) => /(?:Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/i.test(value.trim());
         const start = new Date(row[2]), end = new Date(row[3]);
         if (!hasTimezone(row[2]) || !hasTimezone(row[3]) || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) errors.push(`Dòng ${line}: ngày giờ phải đúng ISO 8601 có múi giờ và kết thúc sau bắt đầu.`);
       }
