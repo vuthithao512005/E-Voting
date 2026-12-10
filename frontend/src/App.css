@@ -792,3 +792,20 @@ td { padding-top: 16px; padding-bottom: 16px; }
   .notification-popover { right: 0; width: min(260px, calc(100vw - 48px)); }
   .navbar-actions .role-badge { font-size: 11px; }
 }
+
+
+/* Latest UI adjustments: bell icon, compact language switch and sidebar caption spacing */
+.dashboard-shell > .sidebar .sidebar-caption:nth-of-type(2) {
+  margin-top: 20px !important;
+}
+.navbar-actions .language-tool {
+  width: 27px;
+  height: 27px;
+  min-width: 27px;
+  font-size: 10px;
+  border-radius: 6px;
+  letter-spacing: 0;
+}
+.navbar-actions .navbar-tool:first-child {
+  font-size: 16px;
+}
