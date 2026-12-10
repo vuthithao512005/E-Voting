@@ -48,6 +48,8 @@ function App() {
   const [eligibilityCode, setEligibilityCode] = useState("");
   const [quickSearch, setQuickSearch] = useState("");
   const [darkMode, setDarkMode] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [englishMode, setEnglishMode] = useState(false);
 
 
   async function loadElections(token: string) {
@@ -379,29 +381,37 @@ function App() {
     const isAdmin = user.role === "ADMIN";
 
     return (
-      <main className="dashboard">
+      <main className={`dashboard ${darkMode ? "theme-dark" : ""}`}>
         <section className="dashboard-shell">
           <aside className="sidebar">
             <a className="sidebar-brand" href="#home"><span className="sidebar-logo">V</span><span>E-VOTING</span></a>
-            <div className="sidebar-caption">MENU CHÍNH</div>
-            <button className={`side-link ${activeSection === "Tổng quan" ? "active" : ""}`} onClick={() => setActiveSection("Tổng quan")}><span>▦</span> Tổng quan</button>
+            <div className="sidebar-caption">{englishMode ? "MAIN MENU" : "MENU CHÍNH"}</div>
+            <button className={`side-link ${activeSection === "Tổng quan" ? "active" : ""}`} onClick={() => setActiveSection("Tổng quan")}><span>▦</span> {englishMode ? "Overview" : "Tổng quan"}</button>
             {isAdmin ? <>
-              <div className="sidebar-caption">QUẢN TRỊ HỆ THỐNG</div>
-              <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> Cuộc bầu cử</button>
-              <button className={`side-link ${activeSection === "Ứng viên" ? "active" : ""}`} onClick={() => setActiveSection("Ứng viên")}><span>♙</span> Ứng viên</button>
-              <button className={`side-link ${activeSection === "Sinh viên" ? "active" : ""}`} onClick={() => setActiveSection("Sinh viên")}><span>♧</span> Sinh viên</button>
-              <button className={`side-link ${activeSection === "Báo cáo" ? "active" : ""}`} onClick={() => setActiveSection("Báo cáo")}><span>▤</span> Báo cáo & thống kê</button>
+              <div className="sidebar-caption">{englishMode ? "SYSTEM ADMINISTRATION" : "QUẢN TRỊ HỆ THỐNG"}</div>
+              <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> {englishMode ? "Elections" : "Cuộc bầu cử"}</button>
+              <button className={`side-link ${activeSection === "Ứng viên" ? "active" : ""}`} onClick={() => setActiveSection("Ứng viên")}><span>♙</span> {englishMode ? "Candidates" : "Ứng viên"}</button>
+              <button className={`side-link ${activeSection === "Sinh viên" ? "active" : ""}`} onClick={() => setActiveSection("Sinh viên")}><span>♧</span> {englishMode ? "Students" : "Sinh viên"}</button>
+              <button className={`side-link ${activeSection === "Báo cáo" ? "active" : ""}`} onClick={() => setActiveSection("Báo cáo")}><span>▤</span> {englishMode ? "Reports & analytics" : "Báo cáo & thống kê"}</button>
             </> : <>
-              <div className="sidebar-caption">KHÔNG GIAN BẦU CỬ</div>
+              <div className="sidebar-caption">{englishMode ? "VOTING SPACE" : "KHÔNG GIAN BẦU CỬ"}</div>
               <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> Cuộc bầu cử</button>
-              <button className={`side-link ${activeSection === "Lá phiếu" ? "active" : ""}`} onClick={() => setActiveSection("Lá phiếu")}><span>▣</span> Lá phiếu của tôi</button>
+              <button className={`side-link ${activeSection === "Lá phiếu" ? "active" : ""}`} onClick={() => setActiveSection("Lá phiếu")}><span>▣</span> {englishMode ? "My ballot" : "Lá phiếu của tôi"}</button>
             </>}
           </aside>
 
           <div className="dashboard-main">
             <header className="app-navbar">
               <div className="quick-search"><span>⌕</span><input placeholder="Tìm kiếm nhanh trong quản trị..." value={quickSearch} onChange={(e) => { setQuickSearch(e.target.value); if (actionError === "Không tìm thấy trang phù hợp.") setActionError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { const query = quickSearch.trim(); if (!query) return; const pages = ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Báo cáo"]; const match = pages.find((page) => page.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))); if (match) { setActiveSection(match); setActionError(""); } else setActionError("Không tìm thấy trang phù hợp."); } }} /></div>
-              <div className="navbar-actions"><span className="role-badge">{isAdmin ? "QUẢN TRỊ VIÊN" : "SINH VIÊN"}</span><span className="avatar online-avatar">{user.fullName.charAt(0).toUpperCase()}</span><button className="logout-button" onClick={handleLogout}><span aria-hidden="true">↪</span> Đăng xuất</button></div>
+              <div className="navbar-actions">
+                <button className="navbar-tool" type="button" aria-label="Thông báo" title="Thông báo" onClick={() => setShowNotifications(!showNotifications)}>♧<span className="notification-dot" /></button>
+                <button className="navbar-tool language-tool" type="button" onClick={() => setEnglishMode(!englishMode)} title="Change language">{englishMode ? "EN" : "VI"}</button>
+                <button className="navbar-tool" type="button" aria-label="Đổi giao diện sáng tối" title={darkMode ? "Chế độ sáng" : "Chế độ tối"} onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</button>
+                <span className="role-badge">{isAdmin ? (englishMode ? "ADMINISTRATOR" : "QUẢN TRỊ VIÊN") : (englishMode ? "STUDENT" : "SINH VIÊN")}</span>
+                <span className="avatar online-avatar">{user.fullName.charAt(0).toUpperCase()}</span>
+                <button className="logout-button" onClick={handleLogout}><span aria-hidden="true">↪</span> {englishMode ? "Log out" : "Đăng xuất"}</button>
+                {showNotifications && <div className="notification-popover"><strong>{englishMode ? "Notifications" : "Thông báo"}</strong><p>{englishMode ? "You are all caught up. No new notifications." : "Bạn đã xem hết thông báo. Hiện chưa có thông báo mới."}</p><button type="button" onClick={() => setShowNotifications(false)}>{englishMode ? "Close" : "Đóng"}</button></div>}
+              </div>
             </header>
 
             <main className="dashboard-content">
