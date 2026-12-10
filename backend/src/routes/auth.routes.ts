@@ -19,7 +19,8 @@ router.post("/login", async (req, res) => {
     return res.status(400).json({ message: "Du lieu dang nhap khong hop le." });
   }
 
-  const { studentCode, password } = parsed.data;
+  const { password } = parsed.data;
+  const studentCode = parsed.data.studentCode.trim().toUpperCase();
   const student = await prisma.student.findUnique({ where: { studentCode } });
 
   if (!student || !(await bcrypt.compare(password, student.passwordHash))) {
