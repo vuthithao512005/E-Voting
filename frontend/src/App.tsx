@@ -27,6 +27,9 @@ function App() {
   const [error, setError] = useState("");
   const [apiStatus, setApiStatus] = useState("Đang kiểm tra...");
   const [elections, setElections] = useState<any[]>([]);
+  const [students, setStudents] = useState<any[]>([]);
+  const [dashboardRefreshing, setDashboardRefreshing] = useState(false);
+  const [backendOnline, setBackendOnline] = useState(false);
   const [electionLoading, setElectionLoading] = useState(false);
   const [showElectionForm, setShowElectionForm] = useState(false);
   const [electionTitle, setElectionTitle] = useState("");
@@ -124,8 +127,36 @@ function App() {
     }
   }
 
+  async function loadDashboardData() {
+    const token = localStorage.getItem("evoting_token");
+    if (!token) return;
+    setDashboardRefreshing(true);
+    setActionError("");
+    try {
+      const [electionResponse, studentResponse, healthResponse] = await Promise.all([
+        fetch(`${API_URL}/api/elections`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_URL}/api/health`)
+      ]);
+      const electionData = await electionResponse.json();
+      if (!electionResponse.ok) throw new Error(electionData.message || "Không tải được dữ liệu bầu cử.");
+      setElections(electionData.data || []);
+      if (studentResponse.ok) {
+        const studentData = await studentResponse.json();
+        setStudents(studentData.data || []);
+      }
+      setBackendOnline(healthResponse.ok);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu tổng quan.");
+      setBackendOnline(false);
+    } finally {
+      setDashboardRefreshing(false);
+    }
+  }
+
   useEffect(() => {
-    if (user?.role === "ADMIN") {
+    if (user?.role === "ADMIN") loadDashboardData();
+    else if (user?.role === "STUDENT") {
       const token = localStorage.getItem("evoting_token");
       if (token) loadElections(token);
     }
@@ -284,24 +315,26 @@ function App() {
             </header>
 
             <main className="dashboard-content">
-              <div className="page-heading"><div><span className="eyebrow">E‑VOTING PLATFORM</span><h1>{activeSection === "Tổng quan" ? (isAdmin ? "Trung tâm quản trị" : "Không gian bầu cử") : activeSection}</h1><p>Xin chào {user.fullName}, chúc bạn một ngày làm việc hiệu quả.</p></div><div className="breadcrumb">Trang chủ <span>/</span> {activeSection}</div></div>
+              <div className="page-heading"><div><span className="eyebrow">E‑VOTING PLATFORM</span><h1>{activeSection === "Tổng quan" ? (isAdmin ? "Trung tâm quản trị" : "Không gian bầu cử") : activeSection}</h1><p>Xin chào {user.fullName}, chúc bạn một ngày làm việc hiệu quả.</p></div><div className="heading-tools">{activeSection === "Tổng quan" && isAdmin && <button className="refresh-button" onClick={loadDashboardData} disabled={dashboardRefreshing}>{dashboardRefreshing ? "Đang cập nhật..." : "↻ Làm mới dữ liệu"}</button>}<div className="breadcrumb">Trang chủ <span>/</span> {activeSection}</div></div></div>
 
               {actionMessage && <div className="alert-success">{actionMessage}</div>}
               {actionError && <div className="alert-error">{actionError}</div>}
 
               {activeSection === "Tổng quan" && <>
-                <section className="stats-grid">
-                  <article className="hero-analytics"><div className="hero-dots">● ● ●</div><span className="hero-kicker">E‑VOTING ANALYTICS</span><h2>Minh bạch trong<br/>từng lá phiếu.</h2><p>Nền tảng quản lý và tổ chức bầu cử điện tử dành cho lớp, Đoàn và Hội Sinh viên.</p><div className="hero-pills"><span>🔒 Xác thực an toàn</span><span>◈ Dữ liệu minh bạch</span></div><div className="hero-orbit">◉</div></article>
-                  <article className="metric-card"><div className="metric-top"><span className="metric-icon violet">▣</span><span className="metric-trend">● Hệ thống</span></div><strong>{elections.length}</strong><span className="metric-label">Cuộc bầu cử</span><small>Tổng số cuộc bầu cử đã tạo</small></article>
-                  <article className="metric-card"><div className="metric-top"><span className="metric-icon cyan">◉</span><span className="metric-trend">● Cập nhật</span></div><strong>{elections.filter((item) => item.status === "OPEN").length}</strong><span className="metric-label">Đang diễn ra</span><small>Cuộc bầu cử đang mở</small></article>
+                <section className="stats-grid dashboard-stats-grid">
+                  <article className="hero-analytics"><div className="hero-dots">● ● ●</div><span className="hero-kicker">E‑VOTING ANALYTICS</span><h2>Minh bạch trong<br/>từng lá phiếu.</h2><p>Theo dõi hoạt động bầu cử và dữ liệu quản trị được cập nhật trực tiếp từ hệ thống.</p><div className="hero-pills"><span>🔒 Xác thực an toàn</span><span>◈ Dữ liệu minh bạch</span></div><div className="hero-orbit">◉</div></article>
+                  <article className="metric-card"><div className="metric-top"><span className="metric-icon violet">▣</span><span className="metric-trend">● Dữ liệu thật</span></div><strong>{elections.length}</strong><span className="metric-label">Cuộc bầu cử</span><small>Tổng số cuộc bầu cử đã tạo</small></article>
+                  <article className="metric-card"><div className="metric-top"><span className="metric-icon cyan">◉</span><span className="metric-trend">● Đang mở</span></div><strong>{elections.filter((item) => item.status === "OPEN").length}</strong><span className="metric-label">Đang diễn ra</span><small>Cuộc bầu cử có trạng thái mở</small></article>
+                  <article className="metric-card"><div className="metric-top"><span className="metric-icon violet">♙</span><span className="metric-trend">● Tài khoản</span></div><strong>{isAdmin ? students.length : "—"}</strong><span className="metric-label">Sinh viên</span><small>{isAdmin ? "Tổng tài khoản sinh viên" : "Chỉ quản trị viên xem được"}</small></article>
+                  <article className="metric-card"><div className="metric-top"><span className="metric-icon cyan">✦</span><span className="metric-trend">● Hồ sơ</span></div><strong>{elections.reduce((sum, item) => sum + (item.candidates?.length || 0), 0)}</strong><span className="metric-label">Ứng viên</span><small>Tổng ứng viên trong các cuộc bầu cử</small></article>
                 </section>
                 <section className="content-grid two-columns">
                   <article className="panel-card">
-                    <div className="panel-heading"><div><h3>Hoạt động bầu cử</h3><p>Tình trạng các cuộc bầu cử trên hệ thống</p></div><button className="text-action" onClick={() => { setActiveSection("Cuộc bầu cử"); const token = localStorage.getItem("evoting_token"); if(token) loadElections(token); }}>Xem tất cả →</button></div>
+                    <div className="panel-heading"><div><h3>Phân bổ trạng thái bầu cử</h3><p>Số lượng cuộc bầu cử theo trạng thái hiện tại</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Xem danh sách →</button></div>
                     <div className="activity-summary"><div><strong>{elections.length}</strong><span>Tổng cuộc bầu cử</span></div><div><strong>{elections.filter((item) => item.status === "SCHEDULED").length}</strong><span>Sắp diễn ra</span></div><div><strong>{elections.filter((item) => item.status === "CLOSED").length}</strong><span>Đã kết thúc</span></div></div>
-                    <div className="mini-bars"><i/><i/><i/><i/><i/><i/><i/></div><div className="chart-labels"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
+                    <div className="status-breakdown">{[{label:"Bản nháp",status:"DRAFT",color:"draft"},{label:"Đã lên lịch",status:"SCHEDULED",color:"scheduled"},{label:"Đang mở",status:"OPEN",color:"open"},{label:"Đã đóng",status:"CLOSED",color:"closed"}].map((entry) => { const count = elections.filter((item) => item.status === entry.status).length; const percent = elections.length ? (count / elections.length) * 100 : 0; return <div className="status-breakdown-row" key={entry.status}><div><span>{entry.label}</span><strong>{count}</strong></div><div className="status-track"><i className={entry.color} style={{width:`${percent}%`}} /></div></div>; })}</div>
                   </article>
-                  <article className="panel-card support-panel"><div className="panel-heading"><div><h3>Trạng thái hệ thống</h3><p>Theo dõi dịch vụ E‑Voting</p></div><span className="live-badge">ĐANG HOẠT ĐỘNG</span></div><div className="system-status"><div className="status-ring">✓</div><div><strong>Hệ thống sẵn sàng</strong><p>Dịch vụ xác thực và API đang hoạt động.</p></div></div><div className="status-progress"><span/><span/><span/></div><div className="status-legend"><span>API</span><span>Đăng nhập</span><span>Dữ liệu</span></div></article>
+                  <article className="panel-card support-panel"><div className="panel-heading"><div><h3>Trạng thái hệ thống</h3><p>Kiểm tra kết nối Backend trực tiếp</p></div><span className={`live-badge ${backendOnline ? "" : "offline-badge"}`}>{backendOnline ? "ĐANG HOẠT ĐỘNG" : "CHƯA KẾT NỐI"}</span></div><div className="system-status"><div className={`status-ring ${backendOnline ? "" : "status-offline"}`}>{backendOnline ? "✓" : "!"}</div><div><strong>{backendOnline ? "Backend sẵn sàng" : "Không thể xác nhận Backend"}</strong><p>{backendOnline ? "API phản hồi thành công tại thời điểm kiểm tra." : "Kiểm tra máy chủ API và thử làm mới dữ liệu."}</p></div></div><div className="status-progress"><span className={backendOnline ? "" : "status-disabled"}/><span className={backendOnline ? "" : "status-disabled"}/><span className={backendOnline ? "" : "status-disabled"}/></div><div className="status-legend"><span>API</span><span>Phiên đăng nhập</span><span>Kết nối dữ liệu</span></div></article>
                 </section>
                 <section className="panel-card recent-panel"><div className="panel-heading"><div><h3>Cuộc bầu cử gần đây</h3><p>Danh sách các hoạt động mới nhất</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Quản lý cuộc bầu cử →</button></div>{elections.length === 0 ? <div className="empty-state">Chưa có dữ liệu bầu cử. Hãy tạo cuộc bầu cử đầu tiên.</div> : <div className="table-wrap"><table><thead><tr><th>TÊN CUỘC BẦU CỬ</th><th>THỜI GIAN</th><th>ỨNG VIÊN</th><th>TRẠNG THÁI</th></tr></thead><tbody>{elections.slice(0,5).map((item) => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.description || "Không có mô tả"}</small></td><td>{new Date(item.startAt).toLocaleDateString("vi-VN")} – {new Date(item.endAt).toLocaleDateString("vi-VN")}</td><td>{item.candidates?.length || 0}</td><td><span className={`status-pill ${String(item.status).toLowerCase()}`}>{item.status}</span></td></tr>)}</tbody></table></div>}</section>
               </>}
