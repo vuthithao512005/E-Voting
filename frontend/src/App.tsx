@@ -317,9 +317,6 @@ function App() {
           </div>
         </section>
 
-        <footer className="footer">
-          E-Voting © 2026 · Hệ thống bỏ phiếu điện tử minh bạch
-        </footer>
       </main>
     );
   }
