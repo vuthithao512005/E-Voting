@@ -72,6 +72,17 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
   res.status(201).json({ message: "Tao cuoc bau cu thanh cong.", data: election });
 });
 
+router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
+  const schema = z.object({ elections: z.array(electionSchema).min(1).max(200) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Danh sach cuoc bau cu khong hop le.", errors: parsed.error.flatten() });
+  const rows = parsed.data.elections.map(row => ({ ...row, title: row.title.trim(), description: row.description?.trim(), startAt: new Date(row.startAt), endAt: new Date(row.endAt) }));
+  const invalid = rows.findIndex(row => row.endAt <= row.startAt);
+  if (invalid >= 0) return res.status(400).json({ message: `Dong ${invalid + 1}: thoi gian ket thuc phai sau thoi gian bat dau.` });
+  const created = await prisma.$transaction(rows.map(row => prisma.election.create({ data: { ...row, createdById: req.user!.id } })));
+  return res.status(201).json({ message: `Da nhap ${created.length} cuoc bau cu.`, data: created });
+});
+
 router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
@@ -176,6 +187,37 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
   }
 
   res.status(201).json({ message: "Them ung vien thanh cong.", data: candidate });
+});
+
+router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  const schema = z.object({ candidates: z.array(z.object({
+    candidateCode: z.string().trim().min(1).max(30),
+    fullName: z.string().trim().min(2).max(120),
+    manifesto: z.string().trim().max(2000).optional()
+  })).min(1).max(500) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Danh sach ung vien khong hop le.", errors: parsed.error.flatten() });
+  const rows = parsed.data.candidates.map(x => ({ ...x, fullName: x.fullName.replace(/\\s+/g, " ") }));
+  const codes = rows.map(x => x.candidateCode.toLowerCase());
+  if (new Set(codes).size !== codes.length) return res.status(409).json({ message: "File co ma ung vien bi trung." });
+  const result = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const election = await tx.election.findUnique({ where: { id: electionId }, select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } } });
+    if (!election) return { error: "NOT_FOUND" as const };
+    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) return { error: "LOCKED" as const };
+    const existing = await tx.candidate.findMany({ where: { electionId, candidateCode: { in: rows.map(x => x.candidateCode), mode: "insensitive" } }, select: { candidateCode: true } });
+    if (existing.length) return { error: "DUPLICATE" as const, codes: existing.map(x => x.candidateCode) };
+    const created = await tx.candidate.createMany({ data: rows.map(x => ({ ...x, electionId })) });
+    return { count: created.count };
+  });
+  if ("error" in result) {
+    if (result.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (result.error === "DUPLICATE") return res.status(409).json({ message: "Ma ung vien da ton tai.", conflicts: result.codes });
+    return res.status(409).json({ message: "Danh sach ung vien da khoa do cuoc bau cu dong hoac da co phieu." });
+  }
+  return res.status(201).json({ message: `Da nhap ${result.count} ung vien.` });
 });
 
 router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (req, res) => {
