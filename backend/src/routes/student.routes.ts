@@ -134,12 +134,27 @@ router.delete("/:id", async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const student = await tx.student.findFirst({
       where: { id: req.params.id, role: "STUDENT" },
-      select: { id: true, _count: { select: { participations: true } } }
+      select: {
+        id: true,
+        _count: { select: { participations: true } },
+        eligibilities: { select: { electionId: true }, orderBy: { electionId: "asc" } }
+      }
     });
     if (!student) return "NOT_FOUND" as const;
+
+    // Serialize account deletion with voting and eligibility changes for every related election.
+    for (const { electionId } of student.eligibilities) {
+      await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    }
+
+    // Recheck after acquiring election locks; a vote may have completed while locks were being acquired.
+    const participationCount = await tx.voteParticipation.count({
+      where: { studentId: student.id }
+    });
+
     // SET NULL preserves anonymous participation history when the account is deleted.
     await tx.student.delete({ where: { id: student.id } });
-    return { deleted: true, participationCount: student._count.participations };
+    return { deleted: true, participationCount };
   });
   if (result === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay tai khoan sinh vien." });
   return res.json({
