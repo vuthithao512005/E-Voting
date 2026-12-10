@@ -1,7 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap");
-
-:root {
-  font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+ :root {
+  font-family: Arial, Helvetica, sans-serif;
   color: #302744;
   background: #fbf9ff;
   font-synthesis: none;
@@ -943,4 +941,20 @@ td { padding-top: 16px; padding-bottom: 16px; }
   .student-welcome-mark { width:64px; height:64px; flex-basis:64px; border-radius:18px; font-size:32px; }
   .student-overview-stats,.student-election-cards { grid-template-columns:1fr; }
   .student-election-item p { min-height:0; }
+}
+
+
+/* Requested layout and typography refinements */
+:root, body, button, input, textarea, select {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+.dashboard-shell > .sidebar .sidebar-brand {
+  margin-top: 12px !important;
+  margin-bottom: 22px !important;
+}
+.dashboard-shell > .sidebar .sidebar-caption:first-of-type {
+  margin-top: 22px !important;
+}
+.dashboard-shell > .sidebar .sidebar-caption:nth-of-type(2) {
+  margin-top: 26px !important;
 }
