@@ -657,3 +657,55 @@ td { padding-top: 16px; padding-bottom: 16px; }
   .student-list-summary { flex-direction: column; }
   .form-dates { grid-template-columns: 1fr; }
 }
+
+
+/* Final polish: compact logout, balanced metric cards and flush sidebar */
+.navbar-actions .logout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #f8d7da;
+  border-radius: 7px;
+  color: #d94345;
+  background: #fceaea;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+.navbar-actions .logout-button span { font-size: 16px; line-height: 1; }
+.navbar-actions .logout-button:hover { background: #fbdcde; border-color: #f2bfc2; }
+.dashboard-shell > .sidebar {
+  padding-top: 10px;
+}
+.dashboard-shell > .sidebar .sidebar-brand {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+.dashboard-shell > .sidebar .sidebar-caption:first-of-type {
+  margin-top: 14px;
+}
+.metric-card-wide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.metric-card-copy { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.metric-card-wide .metric-top { width: 100%; }
+.metric-sparkline {
+  display: block;
+  width: min(34%, 150px);
+  min-width: 86px;
+  height: 64px;
+  flex: 0 0 auto;
+  color: #7367f0;
+  opacity: .9;
+}
+.candidate-sparkline { color: #00b8d4; }
+@media(max-width:760px) {
+  .metric-sparkline { width: 30%; min-width: 76px; }
+  .navbar-actions .logout-button { font-size: 12px; padding: 8px 10px; }
+}
