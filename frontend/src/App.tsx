@@ -142,7 +142,7 @@ function App() {
       <main className="dashboard">
         <header className="topbar">
           <a className="brand" href="#home">
-            <span className="brand-icon">✓</span>
+            <span className="brand-icon">✎</span>
             <span>E-VOTING</span>
           </a>
           <div className="topbar-right">
@@ -164,7 +164,7 @@ function App() {
                 hệ thống bỏ phiếu điện tử E-Voting.
               </p>
             </div>
-            <div className="welcome-symbol">✓</div>
+            <div className="welcome-symbol">✎</div>
           </div>
 
           <div className="dashboard-grid">
@@ -196,8 +196,8 @@ function App() {
               <h3>{isAdmin ? "Khu vực quản trị" : "Thông tin bầu cử"}</h3>
               <p>
                 {isAdmin
-                  ? "Đăng nhập Admin đã được xác thực. Các chức năng quản lý cuộc bầu cử sẽ được phát triển ở bước tiếp theo."
-                  : "Bạn đã đăng nhập thành công. Danh sách cuộc bầu cử và chức năng bỏ phiếu sẽ được tích hợp tiếp theo."}
+                  ? "Đăng nhập Admin đã được xác thực. Tại đây sẽ tập trung các công cụ điều phối và theo dõi hoạt động bầu cử khi được tích hợp."
+                  : "Bạn đã đăng nhập thành công. Các cuộc bầu cử bạn đủ điều kiện tham gia sẽ được hiển thị tại không gian này khi module bầu cử được tích hợp."}
               </p>
             </div>
           </section>
@@ -215,7 +215,7 @@ function App() {
       <section className="login-hero">
         <div className="hero-content">
           <a className="brand hero-brand" href="#home">
-            <span className="brand-icon">✓</span>
+            <span className="brand-icon">✎</span>
             <span>E-VOTING</span>
           </a>
 
@@ -228,9 +228,9 @@ function App() {
             </p>
 
             <div className="hero-features">
-              <div><span>✓</span> Xác thực người tham gia</div>
-              <div><span>✓</span> Bảo vệ quyền riêng tư</div>
-              <div><span>✓</span> Minh bạch kết quả bầu cử</div>
+              <div><span>✎</span> Xác thực người tham gia</div>
+              <div><span>✎</span> Bảo vệ quyền riêng tư</div>
+              <div><span>✎</span> Minh bạch kết quả bầu cử</div>
             </div>
           </div>
 
@@ -245,7 +245,7 @@ function App() {
       <section className="login-section">
         <div className="login-card">
           <div className="mobile-brand">
-            <span className="brand-icon">✓</span> E-VOTING
+            <span className="brand-icon">✎</span> E-VOTING
           </div>
 
           <div className="login-heading">
