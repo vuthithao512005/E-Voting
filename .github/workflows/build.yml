@@ -36,4 +36,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm run prisma:generate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
       - run: npm run build
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
