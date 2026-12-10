@@ -1,57 +1,178 @@
-# Sample Hardhat 3 Project (`mocha` and `ethers`)
+# E-Voting – Hệ thống bầu cử điện tử
 
-This project showcases a Hardhat 3 project using `mocha` for tests and the `ethers` library for Ethereum interactions.
+Hệ thống hỗ trợ tổ chức bầu cử điện tử trong môi trường trường học, gồm hai vai trò **Quản trị viên (Admin)** và **Sinh viên (Student)**. Quản trị viên quản lý cuộc bầu cử, ứng viên, sinh viên và quyền tham gia; sinh viên xem các cuộc bầu cử đủ điều kiện và thực hiện bỏ phiếu.
 
-To learn more about Hardhat 3, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3](https://hardhat.org/hardhat3-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+## 1. Công nghệ sử dụng
 
-## Project Overview
+- **Frontend:** React 19, TypeScript, Vite.
+- **Backend:** Node.js, Express 5, TypeScript.
+- **ORM:** Prisma 7.
+- **Cơ sở dữ liệu:** PostgreSQL.
+- **Xác thực:** JSON Web Token (JWT), mật khẩu được băm bằng bcryptjs.
+- **Triển khai môi trường phát triển:** Docker (PostgreSQL).
 
-This example project includes:
+## 2. Chức năng chính
 
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using `mocha` and ethers.js
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
+### Quản trị viên
+- Đăng nhập bằng mã sinh viên và mật khẩu quản trị.
+- Tạo, theo dõi, cập nhật trạng thái và quản lý cuộc bầu cử.
+- Quản lý danh sách ứng viên của từng cuộc bầu cử.
+- Tạo và quản lý tài khoản sinh viên.
+- Cấp quyền tham gia bầu cử cho sinh viên.
+- Xem kết quả tổng hợp sau khi cuộc bầu cử đóng.
 
-## Usage
+### Sinh viên
+- Đăng nhập bằng mã sinh viên và mật khẩu.
+- Xem các cuộc bầu cử được cấp quyền tham gia.
+- Xem danh sách ứng viên và thông tin giới thiệu.
+- Bỏ phiếu trong thời gian cuộc bầu cử mở.
+- Xem trạng thái đã bỏ phiếu/chưa bỏ phiếu.
 
-### Running Tests
+## 3. Nguyên tắc dữ liệu bỏ phiếu
 
-To run all the tests in the project, execute the following command:
+Hệ thống tách thông tin tham gia và nội dung lá phiếu thành hai bảng:
 
-```shell
-npx hardhat test
+- `VoteParticipation`: lưu sinh viên đã tham gia cuộc bầu cử nào, dùng để ngăn bỏ phiếu nhiều lần.
+- `Ballot`: lưu cuộc bầu cử và ứng viên được chọn, không lưu `studentId`.
+
+Cơ sở dữ liệu có ràng buộc duy nhất trên cặp `(electionId, studentId)` của `VoteParticipation`. Việc tạo bản ghi tham gia và lá phiếu được thực hiện trong transaction để tránh ghi nhận dở dang khi một thao tác thất bại.
+
+> Lưu ý: thiết kế tách bảng giúp giảm liên kết trực tiếp giữa danh tính và lựa chọn trong mô hình dữ liệu ứng dụng; không tự động đồng nghĩa với bảo đảm ẩn danh tuyệt đối trước mọi hình thức truy cập cơ sở dữ liệu hoặc hệ thống vận hành.
+
+## 4. Cấu trúc thư mục
+
+```text
+E-Voting/
+├── backend/
+│   ├── prisma/
+│   │   ├── migrations/
+│   │   ├── schema.prisma
+│   │   └── seed.ts
+│   └── src/
+│       ├── config/
+│       ├── middleware/
+│       ├── routes/
+│       └── server.ts
+├── frontend/
+│   └── src/
+│       ├── App.tsx
+│       └── App.css
+└── README.md
 ```
 
-You can also selectively run the Solidity or `mocha` tests:
+## 5. Yêu cầu môi trường
 
-```shell
-npx hardhat test solidity
-npx hardhat test mocha
+- Node.js và npm tương thích với phiên bản dependencies trong từng package.
+- Docker Desktop đang chạy (nếu dùng PostgreSQL bằng Docker).
+- PostgreSQL 16 hoặc phiên bản tương thích.
+- Git để lấy mã nguồn.
+
+## 6. Cấu hình Backend
+
+Tạo file `backend/.env` dựa trên cấu hình môi trường của dự án:
+
+```env
+PORT=3000
+CORS_ORIGIN=http://localhost:5173
+DATABASE_URL=postgresql://postgres:<PASSWORD>@localhost:5435/<DATABASE>?schema=public
+JWT_SECRET=<SECRET_AT_LEAST_32_CHARACTERS>
+JWT_EXPIRES_IN=8h
+
+ADMIN_STUDENT_CODE=<ADMIN_CODE>
+ADMIN_FULL_NAME=<ADMIN_NAME>
+ADMIN_EMAIL=<ADMIN_EMAIL>
+ADMIN_PASSWORD=<ADMIN_PASSWORD_AT_LEAST_12_CHARACTERS>
 ```
 
-### Make a deployment to Sepolia
+Thay các giá trị trong dấu `<...>` bằng cấu hình của máy. Không đưa file `.env`, mật khẩu, JWT secret hoặc thông tin kết nối thật lên GitHub.
 
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
+Cài đặt và chạy Backend:
 
-To run the deployment to a local chain:
-
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
+```powershell
+cd backend
+npm install
+npm run prisma:generate
+npm run db:deploy
+npm run db:seed
+npm run dev
 ```
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
+Backend mặc định chạy tại `http://localhost:3000`. Kiểm tra trạng thái:
 
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
-
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+```powershell
+Invoke-RestMethod http://localhost:3000/api/health
 ```
 
-After setting the variable, you can run the deployment with the Sepolia network:
+## 7. Cấu hình Frontend
 
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
+Mở cửa sổ PowerShell khác:
+
+```powershell
+cd frontend
+npm install
+npm run build
+npm run dev
 ```
+
+Vite mặc định cung cấp giao diện tại `http://localhost:5173`.
+
+## 8. Tạo tài khoản và quy trình sử dụng
+
+1. Chạy seed để tạo/cập nhật tài khoản Admin từ các biến `ADMIN_*` trong `backend/.env`.
+2. Đăng nhập Admin bằng mã Admin (`ADMIN_STUDENT_CODE`) và mật khẩu đã cấu hình.
+3. Admin tạo tài khoản sinh viên trong mục quản lý sinh viên.
+4. Admin tạo cuộc bầu cử và thêm ứng viên.
+5. Admin cấp quyền tham gia cho các sinh viên đủ điều kiện.
+6. Admin mở cuộc bầu cử khi đã sẵn sàng.
+7. Sinh viên đăng nhập, chọn cuộc bầu cử được cấp quyền và gửi phiếu.
+8. Admin đóng cuộc bầu cử và xem kết quả tổng hợp.
+
+## 9. API chính
+
+| Phương thức | Endpoint | Mục đích |
+|---|---|---|
+| GET | `/api/health` | Kiểm tra Backend |
+| POST | `/api/auth/login` | Đăng nhập |
+| GET | `/api/auth/me` | Lấy thông tin phiên đăng nhập |
+| GET/POST | `/api/students` | Danh sách và tạo sinh viên (Admin) |
+| DELETE | `/api/students/:id` | Xóa sinh viên (Admin) |
+| GET/POST | `/api/elections` | Danh sách và tạo cuộc bầu cử |
+| PATCH | `/api/elections/:id/status` | Cập nhật trạng thái (Admin) |
+| POST | `/api/elections/:id/candidates` | Thêm ứng viên (Admin) |
+| PATCH/DELETE | `/api/elections/:id/candidates/:candidateId` | Sửa/xóa ứng viên (Admin) |
+| GET | `/api/elections/:id/eligibility/me` | Kiểm tra quyền và trạng thái bỏ phiếu |
+| POST | `/api/elections/:id/vote` | Gửi lá phiếu (Sinh viên) |
+| GET | `/api/elections/:id/results` | Kết quả tổng hợp (Admin, khi đã đóng) |
+
+Các API yêu cầu đăng nhập sử dụng header:
+
+```http
+Authorization: Bearer <JWT_TOKEN>
+```
+
+## 10. Kiểm tra chất lượng
+
+Backend:
+
+```powershell
+cd backend
+npm run build
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm run build
+npm run lint
+```
+
+Các lệnh trên là hướng dẫn kiểm tra; kết quả cần được chạy trên môi trường thực tế của người phát triển trước khi xác nhận dự án đã vượt qua kiểm thử.
+
+## 11. Lưu ý an toàn
+
+- Không commit file môi trường hoặc thông tin xác thực.
+- Sử dụng JWT secret đủ dài và mật khẩu Admin mạnh.
+- Chỉ cấp quyền bỏ phiếu cho sinh viên đủ điều kiện.
+- Không sửa/xóa ứng viên đã có phiếu; không xóa cuộc bầu cử đã phát sinh lượt bỏ phiếu để bảo toàn lịch sử.
+- Sao lưu PostgreSQL định kỳ trước khi triển khai hoặc nâng cấp schema.
