@@ -20,7 +20,7 @@ const electionSchema = z.object({
 router.get("/", authenticate, async (req, res) => {
   const elections = await prisma.election.findMany({
     include: req.user!.role === "ADMIN"
-      ? { candidates: true, _count: { select: { eligibilities: true } } }
+      ? { candidates: true, _count: { select: { eligibilities: true, ballots: true, participations: true } } }
       : { candidates: true },
     orderBy: { createdAt: "desc" }
   });
@@ -141,9 +141,9 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
 
   const schema = z.object({
-    candidateCode: z.string().min(1),
-    fullName: z.string().min(2),
-    manifesto: z.string().optional()
+    candidateCode: z.string().trim().min(1).max(30),
+    fullName: z.string().trim().min(2).max(120),
+    manifesto: z.string().trim().max(2000).optional()
   });
   const parsed = schema.safeParse(req.body);
 
@@ -161,11 +161,17 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
     if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
       return { error: "LOCKED" as const };
     }
+    const duplicate = await tx.candidate.findFirst({
+      where: { electionId, candidateCode: { equals: parsed.data.candidateCode, mode: "insensitive" } },
+      select: { id: true }
+    });
+    if (duplicate) return { error: "DUPLICATE_CODE" as const };
     const created = await tx.candidate.create({ data: { electionId, ...parsed.data } });
     return { candidate: created };
   });
   if ("error" in candidate) {
     if (candidate.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (candidate.error === "DUPLICATE_CODE") return res.status(409).json({ message: "Ma ung vien da ton tai trong cuoc bau cu nay." });
     return res.status(409).json({ message: "Khong the them ung vien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
   }
 
@@ -208,11 +214,19 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
     if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
       return { error: "LOCKED" as const };
     }
+    if (parsed.data.candidateCode) {
+      const duplicate = await tx.candidate.findFirst({
+        where: { electionId, id: { not: candidateId }, candidateCode: { equals: parsed.data.candidateCode, mode: "insensitive" } },
+        select: { id: true }
+      });
+      if (duplicate) return { error: "DUPLICATE_CODE" as const };
+    }
     return { candidate: await tx.candidate.update({ where: { id: candidateId }, data: parsed.data }) };
   });
   if ("error" in candidate) {
     if (candidate.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
     if (candidate.error === "CANDIDATE_NOT_FOUND") return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
+    if (candidate.error === "DUPLICATE_CODE") return res.status(409).json({ message: "Ma ung vien da duoc su dung trong cuoc bau cu nay." });
     return res.status(409).json({ message: "Khong the sua ung vien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
   }
   return res.json({ message: "Cap nhat ung vien thanh cong.", data: candidate.candidate });
