@@ -9,7 +9,7 @@ const router = Router();
 router.use(authenticate, requireAdmin);
 
 const createStudentSchema = z.object({
-  studentCode: z.string().trim().min(2).transform(value => value.toUpperCase()),
+  studentCode: z.string().trim().min(2),
   fullName: z.string().trim().min(2),
   email: z.string().trim().email().transform(value => value.toLowerCase()),
   password: z.string().min(8)
@@ -41,7 +41,7 @@ router.post("/", async (req, res) => {
   const duplicate = await prisma.student.findFirst({
     where: {
       OR: [
-        { studentCode: { equals: data.studentCode, mode: "insensitive" } },
+        { studentCode: { equals: data.studentCode } },
         { email: { equals: data.email, mode: "insensitive" } }
       ]
     },
@@ -49,7 +49,7 @@ router.post("/", async (req, res) => {
   });
   if (duplicate) {
     const conflicts = [];
-    if (duplicate.studentCode.toLowerCase() === data.studentCode.toLowerCase()) conflicts.push("studentCode");
+    if (duplicate.studentCode === data.studentCode) conflicts.push("studentCode");
     if (duplicate.email.toLowerCase() === data.email.toLowerCase()) conflicts.push("email");
     return res.status(409).json({
       message: "Ma sinh vien hoac email da ton tai.",
@@ -91,7 +91,7 @@ router.post("/bulk", async (req, res) => {
     email: item.email.trim().toLowerCase(),
     password: item.password
   }));
-  const codes = normalized.map(x => x.studentCode.toLowerCase());
+  const codes = normalized.map(x => x.studentCode);
   const emails = normalized.map(x => x.email);
   if (new Set(codes).size !== codes.length) return res.status(409).json({ message: "File co ma sinh vien bi trung." });
   if (new Set(emails).size !== emails.length) return res.status(409).json({ message: "File co email bi trung." });
@@ -99,7 +99,7 @@ router.post("/bulk", async (req, res) => {
   const existing = await prisma.student.findMany({
     where: {
       OR: [
-        ...normalized.map(item => ({ studentCode: { equals: item.studentCode, mode: "insensitive" as const } })),
+        ...normalized.map(item => ({ studentCode: { equals: item.studentCode } })),
         ...emails.map(email => ({ email: { equals: email, mode: "insensitive" as const } }))
       ]
     },
