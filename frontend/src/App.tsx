@@ -386,7 +386,7 @@ function App() {
       <main className={`dashboard ${darkMode ? "theme-dark" : ""}`}>
         <section className="dashboard-shell">
           <aside className="sidebar">
-            <a className="sidebar-brand" href="#home"><span className="sidebar-logo">V</span><span>E-VOTING</span></a>
+            <a className="sidebar-brand" href="#home"><span className="sidebar-logo" aria-hidden="true"><svg viewBox="0 0 24 24" role="img"><path d="M7 3.75h10v5H7z" /><path d="M5 8.75h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20.75H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 8.75Z" /><path d="m8 14 2.5 2.5L16.5 11" /></svg></span><span>E-VOTING</span></a>
             <div className="sidebar-caption">{englishMode ? "MAIN MENU" : "MENU CHÍNH"}</div>
             <button className={`side-link ${activeSection === "Tổng quan" ? "active" : ""}`} onClick={() => setActiveSection("Tổng quan")}><span>▦</span> {englishMode ? "Overview" : "Tổng quan"}</button>
             {isAdmin ? <>
