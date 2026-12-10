@@ -17,15 +17,17 @@ const electionSchema = z.object({
   endAt: z.string().datetime()
 });
 
-router.get("/", async (_req, res) => {
+router.get("/", authenticate, async (req, res) => {
   const elections = await prisma.election.findMany({
-    include: { candidates: true, _count: { select: { eligibilities: true } } },
+    include: req.user!.role === "ADMIN"
+      ? { candidates: true, _count: { select: { eligibilities: true } } }
+      : { candidates: true },
     orderBy: { createdAt: "desc" }
   });
   res.json({ data: elections });
 });
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", authenticate, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
 
@@ -35,6 +37,13 @@ router.get("/:id", async (req, res) => {
   });
 
   if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  if (req.user!.role === "STUDENT") {
+    const eligibility = await prisma.eligibility.findUnique({
+      where: { electionId_studentId: { electionId, studentId: req.user!.id } },
+      select: { id: true }
+    });
+    if (!eligibility) return res.status(403).json({ message: "Ban khong co quyen xem cuoc bau cu nay." });
+  }
   res.json({ data: election });
 });
 
@@ -76,19 +85,31 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     return res.status(400).json({ message: "Trang thai khong hop le." });
   }
 
-  const current = await prisma.election.findUnique({
-    where: { id: electionId },
-    select: { id: true, status: true }
+  const election = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const current = await tx.election.findUnique({
+      where: { id: electionId },
+      select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
+    });
+    if (!current) return { error: "NOT_FOUND" as const };
+    if (current.status === "CLOSED" && parsed.data.status !== "CLOSED") {
+      return { error: "CLOSED_LOCKED" as const };
+    }
+    if ((current._count.ballots > 0 || current._count.participations > 0) &&
+        parsed.data.status !== current.status && parsed.data.status !== "CLOSED") {
+      return { error: "HAS_VOTES" as const };
+    }
+    const updated = await tx.election.update({
+      where: { id: electionId },
+      data: { status: parsed.data.status }
+    });
+    return { election: updated };
   });
-  if (!current) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
-  if (current.status === "CLOSED" && parsed.data.status !== "CLOSED") {
-    return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai hoac thay doi trang thai." });
+  if ("error" in election) {
+    if (election.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (election.error === "CLOSED_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai." });
+    return res.status(409).json({ message: "Cuoc bau cu da co phieu, khong the thay doi trang thai theo cach nay." });
   }
-
-  const election = await prisma.election.update({
-    where: { id: electionId },
-    data: { status: parsed.data.status }
-  });
 
   return res.json({ message: "Cap nhat trang thai thanh cong.", data: election });
 });
@@ -127,12 +148,23 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
     return res.status(400).json({ message: "Thong tin ung vien khong hop le." });
   }
 
-  const candidate = await prisma.candidate.create({
-    data: {
-      electionId: electionId,
-      ...parsed.data
+  const candidate = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
+    });
+    if (!election) return { error: "NOT_FOUND" as const };
+    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
+      return { error: "LOCKED" as const };
     }
+    const created = await tx.candidate.create({ data: { electionId, ...parsed.data } });
+    return { candidate: created };
   });
+  if ("error" in candidate) {
+    if (candidate.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    return res.status(409).json({ message: "Khong the them ung vien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
+  }
 
   res.status(201).json({ message: "Them ung vien thanh cong.", data: candidate });
 });
@@ -161,28 +193,26 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
     });
   }
 
-  const existing = await prisma.candidate.findFirst({
-    where: { id: candidateId, electionId },
-    select: { id: true }
-  });
-
-  if (!existing) {
-    return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
-  }
-
-  const ballotCount = await prisma.ballot.count({ where: { electionId, candidateId } });
-  if (ballotCount > 0) {
-    return res.status(409).json({
-      message: "Ung vien da co phieu bau, khong the sua thong tin de bao toan tinh chinh xac cua ket qua."
+  const candidate = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
     });
-  }
-
-  const candidate = await prisma.candidate.update({
-    where: { id: candidateId },
-    data: parsed.data
+    if (!election) return { error: "NOT_FOUND" as const };
+    const existing = await tx.candidate.findFirst({ where: { id: candidateId, electionId }, select: { id: true } });
+    if (!existing) return { error: "CANDIDATE_NOT_FOUND" as const };
+    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
+      return { error: "LOCKED" as const };
+    }
+    return { candidate: await tx.candidate.update({ where: { id: candidateId }, data: parsed.data }) };
   });
-
-  return res.json({ message: "Cap nhat ung vien thanh cong.", data: candidate });
+  if ("error" in candidate) {
+    if (candidate.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (candidate.error === "CANDIDATE_NOT_FOUND") return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
+    return res.status(409).json({ message: "Khong the sua ung vien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
+  }
+  return res.json({ message: "Cap nhat ung vien thanh cong.", data: candidate.candidate });
 });
 
 router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async (req, res) => {
@@ -193,23 +223,22 @@ router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async 
     return res.status(400).json({ message: "ID cuoc bau cu hoac ung vien khong hop le." });
   }
 
-  const existing = await prisma.candidate.findFirst({
-    where: { id: candidateId, electionId },
-    select: { id: true }
-  });
-
-  if (!existing) {
-    return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
-  }
-
-  const ballotCount = await prisma.ballot.count({ where: { electionId, candidateId } });
-  if (ballotCount > 0) {
-    return res.status(409).json({
-      message: "Ung vien da co phieu bau, khong the xoa."
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
     });
-  }
-
-  await prisma.candidate.delete({ where: { id: candidateId } });
+    if (!election) return "NOT_FOUND" as const;
+    const existing = await tx.candidate.findFirst({ where: { id: candidateId, electionId }, select: { id: true } });
+    if (!existing) return "CANDIDATE_NOT_FOUND" as const;
+    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) return "LOCKED" as const;
+    await tx.candidate.delete({ where: { id: candidateId } });
+    return "DELETED" as const;
+  });
+  if (result === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  if (result === "CANDIDATE_NOT_FOUND") return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
+  if (result === "LOCKED") return res.status(409).json({ message: "Khong the xoa ung vien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
   return res.json({ message: "Da xoa ung vien." });
 });
 
@@ -266,6 +295,7 @@ router.post("/:id/vote", authenticate, async (req, res) => {
 
   try {
     const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
       const election = await tx.election.findUnique({
         where: { id: electionId },
         select: { id: true, status: true, startAt: true, endAt: true }
@@ -405,6 +435,12 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
       _count: { _all: true }
     })
   ]);
+
+  if (participationCount !== ballotCount) {
+    return res.status(409).json({
+      message: "Du lieu tham gia va so phieu bau khong khop. Ket qua tam thoi bi khoa de kiem tra tinh toan ven."
+    });
+  }
 
   const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
   const candidates = election.candidates.map(candidate => {
