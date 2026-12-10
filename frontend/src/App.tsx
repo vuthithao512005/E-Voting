@@ -409,7 +409,7 @@ function App() {
                 <button className="navbar-tool" type="button" aria-label="Thông báo" title="Thông báo" onClick={() => setShowNotifications(!showNotifications)}>🔔<span className="notification-dot" /></button>
                 <button className="navbar-tool language-tool" type="button" onClick={() => setEnglishMode(!englishMode)} title={englishMode ? "Switch to Vietnamese" : "Switch to English"}>{englishMode ? "EN" : "VI"}</button>
                 <button className="navbar-tool" type="button" aria-label="Đổi giao diện sáng tối" title={darkMode ? "Chế độ sáng" : "Chế độ tối"} onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</button>
-                <span className="role-badge">{isAdmin ? (englishMode ? "ADMINISTRATOR" : "QUẢN TRỊ VIÊN") : (englishMode ? "STUDENT" : "SINH VIÊN")}</span>
+                <span className="role-badge">{isAdmin ? "QUẢN TRỊ VIÊN" : (englishMode ? "STUDENT" : "SINH VIÊN")}</span>
                 <span className="avatar online-avatar">{user.fullName.charAt(0).toUpperCase()}</span>
                 <button className="logout-button" onClick={handleLogout}><span aria-hidden="true">↪</span> {englishMode ? "Log out" : "Đăng xuất"}</button>
                 {showNotifications && <div className="notification-popover"><strong>{englishMode ? "Notifications" : "Thông báo"}</strong><p>{englishMode ? "You are all caught up. No new notifications." : "Bạn đã xem hết thông báo. Hiện chưa có thông báo mới."}</p><button type="button" onClick={() => setShowNotifications(false)}>{englishMode ? "Close" : "Đóng"}</button></div>}
