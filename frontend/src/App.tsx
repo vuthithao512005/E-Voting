@@ -380,20 +380,6 @@ function App() {
 
     return (
       <main className="dashboard">
-        <header className="topbar">
-          <a className="brand" href="#home">
-            <span className="brand-icon" aria-hidden="true">▤</span>
-            <span>E-VOTING</span>
-          </a>
-          <div className="topbar-right">
-            <span className="user-name">{user.fullName}</span>
-            <span className="role-badge">{isAdmin ? "QUẢN TRỊ VIÊN" : "SINH VIÊN"}</span>
-            <button className="logout-button" onClick={handleLogout}>
-              Đăng xuất
-            </button>
-          </div>
-        </header>
-
         <section className="dashboard-shell">
           <aside className="sidebar">
             <a className="sidebar-brand" href="#home"><span className="sidebar-logo">V</span><span>E‑VOTING</span></a>
@@ -410,13 +396,12 @@ function App() {
               <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> Cuộc bầu cử</button>
               <button className={`side-link ${activeSection === "Lá phiếu" ? "active" : ""}`} onClick={() => setActiveSection("Lá phiếu")}><span>▣</span> Lá phiếu của tôi</button>
             </>}
-            <div className="sidebar-bottom"><div className="sidebar-user"><span className="avatar">{user.fullName.charAt(0).toUpperCase()}</span><div><strong>{user.fullName}</strong><small>{isAdmin ? "Quản trị viên" : "Sinh viên"}</small></div></div></div>
           </aside>
 
           <div className="dashboard-main">
             <header className="app-navbar">
-              <div className="quick-search"><span>⌕</span><input placeholder="Tìm kiếm nhanh (Ctrl + /)" /></div>
-              <div className="navbar-actions"><button aria-label="Ngôn ngữ">🇻🇳</button><button aria-label="Giao diện">☾</button><button aria-label="Phím tắt">▦</button><button className="notification-button" aria-label="Thông báo">♧<i>4</i></button><span className="avatar online-avatar">{user.fullName.charAt(0).toUpperCase()}</span></div>
+              <div className="quick-search"><span>⌕</span><input placeholder="Tìm kiếm nhanh trong quản trị..." value={quickSearch} onChange={(e) => setQuickSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { const pages = ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Báo cáo"]; const match = pages.find((page) => page.toLocaleLowerCase("vi").includes(quickSearch.trim().toLocaleLowerCase("vi"))); if (match) setActiveSection(match); else setActionError("Không tìm thấy trang phù hợp."); } }} /></div>
+              <div className="navbar-actions"><span className="role-badge">{isAdmin ? "QUẢN TRỊ VIÊN" : "SINH VIÊN"}</span><span className="avatar online-avatar">{user.fullName.charAt(0).toUpperCase()}</span><button className="logout-button" onClick={handleLogout}>Đăng xuất</button></div>
             </header>
 
             <main className="dashboard-content">
@@ -460,7 +445,7 @@ function App() {
               {activeSection === "Sinh viên" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>Quản lý sinh viên</h3><p>Tạo tài khoản và quản lý danh sách sinh viên trong hệ thống.</p></div><button className="primary-button" onClick={()=>setShowStudentForm(!showStudentForm)}>＋ Thêm sinh viên</button></div>
                 {showStudentForm && <form className="election-form" onSubmit={createStudent}><div className="form-dates"><label>Mã sinh viên<input required minLength={2} value={studentForm.studentCode} onChange={e=>setStudentForm({...studentForm,studentCode:e.target.value})}/></label><label>Họ và tên<input required minLength={2} value={studentForm.fullName} onChange={e=>setStudentForm({...studentForm,fullName:e.target.value})}/></label></div><label>Email<input required type="email" value={studentForm.email} onChange={e=>setStudentForm({...studentForm,email:e.target.value})}/></label><label>Mật khẩu tạm thời<input required minLength={8} type="password" value={studentForm.password} onChange={e=>setStudentForm({...studentForm,password:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setShowStudentForm(false)}>Hủy</button><button className="primary-button">Tạo tài khoản</button></div></form>}
-                <div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td><span className="status-pill">{s.role}</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s.id)}>Xóa</button></td></tr>)}</tbody></table></div>
+                <div className="student-list-summary"><span><strong>{students.length}</strong> tài khoản sinh viên</span><span>Chỉ hiển thị tài khoản có vai trò Sinh viên</span></div><div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td><span className="status-pill student-role">Sinh viên</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s.id)}>Xóa</button></td></tr>)}</tbody></table></div>
                 {students.length===0 && <div className="empty-state">Chưa có sinh viên hoặc chưa tải được dữ liệu.</div>}
               </section>}
 
