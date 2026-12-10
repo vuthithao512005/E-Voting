@@ -384,7 +384,7 @@ function App() {
             <span>E-VOTING</span>
           </a>
           <div className="topbar-right">
-            <span className="user-name">Quản trị viên E-Voting</span>
+            <span className="user-name">{user.fullName}</span>
             <span className="role-badge">{isAdmin ? "QUẢN TRỊ VIÊN" : "SINH VIÊN"}</span>
             <button className="logout-button" onClick={handleLogout}>
               Đăng xuất
@@ -408,7 +408,7 @@ function App() {
               <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> Cuộc bầu cử</button>
               <button className={`side-link ${activeSection === "Lá phiếu" ? "active" : ""}`} onClick={() => setActiveSection("Lá phiếu")}><span>▣</span> Lá phiếu của tôi</button>
             </>}
-            <div className="sidebar-bottom"><div className="sidebar-user"><span className="avatar">{isAdmin ? "Q" : user.fullName.charAt(0).toUpperCase()}</span><div><strong>{isAdmin ? "Quản trị viên E-Voting" : user.fullName}</strong><small>{isAdmin ? "Quản trị viên" : "Sinh viên"}</small></div></div></div>
+            <div className="sidebar-bottom"><div className="sidebar-user"><span className="avatar">{user.fullName.charAt(0).toUpperCase()}</span><div><strong>{user.fullName}</strong><small>{isAdmin ? "Quản trị viên" : "Sinh viên"}</small></div></div></div>
           </aside>
 
           <div className="dashboard-main">
@@ -418,7 +418,7 @@ function App() {
             </header>
 
             <main className="dashboard-content">
-              <div className="page-heading"><div><span className="eyebrow">E‑VOTING PLATFORM</span><h1>{activeSection === "Tổng quan" ? (isAdmin ? "Trung tâm quản trị" : "Không gian bầu cử") : activeSection}</h1><p>Xin chào {isAdmin ? "Quản trị viên E-Voting" : user.fullName}, chúc bạn một ngày làm việc hiệu quả.</p></div><div className="heading-tools">{activeSection === "Tổng quan" && isAdmin && <button className="refresh-button" onClick={loadDashboardData} disabled={dashboardRefreshing}>{dashboardRefreshing ? "Đang cập nhật..." : "↻ Làm mới dữ liệu"}</button>}<div className="breadcrumb">Trang chủ <span>/</span> {activeSection}</div></div></div>
+              <div className="page-heading"><div><span className="eyebrow">E‑VOTING PLATFORM</span><h1>{activeSection === "Tổng quan" ? (isAdmin ? "Trung tâm quản trị" : "Không gian bầu cử") : activeSection}</h1><p>Xin chào {user.fullName}, chúc bạn một ngày làm việc hiệu quả.</p></div><div className="heading-tools">{activeSection === "Tổng quan" && isAdmin && <button className="refresh-button" onClick={loadDashboardData} disabled={dashboardRefreshing}>{dashboardRefreshing ? "Đang cập nhật..." : "↻ Làm mới dữ liệu"}</button>}<div className="breadcrumb">Trang chủ <span>/</span> {activeSection}</div></div></div>
 
               {actionMessage && <div className="alert-success">{actionMessage}</div>}
               {actionError && <div className="alert-error">{actionError}</div>}
