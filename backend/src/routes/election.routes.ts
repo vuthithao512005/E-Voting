@@ -327,6 +327,79 @@ router.post("/:id/vote", authenticate, async (req, res) => {
   }
 });
 
+
+/**
+ * Ket qua chi duoc tra ve cho quan tri vien va khi cuoc bau cu da CLOSED.
+ * Chi tra so lieu tong hop, khong tiet lo danh tinh nguoi bo phieu.
+ */
+router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) {
+    return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  }
+
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      candidates: {
+        select: { id: true, candidateCode: true, fullName: true },
+        orderBy: { candidateCode: "asc" }
+      }
+    }
+  });
+
+  if (!election) {
+    return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  }
+
+  if (election.status !== "CLOSED") {
+    return res.status(403).json({
+      message: "Ket qua chi duoc cong bo khi cuoc bau cu da ket thuc."
+    });
+  }
+
+  const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
+    prisma.eligibility.count({ where: { electionId } }),
+    prisma.voteParticipation.count({ where: { electionId } }),
+    prisma.ballot.count({ where: { electionId } }),
+    prisma.ballot.groupBy({
+      by: ["candidateId"],
+      where: { electionId },
+      _count: { _all: true }
+    })
+  ]);
+
+  const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
+  const candidates = election.candidates.map(candidate => {
+    const votes = counts.get(candidate.id) ?? 0;
+    return {
+      id: candidate.id,
+      candidateCode: candidate.candidateCode,
+      fullName: candidate.fullName,
+      votes,
+      percentage: ballotCount > 0 ? Number(((votes / ballotCount) * 100).toFixed(2)) : 0
+    };
+  });
+
+  return res.json({
+    data: {
+      election: { id: election.id, title: election.title, status: election.status },
+      summary: {
+        eligibleCount,
+        participationCount,
+        totalVotes: ballotCount,
+        turnoutPercentage: eligibleCount > 0
+          ? Number(((participationCount / eligibleCount) * 100).toFixed(2))
+          : 0
+      },
+      candidates
+    }
+  });
+});
+
 router.post("/:id/eligibility", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
