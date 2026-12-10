@@ -54,6 +54,48 @@ router.post("/", async (req, res) => {
   res.status(201).json({ message: "Tao sinh vien thanh cong.", data: student });
 });
 
+router.post("/bulk", async (req, res) => {
+  const schema = z.object({
+    students: z.array(createStudentSchema).min(1).max(500)
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Danh sach sinh vien khong hop le.", errors: parsed.error.flatten() });
+
+  const normalized = parsed.data.students.map((item) => ({
+    studentCode: item.studentCode.trim(),
+    fullName: item.fullName.trim().replace(/\\s+/g, " "),
+    email: item.email.trim().toLowerCase(),
+    password: item.password
+  }));
+  const codes = normalized.map(x => x.studentCode.toLowerCase());
+  const emails = normalized.map(x => x.email);
+  if (new Set(codes).size !== codes.length) return res.status(409).json({ message: "File co ma sinh vien bi trung." });
+  if (new Set(emails).size !== emails.length) return res.status(409).json({ message: "File co email bi trung." });
+
+  const existing = await prisma.student.findMany({
+    where: { OR: [{ studentCode: { in: normalized.map(x => x.studentCode) } }, { email: { in: emails } }] },
+    select: { studentCode: true, email: true }
+  });
+  if (existing.length) return res.status(409).json({
+    message: "Co ma sinh vien hoac email da ton tai trong he thong.",
+    conflicts: existing.map(x => ({ studentCode: x.studentCode, email: x.email }))
+  });
+
+  const records = await Promise.all(normalized.map(async ({ password, ...data }) => ({
+    ...data,
+    passwordHash: await bcrypt.hash(password, 12),
+    role: "STUDENT" as const
+  })));
+  const created = await prisma.$transaction(async (tx) => {
+    await tx.student.createMany({ data: records });
+    return tx.student.findMany({
+      where: { studentCode: { in: normalized.map(x => x.studentCode) } },
+      select: { id: true, studentCode: true, fullName: true, email: true, role: true }
+    });
+  });
+  return res.status(201).json({ message: `Da nhap ${created.length} sinh vien.`, data: created });
+});
+
 router.delete("/:id", async (req, res) => {
   const result = await prisma.student.deleteMany({ where: { id: req.params.id, role: "STUDENT" } });
   if (result.count === 0) {
