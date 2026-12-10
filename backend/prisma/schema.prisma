@@ -20,46 +20,51 @@ enum ElectionStatus {
 }
 
 model Student {
-  id           String        @id @default(uuid()) @db.Uuid
-  studentCode  String        @unique
-  fullName     String
-  email        String        @unique
-  passwordHash String
-  role         Role          @default(STUDENT)
-  eligibilities Eligibility[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id             String              @id @default(uuid()) @db.Uuid
+  studentCode    String              @unique
+  fullName       String
+  email          String              @unique
+  passwordHash   String
+  role           Role                @default(STUDENT)
+  eligibilities  Eligibility[]
+  participations VoteParticipation[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 
   @@index([fullName])
 }
 
 model Election {
-  id          String          @id @default(uuid()) @db.Uuid
-  title       String
-  description String?
-  startAt     DateTime
-  endAt       DateTime
-  status      ElectionStatus  @default(DRAFT)
-  createdById String          @db.Uuid
-  candidates  Candidate[]
-  eligibilities Eligibility[]
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id             String              @id @default(uuid()) @db.Uuid
+  title          String
+  description    String?
+  startAt        DateTime
+  endAt          DateTime
+  status         ElectionStatus      @default(DRAFT)
+  createdById    String              @db.Uuid
+  candidates     Candidate[]
+  eligibilities  Eligibility[]
+  participations VoteParticipation[]
+  ballots        Ballot[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 
   @@index([status])
   @@index([startAt, endAt])
 }
 
 model Candidate {
-  id          String   @id @default(uuid()) @db.Uuid
-  electionId  String   @db.Uuid
+  id            String   @id @default(uuid()) @db.Uuid
+  electionId    String   @db.Uuid
   candidateCode String
-  fullName    String
-  manifesto   String?
-  election    Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
-  createdAt   DateTime @default(now())
+  fullName      String
+  manifesto     String?
+  election      Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  ballots       Ballot[]
+  createdAt     DateTime @default(now())
 
   @@unique([electionId, candidateCode])
+  @@unique([electionId, id])
   @@index([electionId])
 }
 
@@ -73,4 +78,29 @@ model Eligibility {
 
   @@unique([electionId, studentId])
   @@index([studentId])
+}
+
+// Ghi nhan quyen da tham gia, co the truy ve sinh vien nhung khong chua lua chon.
+model VoteParticipation {
+  id         String   @id @default(uuid()) @db.Uuid
+  electionId String   @db.Uuid
+  studentId  String   @db.Uuid
+  election   Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([electionId, studentId])
+  @@index([studentId])
+}
+
+// Phieu bau khong luu studentId; chi luu cuoc bau cu va ung vien duoc chon.
+model Ballot {
+  id         String    @id @default(uuid()) @db.Uuid
+  electionId String    @db.Uuid
+  candidateId String   @db.Uuid
+  election   Election  @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  candidate  Candidate @relation(fields: [electionId, candidateId], references: [electionId, id], onDelete: Restrict)
+  createdAt  DateTime  @default(now())
+
+  @@index([electionId, candidateId])
 }
