@@ -152,7 +152,7 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
 
   const schema = z.object({
-    candidateCode: z.string().trim().min(1).max(30).transform(value => value.toUpperCase()),
+    candidateCode: z.string().trim().min(1).max(30),
     fullName: z.string().trim().min(2).max(120),
     manifesto: z.string().trim().max(2000).optional()
   });
@@ -173,7 +173,7 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
       return { error: "LOCKED" as const };
     }
     const duplicate = await tx.candidate.findFirst({
-      where: { electionId, candidateCode: { equals: parsed.data.candidateCode, mode: "insensitive" } },
+      where: { electionId, candidateCode: { equals: parsed.data.candidateCode } },
       select: { id: true }
     });
     if (duplicate) return { error: "DUPLICATE_CODE" as const };
@@ -200,14 +200,14 @@ router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res)
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Danh sach ung vien khong hop le.", errors: parsed.error.flatten() });
   const rows = parsed.data.candidates.map(x => ({ ...x, fullName: x.fullName.replace(/\\s+/g, " ") }));
-  const codes = rows.map(x => x.candidateCode.toLowerCase());
+  const codes = rows.map(x => x.candidateCode);
   if (new Set(codes).size !== codes.length) return res.status(409).json({ message: "File co ma ung vien bi trung." });
   const result = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
     const election = await tx.election.findUnique({ where: { id: electionId }, select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } } });
     if (!election) return { error: "NOT_FOUND" as const };
     if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) return { error: "LOCKED" as const };
-    const existing = await tx.candidate.findMany({ where: { electionId, candidateCode: { in: rows.map(x => x.candidateCode), mode: "insensitive" } }, select: { candidateCode: true } });
+    const existing = await tx.candidate.findMany({ where: { electionId, candidateCode: { in: rows.map(x => x.candidateCode) } }, select: { candidateCode: true } });
     if (existing.length) return { error: "DUPLICATE" as const, codes: existing.map(x => x.candidateCode) };
     const created = await tx.candidate.createMany({ data: rows.map(x => ({ ...x, electionId })) });
     return { count: created.count };
@@ -229,7 +229,7 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
   }
 
   const schema = z.object({
-    candidateCode: z.string().trim().min(1).max(30).transform(value => value.toUpperCase()).optional(),
+    candidateCode: z.string().trim().min(1).max(30).optional(),
     fullName: z.string().trim().min(2).optional(),
     manifesto: z.string().trim().max(2000).nullable().optional()
   }).refine(data => Object.keys(data).length > 0, {
@@ -258,7 +258,7 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
     }
     if (parsed.data.candidateCode) {
       const duplicate = await tx.candidate.findFirst({
-        where: { electionId, id: { not: candidateId }, candidateCode: { equals: parsed.data.candidateCode, mode: "insensitive" } },
+        where: { electionId, id: { not: candidateId }, candidateCode: { equals: parsed.data.candidateCode } },
         select: { id: true }
       });
       if (duplicate) return { error: "DUPLICATE_CODE" as const };
