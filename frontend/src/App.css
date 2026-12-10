@@ -979,3 +979,20 @@ td { padding-top: 16px; padding-bottom: 16px; }
 .table-wrap th, th { color: #51495e !important; }
 td small { color: #625b6d !important; }
 .sidebar-caption { color: #71697d !important; }
+
+
+/* CSV import and election detail */
+.bulk-import-panel{display:grid;gap:12px;margin:18px 0;padding:18px;border:1px dashed #c9c4e8;border-radius:10px;background:#faf9ff}
+.bulk-import-panel .muted-note{margin:0;line-height:1.65}
+.bulk-import-panel input[type=file]{max-width:100%;padding:10px;border:1px solid #e5e2ef;border-radius:7px;background:#fff}
+.bulk-import-panel .alert-error{padding:12px 14px}
+.bulk-import-panel .alert-error p{margin:6px 0;font-size:12px}
+.list-toolbar{display:flex;gap:10px;align-items:center;margin:14px 0}
+.list-toolbar input{flex:1;min-width:180px}
+.detail-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(25,22,39,.58);overflow:auto}
+.election-detail-modal{width:min(900px,100%);max-height:90vh;overflow:auto;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.25)}
+.election-detail-modal h4{margin:20px 0 10px;color:var(--ink)}
+.election-detail-modal .report-stats-grid{margin:16px 0}
+.theme-dark .bulk-import-panel{background:#302f45;border-color:#55536c}
+.theme-dark .bulk-import-panel input[type=file]{background:#302f45;color:#f1f0f7;border-color:#55536c}
+@media(max-width:680px){.list-toolbar{align-items:stretch;flex-direction:column}.detail-overlay{padding:8px}.election-detail-modal{padding:16px}}
