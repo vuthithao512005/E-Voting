@@ -813,4 +813,13 @@ td { padding-top: 16px; padding-bottom: 16px; }
 
 /* Fine adjustment: slightly smaller admin label and lower the sidebar brand block */
 .navbar-actions .role-badge { font-size: 12px; }
-.dashboard-shell > .sidebar .sidebar-brand { padding-top: 25px !important; padding-bottom: 15px !important; }
+/* Align the brand block with the center line of the top search bar */
+.dashboard-shell > .sidebar .sidebar-brand {
+  height: 58px !important;
+  min-height: 58px;
+  box-sizing: border-box;
+  margin-top: 0 !important;
+  margin-bottom: 12px !important;
+  padding: 0 14px !important;
+  align-items: center;
+}
