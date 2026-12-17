@@ -78,7 +78,8 @@ router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
   const errors: Array<{ row: number; message: string }> = [];
   const created: Array<{ id: string; title: string }> = [];
   for (let index = 0; index < rows.data.length; index++) {
-    const parsed = electionSchema.safeParse(rows.data[index]);
+    const bulkElectionSchema = z.object({ title: z.string().min(3), description: z.string().optional(), startAt: z.string().datetime({ offset: true }), endAt: z.string().datetime({ offset: true }) });
+    const parsed = bulkElectionSchema.safeParse(rows.data[index]);
     if (!parsed.success) { errors.push({ row: index + 2, message: "Tieu de, thoi gian bat dau hoac ket thuc khong hop le." }); continue; }
     const startAt = new Date(parsed.data.startAt), endAt = new Date(parsed.data.endAt);
     if (!Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt) { errors.push({ row: index + 2, message: "Thoi gian phai dung ISO 8601 co mui gio va ket thuc sau bat dau." }); continue; }
@@ -111,10 +112,8 @@ router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res)
       seen.add(code.toLowerCase());
       const duplicate = await tx.candidate.findUnique({ where: { electionId_candidateCode: { electionId, candidateCode: code } }, select: { id: true } });
       if (duplicate) { errors.push({ row: index + 2, message: "Ma ung vien da ton tai trong cuoc bau cu." }); continue; }
-      try {
-        const candidate = await tx.candidate.create({ data: { electionId, ...parsed.data }, select: { candidateCode: true, fullName: true } });
-        created.push(candidate);
-      } catch { errors.push({ row: index + 2, message: "Khong the tao ung vien tu dong nay." }); }
+      const candidate = await tx.candidate.create({ data: { electionId, ...parsed.data }, select: { candidateCode: true, fullName: true } });
+      created.push(candidate);
     }
     return "DONE" as const;
   });
