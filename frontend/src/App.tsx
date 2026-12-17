@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import "./App.css";
+import CsvBulkImport from "./CsvBulkImport";
 
 const API_URL = "http://localhost:3000";
 
@@ -634,6 +635,8 @@ function App() {
                 <div className="student-list-summary"><span><strong>{students.length}</strong> tài khoản sinh viên</span><span>Chỉ hiển thị tài khoản có vai trò Sinh viên</span></div><div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td><span className="status-pill student-role">Sinh viên</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s.id)}>Xóa</button></td></tr>)}</tbody></table></div>
                 {students.length===0 && <div className="empty-state">Chưa có sinh viên hoặc chưa tải được dữ liệu.</div>}
               </section>}
+
+              {activeSection === "Tổng quan" && isAdmin && <CsvBulkImport elections={elections} onImported={async () => { const token = sessionStorage.getItem("evoting_token"); if (token) { await loadElections(token); await loadStudents(); } }} />}
 
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{translate("Kết quả bầu cử","Election Results")}</h3><p>{translate("Thống kê tổng phiếu và số phiếu của từng ứng viên. Kết quả chỉ hiển thị sau khi cuộc bầu cử đóng.","Vote totals and candidate results. Results are available only after an election is closed.")}</p></div></div>
