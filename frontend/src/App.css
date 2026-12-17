@@ -958,3 +958,21 @@ td { padding-top: 16px; padding-bottom: 16px; }
 .dashboard-shell > .sidebar .sidebar-caption:nth-of-type(2) {
   margin-top: 26px !important;
 }
+
+
+/* CSV bulk import */
+.csv-import-panel { margin: 18px 0; padding: 22px; }
+.csv-import-controls { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.csv-import-controls label { display: flex; flex-direction: column; gap: 7px; color: #6f6b7d; font-size: 12px; font-weight: 600; }
+.csv-import-controls select,.csv-import-controls input { min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid #e5e4e8; border-radius: 6px; background: #fff; color: #5d596c; }
+.csv-format-note,.csv-file-name { margin: 12px 0; color: #6f6b7d; font-size: 12px; }
+.csv-format-note code { color: #7367f0; overflow-wrap: anywhere; }
+.csv-preview-summary { display: flex; justify-content: space-between; margin: 18px 0 10px; color: #6f6b7d; font-size: 12px; }
+.csv-preview-table { max-height: 360px; overflow: auto; }
+.csv-preview-table td { max-width: 240px; overflow-wrap: anywhere; }
+.csv-error { color: #d94345 !important; }
+.csv-valid { color: #28a66a !important; }
+.csv-result { display: grid; gap: 6px; margin-top: 18px; padding: 14px; border-radius: 8px; background: #f1fbf5; color: #28784d; font-size: 12px; }
+.csv-result p { margin: 0; color: #d94345; }
+.theme-dark .csv-import-controls label,.theme-dark .csv-format-note,.theme-dark .csv-file-name,.theme-dark .csv-preview-summary { color: #d0cede; }
+@media(max-width:760px) { .csv-import-controls { grid-template-columns: 1fr; } .csv-preview-summary { flex-direction: column; gap: 5px; } }
