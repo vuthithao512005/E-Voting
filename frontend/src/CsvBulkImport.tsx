@@ -77,7 +77,12 @@ export default function CsvBulkImport({ elections, onImported }: Props) {
       const expected = columns[kind];
       const header = matrix.shift()?.map(value => value.trim());
       if (!header || expected.some(key => !header.includes(key))) throw new Error("Thieu cot bat buoc. Can cac cot: " + expected.join(", "));
-      const parsed = matrix.map(values => Object.fromEntries(expected.map(key => [key, values[header.indexOf(key)] || ""])));
+      if (new Set(header).size !== header.length) throw new Error("CSV co ten cot bi trung.");
+      const dataRows = matrix.map((values, index) => {
+        if (values.length !== header.length) throw new Error(`Dong ${index + 2} co so cot khong khop voi tieu de.`);
+        return Object.fromEntries(expected.map(key => [key, values[header.indexOf(key)] || ""]));
+      });
+      const parsed = dataRows;
       if (!parsed.length) throw new Error("CSV khong co dong du lieu.");
       if (parsed.length > (kind === "students" ? 500 : kind === "elections" ? 200 : 300)) throw new Error("So dong vuot gioi han cho phep.");
       setRows(parsed);
