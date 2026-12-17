@@ -10,6 +10,13 @@ function getElectionId(req: import("express").Request): string | null {
   return typeof id === "string" ? id : null;
 }
 
+const bulkElectionSchema = z.object({
+  title: z.string().trim().min(3),
+  description: z.string().optional(),
+  startAt: z.string().datetime({ offset: true }),
+  endAt: z.string().datetime({ offset: true })
+});
+
 const electionSchema = z.object({
   title: z.string().min(3),
   description: z.string().optional(),
@@ -78,7 +85,6 @@ router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
   const errors: Array<{ row: number; message: string }> = [];
   const created: Array<{ id: string; title: string }> = [];
   for (let index = 0; index < rows.data.length; index++) {
-    const bulkElectionSchema = z.object({ title: z.string().min(3), description: z.string().optional(), startAt: z.string().datetime({ offset: true }), endAt: z.string().datetime({ offset: true }) });
     const parsed = bulkElectionSchema.safeParse(rows.data[index]);
     if (!parsed.success) { errors.push({ row: index + 2, message: "Tieu de, thoi gian bat dau hoac ket thuc khong hop le." }); continue; }
     const startAt = new Date(parsed.data.startAt), endAt = new Date(parsed.data.endAt);
