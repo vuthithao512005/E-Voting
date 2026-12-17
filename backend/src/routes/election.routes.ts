@@ -72,6 +72,57 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
   res.status(201).json({ message: "Tao cuoc bau cu thanh cong.", data: election });
 });
 
+router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
+  const rows = z.array(z.unknown()).max(200).safeParse(req.body?.rows);
+  if (!rows.success || rows.data.length === 0) return res.status(400).json({ message: "File CSV phai co tu 1 den 200 dong du lieu." });
+  const errors: Array<{ row: number; message: string }> = [];
+  const created: Array<{ id: string; title: string }> = [];
+  for (let index = 0; index < rows.data.length; index++) {
+    const parsed = electionSchema.safeParse(rows.data[index]);
+    if (!parsed.success) { errors.push({ row: index + 2, message: "Tieu de, thoi gian bat dau hoac ket thuc khong hop le." }); continue; }
+    const startAt = new Date(parsed.data.startAt), endAt = new Date(parsed.data.endAt);
+    if (!Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt) { errors.push({ row: index + 2, message: "Thoi gian phai dung ISO 8601 co mui gio va ket thuc sau bat dau." }); continue; }
+    try {
+      const election = await prisma.election.create({ data: { title: parsed.data.title.trim(), description: parsed.data.description?.trim() || null, startAt, endAt, createdById: req.user!.id }, select: { id: true, title: true } });
+      created.push(election);
+    } catch { errors.push({ row: index + 2, message: "Khong the tao cuoc bau cu tu dong nay." }); }
+  }
+  return res.json({ message: "Da xu ly file CSV.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors });
+});
+
+router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  const rows = z.array(z.unknown()).max(300).safeParse(req.body?.rows);
+  if (!rows.success || rows.data.length === 0) return res.status(400).json({ message: "File CSV phai co tu 1 den 300 dong du lieu." });
+  const errors: Array<{ row: number; message: string }> = [];
+  const created: Array<{ candidateCode: string; fullName: string }> = [];
+  const seen = new Set<string>();
+  const election = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const current = await tx.election.findUnique({ where: { id: electionId }, select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } } });
+    if (!current) return "NOT_FOUND" as const;
+    if (current.status === "CLOSED" || current._count.ballots > 0 || current._count.participations > 0) return "LOCKED" as const;
+    for (let index = 0; index < rows.data.length; index++) {
+      const parsed = z.object({ candidateCode: z.string().trim().min(1), fullName: z.string().trim().min(2), manifesto: z.string().optional() }).safeParse(rows.data[index]);
+      if (!parsed.success) { errors.push({ row: index + 2, message: "Ma ung vien hoac ho ten khong hop le." }); continue; }
+      const code = parsed.data.candidateCode;
+      if (seen.has(code.toLowerCase())) { errors.push({ row: index + 2, message: "Ma ung vien bi trung trong file CSV." }); continue; }
+      seen.add(code.toLowerCase());
+      const duplicate = await tx.candidate.findUnique({ where: { electionId_candidateCode: { electionId, candidateCode: code } }, select: { id: true } });
+      if (duplicate) { errors.push({ row: index + 2, message: "Ma ung vien da ton tai trong cuoc bau cu." }); continue; }
+      try {
+        const candidate = await tx.candidate.create({ data: { electionId, ...parsed.data }, select: { candidateCode: true, fullName: true } });
+        created.push(candidate);
+      } catch { errors.push({ row: index + 2, message: "Khong the tao ung vien tu dong nay." }); }
+    }
+    return "DONE" as const;
+  });
+  if (election === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  if (election === "LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong hoac da co phieu, khong the nhap ung vien." });
+  return res.json({ message: "Da xu ly file CSV.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors });
+});
+
 router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
