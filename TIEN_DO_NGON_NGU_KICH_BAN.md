@@ -16,6 +16,9 @@
 | 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | Kiểm thử end-to-end, hoàn thiện API docs, báo cáo và video demo. |
 
 ## Cập nhật Rules Engine – 18/12/2026
+- Phân loại Dynamic Rules thành `GLOBAL` (tự động áp dụng cho mọi cuộc bầu cử ở đúng giai đoạn) và `GROUP_ONLY` (chỉ chạy khi thuộc nhóm được gắn vào cuộc bầu cử). Luật cũ được mặc định `GROUP_ONLY` để không làm thay đổi hành vi hiện tại.
+- Snapshot khóa cả danh sách luật toàn cục và cây nhóm luật; khi đánh giá, hai loại được kết hợp theo AND. Nếu không đạt luật toàn cục, cuộc bầu cử vẫn bị chặn.
+- Sửa luồng mở bầu cử thất bại để gỡ khóa snapshot cả trong trường hợp Rule Set được tạo tự động lần đầu.
 - Bổ sung hướng triển khai xóa mềm Dynamic Rules: đánh dấu thời điểm xóa, ngừng áp dụng, giữ nguyên RuleExecution/snapshot và hỗ trợ khôi phục ở trạng thái tắt. Cần chạy migration và kiểm thử API/UI trước khi xác nhận hoàn thành.
 - Khi Admin chuyển cuộc bầu cử sang OPEN, backend khóa bộ luật, tạo snapshot và đánh giá giai đoạn `BEFORE_ELECTION_OPEN` trong cùng transaction Serializable.
 - Dữ liệu đánh giá gồm số ứng viên, số cử tri đủ điều kiện và thời lượng cuộc bầu cử.
