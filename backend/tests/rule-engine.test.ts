@@ -3,7 +3,8 @@ import test from "node:test";
 import {
   evaluateElectionRules,
   evaluateRuleTree,
-  lockElectionRules
+  lockElectionRules,
+  loadRuleGroupTree
 } from "../src/modules/rules/rule-engine.js";
 
 const passingRule = {
@@ -143,6 +144,25 @@ test("lockElectionRules is idempotent for an already locked rule set", async () 
   assert.equal(writes, 0);
 });
 
+
+
+test("live group trees exclude inactive, deleted, and global rules", async () => {
+  const group = {
+    id: "group-1",
+    operator: "OR",
+    items: [
+      ruleItem({ ...passingRule, scope: "GROUP_ONLY" }),
+      ruleItem({ ...passingRule, id: "inactive", isActive: false, scope: "GROUP_ONLY" }, 1),
+      ruleItem({ ...passingRule, id: "deleted", deletedAt: new Date(), scope: "GROUP_ONLY" }, 2),
+      ruleItem({ ...passingRule, id: "global", scope: "GLOBAL" }, 3)
+    ]
+  };
+  const tree = await loadRuleGroupTree({
+    ruleGroup: { findUnique: async () => group }
+  }, "group-1");
+  assert.equal(tree.items.length, 1);
+  assert.equal(tree.items[0].rule.id, "rule-1");
+});
 
 test("global rules are evaluated even when an election has no configured rule set", async () => {
   let logged = [];
