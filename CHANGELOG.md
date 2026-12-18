@@ -1,3 +1,9 @@
+## [Unreleased] – Bổ sung cột mã luật và chuẩn hóa kiểu chữ Dynamic Rules
+- Tách mã luật thành cột riêng, luôn hiển thị rõ dạng RULE001, RULE002... thay vì đặt chung với tên quy tắc.
+- Chuẩn hóa phân cấp chữ: tiêu đề cột nhỏ, viết hoa và nhạt; tên quy tắc đậm; mã luật dùng kiểu chữ đơn cách; mô tả và thông tin phụ giảm độ đậm/màu sắc.
+- Nhấn mạnh toán tử và giá trị điều kiện, giữ giai đoạn/phạm vi ở mức chữ trung bình để bảng dễ quét thông tin.
+- Điều chỉnh độ rộng bảng, màu nền cột mã luật và chế độ sáng/tối; không thay đổi API hoặc logic nghiệp vụ.
+
 ## [Unreleased] – Tái thiết kế bảng Dynamic Rules
 - Rút gọn bảng quản lý luật theo các nhóm thông tin: quy tắc, giai đoạn, điều kiện, phạm vi, trạng thái và thao tác.
 - Chuyển tên trường và toán tử kỹ thuật thành nhãn tiếng Việt/ký hiệu dễ hiểu; không hiển thị trực tiếp biểu thức như `election.candidateCount GREATER_THAN_OR_EQUAL 2` trong danh sách chính.
