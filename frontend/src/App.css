@@ -1195,3 +1195,35 @@ td small { color: #625b6d !important; }
   .election-manager .list-toolbar { grid-template-columns:1fr; }
   .student-list-summary { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Candidate management rows use the same data-list language */
+.panel-card .election-form>.election-row,
+.election-detail-modal>.election-row {
+  display:grid;
+  grid-template-columns:42px minmax(180px,1fr) auto;
+  align-items:center;
+  gap:14px;
+  margin:0;
+  padding:14px 16px;
+  border:0;
+  border-bottom:1px solid #edf0f5;
+  border-radius:0;
+  background:#fff;
+}
+.panel-card .election-form>.election-row:hover,
+.election-detail-modal>.election-row:hover { background:#f8f9fc; }
+.panel-card .election-form>.election-row .election-info,
+.election-detail-modal>.election-row .election-info { min-width:0; }
+.theme-dark .panel-card .election-form>.election-row,
+.theme-dark .election-detail-modal>.election-row {
+  border-bottom-color:#48465f;
+  background:#302f45;
+}
+.theme-dark .panel-card .election-form>.election-row:hover,
+.theme-dark .election-detail-modal>.election-row:hover { background:#393751; }
+@media(max-width:760px) {
+  .panel-card .election-form>.election-row,
+  .election-detail-modal>.election-row { grid-template-columns:34px minmax(0,1fr); gap:10px; padding:12px; }
+  .panel-card .election-form>.election-row .row-actions { grid-column:2; justify-content:flex-start; }
+}
