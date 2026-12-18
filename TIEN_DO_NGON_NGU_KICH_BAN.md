@@ -1,3 +1,9 @@
+## Cập nhật giao diện Dynamic Rules – Tách trang và phân trang – 18/12/2026
+- Tách biểu mẫu tạo Dynamic Rule khỏi trang danh sách; nút “Tạo luật mới” luôn nằm ở khu vực đầu trang danh sách.
+- Bổ sung trang tạo luật riêng với thao tác quay lại danh sách; sau khi tạo thành công tự quay về danh sách.
+- Bổ sung phân trang 10/20/50 luật mỗi trang; tìm kiếm, lọc trạng thái và sắp xếp được áp dụng trước phân trang.
+- Giữ nguyên API và nghiệp vụ hiện tại. Chưa xác nhận frontend build và kiểm tra trực quan sau cập nhật.
+
 # Tiến độ học phần Ngôn ngữ kịch bản – E-Voting
 
 ## Cập nhật form tạo Dynamic Rule – 18/12/2026
