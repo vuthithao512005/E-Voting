@@ -29,3 +29,4 @@
 - Viết lại hướng dẫn nhập theo từng bước, giải thích ý nghĩa từng cột, định dạng ngày giờ và giới hạn số dòng.
 - Bổ sung file mẫu CSV tải xuống cho các trang nhập sinh viên, cuộc bầu cử và ứng viên.
 - Tiếp tục hỗ trợ tiêu đề tiếng Anh cũ để tương thích với các file CSV đã chuẩn bị trước đó.
+\n## [Unreleased] – Căn chỉnh hướng dẫn CSV Dynamic Rules\n- Xếp tiêu đề và thứ tự cột theo chiều dọc, loại bỏ khoảng cách ngang quá lớn trong khung hướng dẫn.\n
