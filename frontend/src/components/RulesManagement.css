@@ -194,3 +194,27 @@
 .theme-dark .rules-management .rules-form select,
 .theme-dark .rules-management .rules-form textarea { color: #f1f0f7; }
 
+
+/* Dynamic Rules: separate list and create pages */
+.rules-page-heading { align-items: center; }
+.rules-heading-actions { display:flex; align-items:center; gap:12px; }
+.rules-heading-actions .primary-button { white-space:nowrap; }
+.rules-create-page { width:100%; max-width:920px; margin:0 auto; }
+.rules-create-page .rules-form { width:100%; box-sizing:border-box; }
+.rules-pagination { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 4px 2px; color:#716b7d; font-size:12px; }
+.rules-pagination-actions { display:flex; align-items:center; gap:9px; }
+.rules-pagination-actions label { display:flex; align-items:center; gap:7px; color:#716b7d; }
+.rules-pagination-actions select,.rules-pagination-actions button { min-height:32px; padding:5px 9px; border:1px solid #e5e4e8; border-radius:7px; background:#fff; color:#51495e; font:inherit; }
+.rules-pagination-actions button { cursor:pointer; }
+.rules-pagination-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.rules-pagination-actions strong { color:#5145c7; font-size:11px; white-space:nowrap; }
+.rules-create-page .form-actions { display:flex; justify-content:flex-end; gap:9px; }
+.theme-dark .rules-pagination { color:#b8b4c9; }
+.theme-dark .rules-pagination-actions label { color:#c4c0d0; }
+.theme-dark .rules-pagination-actions select,.theme-dark .rules-pagination-actions button { background:#393751; border-color:#55536c; color:#f1f0f7; }
+@media(max-width:760px) {
+  .rules-page-heading { align-items:flex-start; flex-direction:column; }
+  .rules-heading-actions { width:100%; justify-content:space-between; flex-wrap:wrap; }
+  .rules-pagination { align-items:flex-start; flex-direction:column; }
+  .rules-pagination-actions { width:100%; flex-wrap:wrap; }
+}
