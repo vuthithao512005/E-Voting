@@ -221,3 +221,5 @@
 - Thu gọn nút chuyển ngôn ngữ VI/EN, giảm cỡ chữ và đưa về dạng nút vuông bo góc.
 - Thiết kế lại sidebar: phân cấp thương hiệu/nhóm menu rõ hơn, biểu tượng dạng ô, trạng thái đang chọn nổi bật, hover nhẹ và khu vực tài khoản gọn gàng.
 - Bổ sung màu tương ứng cho chế độ tối và điều chỉnh kích thước trên màn hình nhỏ; không thay đổi chức năng điều hướng.
+
+- Điều chỉnh độ đậm chữ các mục menu sidebar: mục thường dùng weight 450, mục đang chọn 650 để danh sách nhẹ mắt và dễ phân cấp hơn.
