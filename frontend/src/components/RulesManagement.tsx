@@ -430,7 +430,8 @@ export default function RulesManagement({ token, elections }: Props) {
       <button className={activeTab === "history" ? "active" : ""} onClick={() => { setActiveTab("history"); void loadHistory(); }}>Lịch sử thực thi</button>
     </div>}
 
-    {rulePage === "create" ? <div className="rules-create-page">\n      <section className="rules-form rules-import rules-import-create">
+    {rulePage === "create" ? <div className="rules-create-page">
+      <section className="rules-form rules-import rules-import-create">
         <div className="rules-import-heading">
           <h4>Nhập nhiều quy tắc từ file</h4>
           <span>Excel / CSV UTF-8 · Tối đa 500 quy tắc</span>
@@ -450,7 +451,8 @@ export default function RulesManagement({ token, elections }: Props) {
           </button>
         </div>
         {importReport && <div className="rules-import-report"><strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>{importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}</div>}
-      </section>\n      <form className="rules-form" onSubmit={createRule}>
+      </section>
+      <form className="rules-form" onSubmit={createRule}>
         <h4>Tạo Dynamic Rule</h4>
         <div className="rules-form-grid">
           <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
