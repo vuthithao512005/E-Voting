@@ -24,3 +24,22 @@ Hướng dẫn cũ hiển thị tên trường kỹ thuật như `title`, `descr
 - Chưa chạy build frontend hoặc kiểm thử thủ công sau thay đổi.
 - Cần kiểm tra giao diện ở cả ba mục nhập CSV; xác nhận bảng giải thích và ví dụ hiển thị đúng.
 - Cần thử chọn file CSV hợp lệ và xác nhận quy trình xem trước/nhập dữ liệu vẫn hoạt động.
+
+
+## 2026-12-18 — Nhập CSV theo từng dòng và báo lỗi chi tiết
+
+- **Nhánh:** `main`
+- **Tệp thay đổi:** `backend/src/routes/student.routes.ts`, `backend/src/routes/election.routes.ts`, `frontend/src/App.tsx`
+- **Commits:** `ee3a299`, `4829212`, `fae0ea8`
+
+### Thay đổi
+- API nhập sinh viên, cuộc bầu cử và ứng viên nhận danh sách dòng qua trường `rows`.
+- Mỗi dòng được kiểm tra riêng; dòng hợp lệ được nhập, dòng lỗi được bỏ qua và ghi lại số dòng cùng nguyên nhân.
+- Phản hồi API có `summary.total`, `summary.imported`, `summary.failed`, danh sách dữ liệu đã tạo và lỗi theo dòng.
+- Mật khẩu sinh viên được băm bằng bcrypt trước khi lưu; không trả mật khẩu hoặc password hash trong kết quả.
+- Kiểm tra trùng mã/email/ứng viên và khóa nhập ứng viên nếu cuộc bầu cử đã đóng hoặc đã phát sinh phiếu/lượt tham gia.
+- Giao diện hiện tại được giữ nguyên, không thêm một bảng nhập CSV thứ hai; sau khi nhập, giao diện hiển thị số dòng thành công/thất bại và lỗi theo số dòng.
+
+### Kiểm thử
+- Đã merge PR #3 và xác nhận CI build frontend/backend thành công tại commit `831299b`.
+- CI cho các commit CSV mới đang được chạy; chưa đánh dấu kiểm thử CSV runtime là đạt.
