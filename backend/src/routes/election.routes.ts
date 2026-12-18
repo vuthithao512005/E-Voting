@@ -193,7 +193,20 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
     const current = await tx.election.findUnique({
       where: { id: electionId },
-      select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
+      select: {
+        id: true,
+        status: true,
+        startAt: true,
+        endAt: true,
+        _count: {
+          select: {
+            candidates: true,
+            eligibilities: true,
+            ballots: true,
+            participations: true
+          }
+        }
+      }
     });
     if (!current) return { error: "NOT_FOUND" as const };
     if (current.status === "CLOSED" && parsed.data.status !== "CLOSED") {
@@ -203,15 +216,61 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
         parsed.data.status !== current.status && parsed.data.status !== "CLOSED") {
       return { error: "HAS_VOTES" as const };
     }
+
+    if (parsed.data.status === "OPEN" && current.status !== "OPEN") {
+      const ruleSetBeforeLock = await tx.electionRuleSet.findUnique({
+        where: { electionId },
+        select: { id: true, version: true, isLocked: true }
+      });
+      const wasAlreadyLocked = Boolean(ruleSetBeforeLock?.isLocked);
+
+      // Snapshot va kiem tra luat trong cung transaction voi thao tac mo bau cu.
+      await lockElectionRules(tx, electionId);
+      const ruleCheck = await evaluateElectionRules(tx, electionId, "BEFORE_ELECTION_OPEN", {
+        election: {
+          candidateCount: current._count.candidates,
+          eligibleVoterCount: current._count.eligibilities,
+          durationHours: (current.endAt.getTime() - current.startAt.getTime()) / 3_600_000
+        }
+      });
+
+      if (!ruleCheck.passed) {
+        // Neu lan mo nay tao snapshot moi nhung khong dat luat, mo khoa de Admin
+        // co the dieu chinh cau hinh va thu lai; van giu RuleExecution de audit.
+        if (ruleSetBeforeLock && !wasAlreadyLocked) {
+          await tx.ruleVersion.deleteMany({
+            where: {
+              ruleSetId: ruleSetBeforeLock.id,
+              version: ruleSetBeforeLock.version
+            }
+          });
+          await tx.electionRuleSet.update({
+            where: { id: ruleSetBeforeLock.id },
+            data: { isLocked: false, lockedAt: null }
+          });
+        }
+        return {
+          error: "RULES_FAILED" as const,
+          ruleResults: ruleCheck.evaluations
+        };
+      }
+    }
+
     const updated = await tx.election.update({
       where: { id: electionId },
       data: { status: parsed.data.status }
     });
     return { election: updated };
-  });
+  }, { isolationLevel: "Serializable" });
   if ("error" in election) {
     if (election.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
     if (election.error === "CLOSED_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai." });
+    if (election.error === "RULES_FAILED") {
+      return res.status(409).json({
+        message: "Khong the mo cuoc bau cu vi co luat dong chua duoc dap ung.",
+        ruleResults: election.ruleResults
+      });
+    }
     return res.status(409).json({ message: "Cuoc bau cu da co phieu, khong the thay doi trang thai theo cach nay." });
   }
 

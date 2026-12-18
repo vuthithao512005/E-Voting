@@ -1,3 +1,10 @@
+## [Unreleased] – Thực thi Dynamic Rules trước khi mở bầu cử
+- Tích hợp kiểm tra giai đoạn BEFORE_ELECTION_OPEN vào transaction chuyển trạng thái cuộc bầu cử sang OPEN; ngữ cảnh gồm số ứng viên, số cử tri đủ điều kiện và thời lượng bầu cử.
+- Chỉ mở cuộc bầu cử khi nhóm luật động đạt yêu cầu; API trả HTTP 409 kèm kết quả từng luật khi không đạt.
+- Tạo snapshot phiên bản luật và kiểm tra snapshot trong cùng transaction; nếu kiểm tra thất bại, hoàn tác trạng thái khóa mới tạo nhưng vẫn lưu lịch sử thực thi để Admin có thể điều chỉnh và thử lại.
+- Dùng mức cô lập Serializable cho thao tác mở bầu cử nhằm giảm nguy cơ snapshot bị thay đổi đồng thời.
+- Bổ sung kiểm thử tự động cho toán tử, nhóm luật, snapshot và lịch sử thực thi; thêm bước chạy test vào GitHub Actions.
+
 ## [Unreleased] – Nhật ký request và sao lưu PostgreSQL
 - Bổ sung middleware ghi nhật ký request dạng JSON Lines: thời điểm, mã request, phương thức, đường dẫn không kèm query string, HTTP status và thời gian xử lý; không ghi token, mật khẩu hoặc request body.
 - Chia log theo ngày, chuyển file khi đạt 5 MB và phát sự kiện `request.logged` sau khi ghi thành công.

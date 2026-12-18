@@ -14,7 +14,7 @@
 | 2 | RESTful API | Đã triển khai phần nghiệp vụ chính | 🟩 **80%** | API cho đăng nhập, sinh viên, lớp học, cuộc bầu cử, ứng viên, quyền tham gia, bỏ phiếu và Rules; có Routing, kiểm tra dữ liệu bằng Zod, JSON request/response và HTTP status phù hợp ở nhiều luồng. | Rà soát ma trận endpoint, phương thức HTTP, validation, lỗi biên và tính nhất quán response. |
 | 3 | Middleware và xác thực | Đã triển khai một phần | 🟨 **55%** | JWT Authentication, middleware `authenticate`, `requireAdmin`, phân quyền ADMIN/STUDENT, bcryptjs. | Kiểm tra/hoàn thiện Error Middleware, Not Found Middleware, Logging Middleware; kiểm thử token hết hạn, sai quyền và lỗi không xử lý. |
 | 4 | Tích hợp cơ sở dữ liệu | Đã triển khai | 🟩 **85%** | PostgreSQL, Prisma ORM, schema/migrations, CRUD, quan hệ dữ liệu, transaction, unique constraint và xử lý một số lỗi DB. | Kiểm thử transaction đồng thời, rollback, dữ liệu biên, phục hồi và backup/restore. Tiếp tục sử dụng database hiện tại, không tạo DB mới nếu không cần. |
-| 5 | Rules Engine bằng JavaScript/TypeScript | Đã triển khai phần cốt lõi | 🟩 **85%** | Fixed Rules F01–F07; Dynamic Rules; nhóm AND/OR/NOT/SEQUENCE; Rule Evaluator; whitelist trường/toán tử; kiểm tra luật; snapshot phiên bản; Rule Execution Logger lưu PostgreSQL. | Bổ sung test tự động cho cây luật lồng nhau, NOT, SEQUENCE, dữ liệu thiếu, nhóm rỗng, snapshot và lỗi DB; rà soát giới hạn độ sâu/kích thước nhóm luật. |
+| 5 | Rules Engine bằng JavaScript/TypeScript | Đã triển khai, đã bổ sung thực thi trước khi mở bầu cử | 🟩 **90%** | Fixed Rules F01–F07; Dynamic Rules; nhóm AND/OR/NOT/SEQUENCE; Rule Evaluator; whitelist trường/toán tử; kiểm tra trước khi mở và trước khi công bố kết quả; snapshot phiên bản; Rule Execution Logger; test tự động cho logic và snapshot. | Kiểm thử tích hợp trên PostgreSQL; bổ sung test API mở bầu cử, kiểm tra rollback snapshot khi luật không đạt và kiểm tra các tình huống đồng thời. |
 | 6 | File System và Automation | Đã triển khai một phần | 🟨 **40%** | Có chức năng nhập Excel/CSV; Backend có middleware ghi request log JSON Lines, chia file theo ngày/giới hạn kích thước, dùng `fs`, `path`, `os`, `events`; có lệnh chủ động sao lưu PostgreSQL bằng `pg_dump`. | Kiểm thử chạy backup/restore trên database thử nghiệm; bổ sung xuất báo cáo tự động, lịch chạy backup và chính sách lưu trữ/xóa backup cũ. |
 | 7 | Tích hợp Blockchain | Mới có bộ khung | 🟥 **10%** | Có cấu hình Hardhat, mạng mô phỏng và cấu hình Sepolia; có file Solidity `contracts/EVoting.sol`. | Hợp đồng hiện chưa có logic bỏ phiếu thực tế. Cần thiết kế/viết/test/deploy Smart Contract; tích hợp Backend bằng ethers.js; gửi giao dịch, lưu transaction hash, theo dõi trạng thái, xử lý RPC lỗi và đồng bộ trạng thái. |
 | 8 | Kiểm thử, triển khai và tài liệu | Đã triển khai một phần | 🟨 **35%** | Có README hướng dẫn cài đặt, cấu hình, chạy Backend/Frontend, API chính và Rules. Một số lần CI trước đây đã build thành công. | Hoàn thiện test API, middleware, Rules Engine, bỏ phiếu đồng thời/trùng và Blockchain; kiểm thử UI end-to-end; hướng dẫn triển khai; tài liệu API/báo cáo và video demo. |
@@ -83,3 +83,12 @@ Mỗi khi hoàn thành một đầu việc:
 
 ---
 *Tài liệu tiến độ được lập từ tình trạng mã nguồn và tài liệu đã rà soát; các mục chưa được kiểm thử trực tiếp được ghi rõ là cần xác minh, không mặc định là đã hoàn thành.*
+
+
+## 9. Cập nhật thực hiện Rules Engine – 18/12/2026
+- Khi Admin chuyển cuộc bầu cử sang OPEN, Backend khóa bản ghi cuộc bầu cử, tạo snapshot bộ luật và đánh giá giai đoạn BEFORE_ELECTION_OPEN trong cùng transaction Serializable.
+- Ngữ cảnh kiểm tra trước khi mở gồm số ứng viên, số cử tri đủ điều kiện và thời lượng cuộc bầu cử tính theo giờ.
+- Nếu luật không đạt, trạng thái không chuyển sang OPEN; snapshot mới tạo được gỡ khóa để Admin có thể chỉnh sửa cấu hình và thử lại. Lịch sử RuleExecution vẫn được giữ lại.
+- Khi công bố kết quả, giai đoạn BEFORE_RESULT_PUBLICATION tiếp tục sử dụng snapshot đã khóa khi mở bầu cử.
+- Đã bổ sung unit test cho logic cây luật và snapshot; GitHub Actions chạy test trước bước build Backend.
+- Trạng thái: đã cập nhật mã nguồn trên nhánh sửa lỗi; chỉ đánh dấu hoàn tất sau khi CI chạy thành công.
