@@ -7,7 +7,7 @@ type ElectionOption = { id: string; title: string; status: string };
 type Phase = "BEFORE_ELECTION_OPEN" | "BEFORE_RESULT_PUBLICATION";
 type RuleItem = {
   id: string; code: string; name: string; description?: string | null; phase: Phase;
-  failureMessage: string; isActive: boolean;
+  failureMessage: string; isActive: boolean; deletedAt?: string | null;
   conditions: Array<{ field: string; operator: string; value: unknown }>;
 };
 type GroupItem = { id: string; name: string; phase: Phase; operator: string; items: Array<{ rule?: { id: string; code: string; name: string } | null }> };
@@ -103,6 +103,9 @@ type Props = { token: string; elections: ElectionOption[] };
 export default function RulesManagement({ token, elections }: Props) {
   const [fixedRules, setFixedRules] = useState<Array<{ code: string; name: string; description: string; enforcement: string }>>([]);
   const [rules, setRules] = useState<RuleItem[]>([]);
+  const [ruleSearch, setRuleSearch] = useState("");
+  const [ruleStatusFilter, setRuleStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE" | "DELETED">("ALL");
+  const [ruleSort, setRuleSort] = useState<"NEWEST" | "OLDEST">("NEWEST");
   const [groups, setGroups] = useState<GroupItem[]>([]);
   const [phase, setPhase] = useState<Phase>("BEFORE_ELECTION_OPEN");
   const [code, setCode] = useState("");
@@ -204,7 +207,21 @@ export default function RulesManagement({ token, elections }: Props) {
     return () => { active = false; };
   }, [selectedElectionId]);
 
-  const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.isActive), [rules, groupPhase]);
+  const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.isActive && !rule.deletedAt), [rules, groupPhase]);
+  const visibleRules = useMemo(() => {
+    const normalized = ruleSearch.trim().toLocaleLowerCase("vi");
+    return rules.filter(rule => {
+      const deleted = Boolean(rule.deletedAt);
+      if (ruleStatusFilter === "DELETED" && !deleted) return false;
+      if (ruleStatusFilter === "ACTIVE" && (!rule.isActive || deleted)) return false;
+      if (ruleStatusFilter === "INACTIVE" && (rule.isActive || deleted)) return false;
+      if (normalized) {
+        const searchable = [rule.code, rule.name, rule.description || "", ...rule.conditions.map(condition => `${condition.field} ${condition.operator} ${JSON.stringify(condition.value)}`)].join(" ").toLocaleLowerCase("vi");
+        if (!searchable.includes(normalized)) return false;
+      }
+      return true;
+    }).sort((a, b) => ruleSort === "NEWEST" ? (b as any).createdAt?.localeCompare?.((a as any).createdAt || "") || 0 : (a as any).createdAt?.localeCompare?.((b as any).createdAt || "") || 0);
+  }, [rules, ruleSearch, ruleStatusFilter, ruleSort]);
 
   async function createRule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -377,18 +394,19 @@ export default function RulesManagement({ token, elections }: Props) {
         </article>)}
       </div>
       <div className="rules-section-title"><h4>Dynamic Rules</h4><span>Admin cấu hình trong danh sách trường và toán tử được cho phép.</span></div>
+      <div className="rules-list-controls"><input aria-label="Tìm kiếm luật" placeholder="Tìm theo mã, tên hoặc điều kiện..." value={ruleSearch} onChange={event => setRuleSearch(event.target.value)} /><select aria-label="Lọc trạng thái luật" value={ruleStatusFilter} onChange={event => setRuleStatusFilter(event.target.value as typeof ruleStatusFilter)}><option value="ALL">Tất cả trạng thái</option><option value="ACTIVE">Đang bật</option><option value="INACTIVE">Đã tắt</option><option value="DELETED">Đã xóa mềm</option></select><select aria-label="Sắp xếp luật" value={ruleSort} onChange={event => setRuleSort(event.target.value as typeof ruleSort)}><option value="NEWEST">Mới nhất trước</option><option value="OLDEST">Cũ nhất trước</option></select></div>
       <div className="table-wrap"><table><thead><tr><th>MÃ LUẬT</th><th>TÊN LUẬT</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
-        <tbody>{rules.map(rule => <tr key={rule.id}>
+        <tbody>{visibleRules.map(rule => <tr key={rule.id}>
           <td><strong>{rule.code}</strong></td><td>{rule.name}<small>{rule.description}</small></td>
-          <td>{phaseLabels[rule.phase]}</td>
+          <td>{phaseLabels[rule.phase]}<small>{rule.deletedAt ? "Đã xóa mềm" : "Luật động"}</small></td>
           <td>{rule.conditions.map((condition, index) => <span key={index}>{condition.field} {condition.operator} {JSON.stringify(condition.value)}</span>)}</td>
-          <td><span className={`status-pill ${rule.isActive ? "open" : "closed"}`}>{rule.isActive ? "Đang bật" : "Đã tắt"}</span></td>
-          <td><button className="secondary-button" disabled={busy} onClick={async () => {
+          <td><span className={`status-pill ${rule.deletedAt ? "closed" : rule.isActive ? "open" : "closed"}`}>{rule.deletedAt ? "Đã xóa mềm" : rule.isActive ? "Đang bật" : "Đã tắt"}</span></td>
+          <td>{rule.deletedAt ? <button className="secondary-button" disabled={busy} onClick={async () => { try { await request(`/api/rules/${rule.id}/restore`, { method: "POST" }); setMessage("Đã khôi phục luật ở trạng thái tắt."); await refresh(); } catch (err) { setError(err instanceof Error ? err.message : "Không thể khôi phục luật."); } }}>Khôi phục</button> : <><button className="secondary-button" disabled={busy} onClick={async () => {
             try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ isActive: !rule.isActive }) }); await refresh(); }
             catch (err) { setError(err instanceof Error ? err.message : "Không thể cập nhật luật."); }
-          }}>{rule.isActive ? "Tắt luật" : "Bật luật"}</button></td>
+          }}>{rule.isActive ? "Tắt luật" : "Bật luật"}</button> <button className="secondary-button" disabled={busy} onClick={async () => { if (!window.confirm(`Xóa mềm luật ${rule.code}? Luật sẽ ngừng áp dụng nhưng lịch sử vẫn được giữ.`)) return; try { await request(`/api/rules/${rule.id}`, { method: "DELETE" }); setMessage("Đã xóa mềm luật. Lịch sử thực thi vẫn được giữ."); await refresh(); } catch (err) { setError(err instanceof Error ? err.message : "Không thể xóa luật."); } }}>Xóa</button></>}</td>
         </tr>)}</tbody></table>
-        {rules.length === 0 && <div className="empty-state">Chưa có luật động. Hãy tạo luật đầu tiên bên dưới.</div>}
+        {visibleRules.length === 0 && <div className="empty-state">{rules.length === 0 ? "Chưa có luật động. Hãy tạo luật đầu tiên bên dưới." : "Không có luật phù hợp với bộ lọc hiện tại."}</div>}
       </div>
 
       <div className="rules-form rules-import">
