@@ -465,7 +465,6 @@ export default function RulesManagement({ token, elections }: Props) {
           <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : `Nhập danh sách ${importRows.length ? `(${importRows.length})` : ""}`}</button>
         </div>
         <p className="rules-csv-help">Excel (.xlsx) hoặc CSV UTF-8 · Tối đa 500 quy tắc · Quy tắc nhập từ file mặc định thuộc phạm vi Theo nhóm.</p>
-        <div className="rules-csv-fields"><strong>Thứ tự cột trong file</strong><p>Mã quy tắc → Tên quy tắc → Giai đoạn áp dụng → Dữ liệu cần kiểm tra → Điều kiện so sánh → Giá trị so sánh → Thông báo khi không đạt → Mô tả.</p><small>Mỗi dòng là một quy tắc. Có thể để trống mã để hệ thống tự tạo RULE001, RULE002...</small></div>
         {importReport && <div className="rules-import-report">
           <strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>
           {importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}
