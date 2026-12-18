@@ -1332,8 +1332,8 @@ td small { color: #625b6d !important; }
   border-radius: 10px;
   color: #686579;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .005em;
+  font-weight: 450;
+  letter-spacing: 0;
 }
 .side-link span {
   width: 27px;
@@ -1358,7 +1358,7 @@ td small { color: #625b6d !important; }
   border-color: #e7e5ff;
   background: linear-gradient(100deg,#f0efff,#f8f7ff);
   box-shadow: inset 3px 0 0 #7367f0, 0 3px 9px rgba(76,68,160,.045);
-  font-weight: 750;
+  font-weight: 650;
 }
 .side-link.active span { color: #fff; background: linear-gradient(145deg,#7367f0,#9288f4); }
 .sidebar-bottom {
