@@ -213,3 +213,6 @@
 ## [Unreleased] – Đồng bộ Prisma Client và quản lý lớp học
 - Đồng bộ mã Prisma Client được sinh từ schema hiện tại, bổ sung các model còn thiếu, bao gồm Class và các model liên quan.
 - Cập nhật hỗ trợ quản lý lớp học, gán lớp cho sinh viên và lọc sinh viên theo lớp.
+## [Unreleased] – Hiển thị tên tài khoản tại lời chào Dashboard
+- Sửa lời chào Dashboard để luôn lấy `user.fullName` của tài khoản đang đăng nhập, bao gồm cả quản trị viên; không hardcode tên hoặc chức danh quản trị.
+- Đồng bộ câu chào theo ngôn ngữ giao diện Việt/Anh.
