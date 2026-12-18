@@ -70,18 +70,22 @@
 > Nhánh theo dõi: `integration/rules-engine-enforcement`  
 > Lưu ý: trạng thái mã nguồn không đồng nghĩa đã kiểm thử thành công trên môi trường thực tế.
 
-| STT | Nội dung | Trạng thái | Tiến độ ước tính | Việc tiếp theo | Chi tiết nhiệm vụ |
-|---:|---|---|---:|---|---|
-| 1 | Node.js, NPM, TypeScript, Express | Nền tảng đã triển khai | 85% | Rà soát cài đặt, biến môi trường và khởi động trên máy triển khai. | [Xem nhiệm vụ 1](docs/tien-do/01_NODEJS_TYPESCRIPT_EXPRESS.md) |
-| 2 | RESTful API | Nghiệp vụ chính đã triển khai | 80% | Hoàn thiện ma trận endpoint và kiểm thử dữ liệu biên. | [Xem nhiệm vụ 2](docs/tien-do/02_RESTFUL_API.md) |
-| 3 | Middleware, JWT, phân quyền | Đã triển khai một phần | 55% | Rà soát xử lý lỗi, logging và ma trận quyền. | [Xem nhiệm vụ 3](docs/tien-do/03_MIDDLEWARE_JWT_PHAN_QUYEN.md) |
-| 4 | PostgreSQL, Prisma, transaction | Đã tích hợp; cần kiểm thử vận hành | 85% | Kiểm thử migration, rollback, đồng thời và backup/restore. | [Xem nhiệm vụ 4](docs/tien-do/04_POSTGRESQL_PRISMA_TRANSACTION.md) |
-| 5 | Dynamic Rules Engine | Đã triển khai trên nhánh tính năng; CI/test đạt | 85% | Kiểm thử API mở bầu cử, snapshot, rollback và công bố kết quả trên PostgreSQL thực tế. | [Xem nhiệm vụ 5](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
-| 6 | File System và Automation | Đã triển khai một phần | 40% | Hoàn thiện và kiểm thử backup/restore, báo cáo, lịch tự động. | [Xem nhiệm vụ 6](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
-| 7 | Blockchain, Smart Contract | Mới ở mức định hướng/bộ khung | 10% | Xác định thiết kế, dữ liệu on-chain và triển khai contract thử nghiệm. | [Xem nhiệm vụ 7](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
-| 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | E2E toàn luồng, API docs, triển khai thử và video demo. | [Xem nhiệm vụ 8](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) |
-| 9 | Giao diện quản trị | Đã cập nhật nhiều khu vực; cần kiểm tra trực quan tổng thể | 75% | Kiểm tra Dashboard, Sidebar, danh sách sinh viên, Dynamic Rules, sáng/tối và responsive. | [Xem nhiệm vụ 9](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) |
+## Tổng quan tiến độ
 
+**Tiến độ tổng thể ước tính: khoảng 58%** (trung bình tỷ lệ ước tính của 8 giai đoạn). Đây là con số đánh giá theo phạm vi công việc đã có và còn thiếu, không phải kết quả đo tự động hoặc tỷ lệ test pass.
+
+| **STT** | **Giai đoạn** | **Trạng thái** | **📊 TIẾN ĐỘ HOÀN THÀNH** | **Nội dung đã có** | **Việc còn cần làm** | **Chi tiết nhiệm vụ** |
+|---:|---|---|---:|---|---|---|
+| 1 | Nền tảng Node.js | Đã triển khai | 🟩 **85%** | Node.js, NPM, ES Modules, TypeScript, Express 5, cấu hình môi trường và kết nối PostgreSQL qua Prisma Adapter. | Rà soát tài liệu phiên bản môi trường và xác minh quy trình khởi động trên máy triển khai. | [Xem chi tiết giai đoạn 1](docs/tien-do/01_NODEJS_TYPESCRIPT_EXPRESS.md) |
+| 2 | RESTful API | Đã triển khai phần nghiệp vụ chính | 🟩 **80%** | API đăng nhập, sinh viên, lớp học, cuộc bầu cử, ứng viên, quyền tham gia, bỏ phiếu và Rules; có routing, Zod validation và HTTP status phù hợp ở nhiều luồng. | Rà soát ma trận endpoint, phương thức HTTP, validation, lỗi biên và tính nhất quán response. | [Xem chi tiết giai đoạn 2](docs/tien-do/02_RESTFUL_API.md) |
+| 3 | Middleware và xác thực | Đã triển khai một phần | 🟨 **55%** | JWT Authentication, middleware `authenticate`, `requireAdmin`, phân quyền ADMIN/STUDENT và bcryptjs. | Hoàn thiện xử lý lỗi tập trung, logging, kiểm tra hết hạn/thu hồi token và ma trận quyền theo từng endpoint. | [Xem chi tiết giai đoạn 3](docs/tien-do/03_MIDDLEWARE_JWT_PHAN_QUYEN.md) |
+| 4 | PostgreSQL và Prisma | Đã tích hợp; cần kiểm thử vận hành | 🟩 **85%** | PostgreSQL, Prisma ORM/Adapter, schema và migration; sử dụng transaction cho các luồng nghiệp vụ cần tính nhất quán. | Kiểm thử migration, rollback, xử lý đồng thời, backup/restore và quy trình triển khai database. | [Xem chi tiết giai đoạn 4](docs/tien-do/04_POSTGRESQL_PRISMA_TRANSACTION.md) |
+| 5 | Dynamic Rules Engine | Đã triển khai nhiều chức năng; cần kiểm thử thực tế | 🟩 **85%** | Quản lý luật, nhóm luật, phạm vi GLOBAL/GROUP_ONLY, snapshot, đánh giá điều kiện và lịch sử thực thi; có unit test và CI. | Kiểm thử API mở bầu cử, snapshot, rollback và công bố kết quả trên PostgreSQL thực tế; rà soát các trường hợp biên. | [Xem chi tiết giai đoạn 5](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
+| 6 | File System và Automation | Đã triển khai một phần | 🟨 **40%** | Có các chức năng xử lý file và nhập dữ liệu phục vụ nghiệp vụ; một số thao tác tự động đã có nền tảng. | Hoàn thiện và kiểm thử backup/restore, xuất báo cáo, xử lý file lỗi và lịch tác vụ tự động. | [Xem chi tiết giai đoạn 6](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
+| 7 | Blockchain và Smart Contract | Mới ở mức định hướng/bộ khung | 🟥 **10%** | Đã xác định Blockchain là hướng mở rộng để tăng khả năng minh bạch, kiểm chứng kết quả bầu cử. | Chốt kiến trúc, dữ liệu on-chain/off-chain, cơ chế xác minh và triển khai smart contract thử nghiệm. | [Xem chi tiết giai đoạn 7](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
+| 8 | Giao diện quản trị, kiểm thử và triển khai | Đã cập nhật nhiều khu vực; chưa nghiệm thu tổng thể | 🟨 **55%** | Dashboard, Sidebar, danh sách sinh viên và Dynamic Rules đã được cải thiện; có unit test, CI build và tài liệu tiến độ/changelog. | Kiểm tra trực quan toàn bộ giao diện sáng/tối và responsive; hoàn thiện E2E, API docs, hướng dẫn cài đặt, triển khai thử và video demo. | [Giao diện quản trị](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) · [Kiểm thử, triển khai và tài liệu](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) |
+
+> Ghi chú: Giai đoạn 8 gộp hai mảng công việc trước đây được theo dõi riêng (giao diện quản trị và kiểm thử/triển khai/tài liệu), vì vậy vẫn giữ hai file chi tiết độc lập. Tỷ lệ tổng thể 58% là ước tính quản lý; không đại diện cho test coverage hoặc tỷ lệ kiểm thử thành công.
 
 ## Cập nhật giao diện Dynamic Rules – 18/12/2026 (bổ sung)
 - Tách Mã luật thành cột độc lập, căn giữa và dùng kiểu chữ đơn cách để dễ nhận diện, đối chiếu.
