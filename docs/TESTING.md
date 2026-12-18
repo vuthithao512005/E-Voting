@@ -26,7 +26,7 @@ Không đánh dấu kịch bản là đạt nếu chưa thực sự thực hiệ
 
 ## Checklist — Nhập CSV từng dòng (2026-12-18)
 
-**Trạng thái:** Đang chờ CI build cho các commit CSV mới; chưa thực hiện kiểm thử runtime trên trình duyệt và cơ sở dữ liệu.
+**Trạng thái:** GitHub Actions run #52 đã build thành công frontend và backend; chưa thực hiện kiểm thử runtime trên trình duyệt và cơ sở dữ liệu.
 
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
