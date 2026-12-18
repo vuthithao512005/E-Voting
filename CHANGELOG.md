@@ -1,6 +1,11 @@
 # Nhật ký thay đổi
 
 ## [Unreleased]
+- Bổ sung nhập hàng loạt Dynamic Rules bằng CSV, tải file mẫu, kiểm tra từng dòng và báo lỗi theo số dòng.
+- Thông báo kết quả nhập hiển thị 10 giây; hướng dẫn từng cột được rút gọn còn một dòng.
+
+
+## [Unreleased]
 
 ### Cải thiện giao diện nhập CSV
 - Bổ sung hướng dẫn tiếng Việt giải thích ý nghĩa từng cột khi nhập danh sách cuộc bầu cử, sinh viên và ứng viên.

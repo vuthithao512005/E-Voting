@@ -37,6 +37,38 @@ const operators = [
   ["NOT_EQUALS", "Khác (≠)"]
 ];
 
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false;
+  const source = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quoted) {
+      if (char === '"' && source[i + 1] === '"') { cell += '"'; i++; }
+      else if (char === '"') quoted = false;
+      else cell += char;
+    } else if (char === '"' && cell.length === 0) quoted = true;
+    else if (char === ",") { row.push(cell); cell = ""; }
+    else if (char === "\n" || char === "\r") {
+      if (char === "\r" && source[i + 1] === "\n") i++;
+      row.push(cell);
+      if (row.some(value => value.trim() !== "")) rows.push(row);
+      row = []; cell = "";
+    } else cell += char;
+  }
+  if (quoted) throw new Error("File CSV có dấu ngoặc kép chưa được đóng.");
+  row.push(cell);
+  if (row.some(value => value.trim() !== "")) rows.push(row);
+  return rows;
+}
+const RULE_CSV_HEADERS = ["code", "name", "phase", "field", "operator", "value", "failureMessage", "description"];
+const CSV_OPERATOR_MAP: Record<string, string> = {
+  ">=": "GREATER_THAN_OR_EQUAL", ">": "GREATER_THAN",
+  "<=": "LESS_THAN_OR_EQUAL", "<": "LESS_THAN",
+  "=": "EQUALS", "!=": "NOT_EQUALS"
+};
+
 type Props = { token: string; elections: ElectionOption[] };
 
 export default function RulesManagement({ token, elections }: Props) {
@@ -66,7 +98,16 @@ export default function RulesManagement({ token, elections }: Props) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [importRows, setImportRows] = useState<Array<Record<string, unknown>>>([]);
+  const [importFileName, setImportFileName] = useState("");
+  const [importReport, setImportReport] = useState<{ summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> } | null>(null);
   const [activeTab, setActiveTab] = useState<"rules" | "groups" | "test" | "history">("rules");
+
+  useEffect(() => {
+    if (!message && !error) return;
+    const timeout = window.setTimeout(() => { setMessage(""); setError(""); }, 10000);
+    return () => window.clearTimeout(timeout);
+  }, [message, error]);
 
   async function request(path: string, init: RequestInit = {}) {
     const response = await fetch(`${API_URL}${path}`, {
@@ -157,6 +198,63 @@ export default function RulesManagement({ token, elections }: Props) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể tạo luật.");
     } finally { setBusy(false); }
+  }
+
+
+  async function readRulesCsv(file?: File) {
+    setError(""); setMessage(""); setImportReport(null); setImportRows([]);
+    if (!file) { setImportFileName(""); return; }
+    setImportFileName(file.name);
+    try {
+      const parsedRows = parseCsv(await file.text());
+      const headers = parsedRows[0]?.map(value => value.trim());
+      if (!headers || headers.length !== RULE_CSV_HEADERS.length || headers.some((value, index) => value !== RULE_CSV_HEADERS[index])) {
+        throw new Error("Tiêu đề CSV phải đúng thứ tự: " + RULE_CSV_HEADERS.join(","));
+      }
+      if (parsedRows.length < 2) throw new Error("File CSV chưa có dòng dữ liệu.");
+      const dataRows = parsedRows.slice(1).map((values, index) => {
+        if (values.length !== RULE_CSV_HEADERS.length) throw new Error(`Dòng ${index + 2}: cần đúng 8 cột.`);
+        const item = Object.fromEntries(RULE_CSV_HEADERS.map((header, column) => [header, values[column].trim()]));
+        const operatorValue = String(item.operator || "");
+        if (!CSV_OPERATOR_MAP[operatorValue]) throw new Error(`Dòng ${index + 2}: toán tử phải là >=, >, <=, <, = hoặc !=.`);
+        if (!String(item.value || "").trim() || !Number.isFinite(Number(item.value))) throw new Error(`Dòng ${index + 2}: giá trị phải là số.`);
+        return { ...item, operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
+      });
+      if (dataRows.length > 500) throw new Error("Mỗi lần chỉ được nhập tối đa 500 luật.");
+      setImportRows(dataRows);
+      setMessage(`Đã đọc ${dataRows.length} luật từ file. Nhấn “Nhập danh sách” để lưu.`);
+    } catch (err) {
+      setImportFileName("");
+      setError(err instanceof Error ? err.message : "Không đọc được file CSV.");
+    }
+  }
+
+  async function importRules() {
+    if (!importRows.length) { setError("Hãy chọn file CSV hợp lệ trước."); return; }
+    setBusy(true); setError(""); setMessage(""); setImportReport(null);
+    try {
+      const result = await request("/api/rules/bulk", { method: "POST", body: JSON.stringify({ rows: importRows }) });
+      const report = result as { summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> };
+      setImportReport(report);
+      if (report.summary.failed > 0) setError(`Đã nhập ${report.summary.imported} luật, có ${report.summary.failed} dòng thất bại. Xem chi tiết bên dưới.`);
+      else setMessage(`Nhập thành công ${report.summary.imported} luật.`);
+      setImportRows([]); setImportFileName("");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể nhập danh sách luật.");
+    } finally { setBusy(false); }
+  }
+
+  function downloadRulesTemplate() {
+    const sample = [
+      RULE_CSV_HEADERS.join(","),
+      'RULE02,"Tối thiểu 2 ứng viên",BEFORE_ELECTION_OPEN,election.candidateCount,>=,2,"Cuộc bầu cử phải có ít nhất 2 ứng viên.","Kiểm tra số ứng viên trước khi mở bầu cử."'
+    ].join("\r\n");
+    const blob = new Blob(["\uFEFF", sample], { type: "text/csv;charset=utf-8;" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "mau-danh-sach-luat.csv"; link.click();
+    window.URL.revokeObjectURL(url);
   }
 
   async function createGroup(event: FormEvent<HTMLFormElement>) {
@@ -260,6 +358,31 @@ export default function RulesManagement({ token, elections }: Props) {
           }}>{rule.isActive ? "Tắt luật" : "Bật luật"}</button></td>
         </tr>)}</tbody></table>
         {rules.length === 0 && <div className="empty-state">Chưa có luật động. Hãy tạo luật đầu tiên bên dưới.</div>}
+      </div>
+
+      <div className="rules-form rules-import">
+        <h4>Nhập danh sách luật</h4>
+        <div className="rules-import-actions">
+          <button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu CSV</button>
+          <label className="rules-file-picker">Chọn file CSV<input type="file" accept=".csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} /></label>
+          <span>{importFileName || "Chưa chọn file"}</span>
+          <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : `Nhập danh sách ${importRows.length ? `(${importRows.length})` : ""}`}</button>
+        </div>
+        <p className="rules-csv-help">CSV UTF-8 · Tối đa 500 luật · Mỗi dòng gồm 1 luật và 1 điều kiện.</p>
+        <div className="rules-csv-fields">
+          <span><b>code</b>: Mã luật viết hoa (3–31 ký tự).</span>
+          <span><b>name</b>: Tên luật.</span>
+          <span><b>phase</b>: BEFORE_ELECTION_OPEN hoặc BEFORE_RESULT_PUBLICATION.</span>
+          <span><b>field</b>: Trường dữ liệu, ví dụ election.candidateCount.</span>
+          <span><b>operator</b>: &gt;=, &gt;, &lt;=, &lt;, = hoặc !=.</span>
+          <span><b>value</b>: Giá trị số.</span>
+          <span><b>failureMessage</b>: Thông báo khi không đạt.</span>
+          <span><b>description</b>: Mô tả (có thể để trống).</span>
+        </div>
+        {importReport && <div className="rules-import-report">
+          <strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>
+          {importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}
+        </div>}
       </div>
       <form className="rules-form" onSubmit={createRule}>
         <h4>Tạo Dynamic Rule</h4>
