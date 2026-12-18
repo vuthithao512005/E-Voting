@@ -1,0 +1,34 @@
+import { mkdir, stat, unlink } from "node:fs/promises";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+
+function postgresEnvironment(connectionString: string): NodeJS.ProcessEnv {
+  const url = new URL(connectionString);
+  if (!url.protocol.startsWith("postgres")) throw new Error("DATABASE_URL phai la ket noi PostgreSQL.");
+  const sslmode = url.searchParams.get("sslmode");
+  return { ...process.env, PGHOST: url.hostname, PGPORT: url.port || "5432", PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password), PGDATABASE: decodeURIComponent(url.pathname.replace(/^\\//, "")), ...(sslmode ? { PGSSLMODE: sslmode } : {}) };
+}
+
+async function main() {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("Thieu DATABASE_URL trong backend/.env.");
+  const backupDirectory = path.resolve(process.cwd(), "backups");
+  await mkdir(backupDirectory, { recursive: true });
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const filePath = path.join(backupDirectory, "evoting-" + timestamp + ".dump");
+  try {
+    await execFileAsync("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", "--file", filePath], { env: postgresEnvironment(connectionString), windowsHide: true, timeout: 600000, maxBuffer: 10 * 1024 * 1024 });
+    const result = await stat(filePath);
+    if (result.size === 0) throw new Error("File backup rong.");
+    process.stdout.write("Backup thanh cong: " + filePath + "\nKich thuoc: " + result.size + " bytes\n");
+  } catch (error) {
+    await unlink(filePath).catch(() => undefined);
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") throw new Error("Khong tim thay pg_dump. Cai PostgreSQL client tools va them pg_dump vao PATH.");
+    throw error;
+  }
+}
+
+main().catch(error => { console.error("Backup that bai:", error instanceof Error ? error.message : error); process.exitCode = 1; });
