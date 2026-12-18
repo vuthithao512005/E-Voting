@@ -1,3 +1,9 @@
+## [Unreleased] – Thiết kế lại các danh sách theo bảng dữ liệu chuyên nghiệp
+- Chuẩn hóa cách hiển thị danh sách cuộc bầu cử, ứng viên và cử tri theo dạng hàng dữ liệu có phân cấp thông tin, trạng thái và thao tác rõ ràng.
+- Đồng bộ kiểu bảng dữ liệu của danh sách sinh viên: tiêu đề cột nổi bật, đường phân cách, khoảng cách ô và hiệu ứng rê chuột dễ theo dõi.
+- Cải thiện thanh tìm kiếm/lọc, khung cuộn ngang trên màn hình nhỏ và màu sắc tương thích chế độ tối.
+- Chỉ thay đổi cách trình bày frontend; giữ nguyên dữ liệu, API, quyền thao tác và quy tắc khóa hiện có.
+
 ## [Unreleased] – Cải thiện bố cục tạo cuộc bầu cử và bộ lọc lớp
 - Đưa biểu mẫu tạo cuộc bầu cử lên ngay dưới khu vực nhập dữ liệu, phía trên hướng dẫn và danh sách cuộc bầu cử; nút trên cùng chuyển thành Đóng biểu mẫu khi đang mở.
 - Tách trạng thái bộ lọc lớp của ứng viên và cử tri để mỗi danh sách lọc độc lập, không ảnh hưởng lẫn nhau.
