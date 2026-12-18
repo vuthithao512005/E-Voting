@@ -153,6 +153,7 @@ model Rule {
   phase          RulePhase
   failureMessage String
   isActive       Boolean         @default(true)
+  deletedAt      DateTime?
   conditions     RuleCondition[]
   groupItems     RuleGroupItem[]
   executions     RuleExecution[]
@@ -160,6 +161,7 @@ model Rule {
   updatedAt      DateTime        @updatedAt
 
   @@index([phase, isActive])
+  @@index([deletedAt])
 }
 
 model RuleCondition {
