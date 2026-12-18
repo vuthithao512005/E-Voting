@@ -49,3 +49,7 @@ Thumbs.db
 # Local backups
 backup-before-github/
 frontend/backup-before-evoting/
+
+# Backend runtime data
+backend/logs/
+backend/backups/

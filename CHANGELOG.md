@@ -1,3 +1,9 @@
+## [Unreleased] – Nhật ký request và sao lưu PostgreSQL
+- Bổ sung middleware ghi nhật ký request dạng JSON Lines: thời điểm, mã request, phương thức, đường dẫn không kèm query string, HTTP status và thời gian xử lý; không ghi token, mật khẩu hoặc request body.
+- Chia log theo ngày, chuyển file khi đạt 5 MB và phát sự kiện `request.logged` sau khi ghi thành công.
+- Bổ sung lệnh sao lưu PostgreSQL bằng `pg_dump` định dạng custom, lấy thông tin kết nối từ `DATABASE_URL` qua các biến môi trường PG*; xóa file dở dang nếu sao lưu lỗi.
+- Backup được chạy chủ động bằng lệnh, không tự tạo lịch chạy nền.
+
 ## [Unreleased] – Chỉnh sửa lớp học bằng cửa sổ modal
 - Khi bấm Sửa tại một lớp, mở modal ở giữa màn hình với mã lớp và tên lớp; hỗ trợ lưu, hủy, nút đóng và bấm vùng nền để thoát.
 - Làm nổi bật nút Sửa của lớp đang được chỉnh sửa; giữ nguyên API cập nhật và chức năng thêm, xóa, nhập Excel.

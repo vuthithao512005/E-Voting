@@ -231,3 +231,21 @@ npm run dev
 Tất cả API Rules yêu cầu đăng nhập Admin.
 
 **Phạm vi Blockchain:** repository hiện mới có bộ khung Hardhat/Solidity; hợp đồng E-Voting chưa có logic bỏ phiếu thực tế. Module Rules hiện được thực thi và ghi lịch sử ở Backend/PostgreSQL, chưa được xác nhận bởi Smart Contract.
+
+
+## 13. Nhật ký hệ thống và sao lưu PostgreSQL
+
+### Nhật ký request
+Backend tự ghi request sau khi phản hồi vào `backend/logs/` dưới dạng JSON Lines. File được chia theo ngày và chuyển sang file tiếp theo khi đạt 5 MB. Nhật ký lưu phương thức, đường dẫn không có query string, mã request, HTTP status và thời gian xử lý; không ghi token, mật khẩu hoặc nội dung request. Không commit log phát sinh lên GitHub.
+
+### Sao lưu cơ sở dữ liệu
+Yêu cầu PostgreSQL client tools đã được cài đặt và `pg_dump` có trong PATH. Chạy từ thư mục Backend:
+
+```powershell
+cd backend
+npm run db:backup
+```
+
+File backup định dạng PostgreSQL custom được tạo trong `backend/backups/`. Lệnh chỉ tạo bản sao lưu, không sửa hoặc xóa dữ liệu database đang sử dụng. Không commit thư mục backup lên GitHub.
+
+Khôi phục thử trên một database kiểm thử đã tạo sẵn bằng `pg_restore --clean --if-exists --no-owner --no-privileges --dbname=<TEST_DATABASE_URL> <FILE_BACKUP>`. Không chạy lệnh này trên database đang sử dụng vì tùy chọn `--clean` xóa các object đích trước khi khôi phục.
