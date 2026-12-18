@@ -237,17 +237,23 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
       if (!ruleCheck.passed) {
         // Neu lan mo nay tao snapshot moi nhung khong dat luat, mo khoa de Admin
         // co the dieu chinh cau hinh va thu lai; van giu RuleExecution de audit.
-        if (ruleSetBeforeLock && !wasAlreadyLocked) {
-          await tx.ruleVersion.deleteMany({
-            where: {
-              ruleSetId: ruleSetBeforeLock.id,
-              version: ruleSetBeforeLock.version
-            }
+        if (!wasAlreadyLocked) {
+          const ruleSetToUnlock = ruleSetBeforeLock || await tx.electionRuleSet.findUnique({
+            where: { electionId },
+            select: { id: true, version: true }
           });
-          await tx.electionRuleSet.update({
-            where: { id: ruleSetBeforeLock.id },
-            data: { isLocked: false, lockedAt: null }
-          });
+          if (ruleSetToUnlock) {
+            await tx.ruleVersion.deleteMany({
+              where: {
+                ruleSetId: ruleSetToUnlock.id,
+                version: ruleSetToUnlock.version
+              }
+            });
+            await tx.electionRuleSet.update({
+              where: { id: ruleSetToUnlock.id },
+              data: { isLocked: false, lockedAt: null }
+            });
+          }
         }
         return {
           error: "RULES_FAILED" as const,
