@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
-import RulesManagement from "./components/RulesManagement.js";
+import RulesManagement from "./components/RulesManagement";
 
 const API_URL = "http://localhost:3000";
 

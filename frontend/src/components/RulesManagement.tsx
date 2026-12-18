@@ -129,7 +129,6 @@ export default function RulesManagement({ token, elections }: Props) {
     return () => { active = false; };
   }, [selectedElectionId]);
 
-  const phaseGroups = useMemo(() => groups.filter(group => group.phase === groupPhase), [groups, groupPhase]);
   const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.isActive), [rules, groupPhase]);
 
   async function createRule(event: FormEvent<HTMLFormElement>) {
