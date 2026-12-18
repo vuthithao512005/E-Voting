@@ -218,3 +218,32 @@
   .rules-pagination { align-items:flex-start; flex-direction:column; }
   .rules-pagination-actions { width:100%; flex-wrap:wrap; }
 }
+
+
+/* Dynamic Rule: giải thích rõ đơn vị và kiểu giá trị theo chỉ tiêu */
+.rules-form .rule-value-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rules-form .rule-value-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rules-form .rule-value-input input {
+  flex: 1;
+  min-width: 0;
+}
+.rules-form .rule-value-input > span {
+  color: var(--muted, #64748b);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rules-form .rule-value-help {
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+}
