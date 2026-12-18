@@ -325,7 +325,6 @@ function App() {
       sample: "UV001,Nguyễn Văn A,Phấn đấu vì tập thể",
       limit: "Tối đa 500 ứng viên mỗi lần nhập."
     };
-    const headers = config.headers.join(",");
     return <div className="bulk-import-panel">
       {kind === "candidates" && <label>Cuộc bầu cử<select value={selectedElectionId} onChange={e=>{setSelectedElectionId(e.target.value);setBulkRows([]);setBulkErrors([]);setBulkFileName("");}}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
       <div className="bulk-import-guide"><strong>Hướng dẫn chuẩn bị dữ liệu</strong><small>Điền đúng thứ tự các cột trước khi tải tệp lên.</small><div className="bulk-guide-fields">{config.headers.map((header,index)=><div className="bulk-guide-field" key={header}><span>{index+1}</span><div><b>{header}</b><small>{config.descriptions[index]}</small></div></div>)}</div><footer>{config.limit} · Hỗ trợ Excel (.xlsx) và CSV UTF-8</footer></div>
