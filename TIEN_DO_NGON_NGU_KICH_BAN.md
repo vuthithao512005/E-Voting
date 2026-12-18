@@ -1,0 +1,80 @@
+# BẢNG TIẾN ĐỘ TRIỂN KHAI NGÔN NGỮ KỊCH BẢN – E-VOTING
+
+> Cập nhật: 18/12/2026  
+> Repository: `vuthithao512005/E-Voting`  
+> Phạm vi: Đối chiếu mã nguồn và tài liệu hiện có trên nhánh mặc định. Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
+
+## 1. Tổng quan tiến độ
+
+| STT | Giai đoạn | Trạng thái | Nội dung đã có | Việc còn cần làm |
+|---|---|---|---|---|
+| 1 | Nền tảng Node.js | Đã triển khai | Node.js, NPM, ES Modules, TypeScript, Express 5, cấu hình `.env`, kết nối PostgreSQL qua Prisma Adapter. | Rà soát tài liệu phiên bản môi trường và xác minh quy trình khởi động trên máy triển khai. |
+| 2 | RESTful API | Đã triển khai phần nghiệp vụ chính | API cho đăng nhập, sinh viên, lớp học, cuộc bầu cử, ứng viên, quyền tham gia, bỏ phiếu và Rules; có Routing, kiểm tra dữ liệu bằng Zod, JSON request/response và HTTP status phù hợp ở nhiều luồng. | Rà soát ma trận endpoint, phương thức HTTP, validation, lỗi biên và tính nhất quán response. |
+| 3 | Middleware và xác thực | Đã triển khai một phần | JWT Authentication, middleware `authenticate`, `requireAdmin`, phân quyền ADMIN/STUDENT, bcryptjs. | Kiểm tra/hoàn thiện Error Middleware, Not Found Middleware, Logging Middleware; kiểm thử token hết hạn, sai quyền và lỗi không xử lý. |
+| 4 | Tích hợp cơ sở dữ liệu | Đã triển khai | PostgreSQL, Prisma ORM, schema/migrations, CRUD, quan hệ dữ liệu, transaction, unique constraint và xử lý một số lỗi DB. | Kiểm thử transaction đồng thời, rollback, dữ liệu biên, phục hồi và backup/restore. Tiếp tục sử dụng database hiện tại, không tạo DB mới nếu không cần. |
+| 5 | Rules Engine bằng JavaScript/TypeScript | Đã triển khai phần cốt lõi | Fixed Rules F01–F07; Dynamic Rules; nhóm AND/OR/NOT/SEQUENCE; Rule Evaluator; whitelist trường/toán tử; kiểm tra luật; snapshot phiên bản; Rule Execution Logger lưu PostgreSQL. | Bổ sung test tự động cho cây luật lồng nhau, NOT, SEQUENCE, dữ liệu thiếu, nhóm rỗng, snapshot và lỗi DB; rà soát giới hạn độ sâu/kích thước nhóm luật. |
+| 6 | File System và Automation | Đã triển khai một phần | Có chức năng nhập dữ liệu Excel/CSV phục vụ quản trị. | Xây dựng script backup PostgreSQL; xuất báo cáo kết quả; ghi log/thống kê; tổ chức script sử dụng `fs`, `path`, `os`, `events`; có lịch chạy và hướng dẫn khôi phục. Chưa xác nhận các mục này đã hoàn thành. |
+| 7 | Tích hợp Blockchain | Mới có bộ khung | Có cấu hình Hardhat, mạng mô phỏng và cấu hình Sepolia; có file Solidity `contracts/EVoting.sol`. | Hợp đồng hiện chưa có logic bỏ phiếu thực tế. Cần thiết kế/viết/test/deploy Smart Contract; tích hợp Backend bằng ethers.js; gửi giao dịch, lưu transaction hash, theo dõi trạng thái, xử lý RPC lỗi và đồng bộ trạng thái. |
+| 8 | Kiểm thử, triển khai và tài liệu | Đã triển khai một phần | Có README hướng dẫn cài đặt, cấu hình, chạy Backend/Frontend, API chính và Rules. Một số lần CI trước đây đã build thành công. | Hoàn thiện test API, middleware, Rules Engine, bỏ phiếu đồng thời/trùng và Blockchain; kiểm thử UI end-to-end; hướng dẫn triển khai; tài liệu API/báo cáo và video demo. |
+
+## 2. Chi tiết các chức năng nghiệp vụ đã có
+
+### Backend và API
+- Đăng nhập, lấy thông tin tài khoản và xác thực JWT.
+- Quản lý sinh viên và lớp học.
+- Quản lý cuộc bầu cử, ứng viên và danh sách người đủ điều kiện.
+- Sinh viên xem cuộc bầu cử đủ điều kiện và gửi phiếu.
+- Admin xem kết quả tổng hợp sau khi cuộc bầu cử đóng.
+- Kiểm tra quyền tham gia và trạng thái cuộc bầu cử trước khi nhận phiếu.
+
+### Toàn vẹn dữ liệu bỏ phiếu
+- Tách bảng `VoteParticipation` và `Ballot`; bảng lá phiếu không lưu trực tiếp `studentId`.
+- Dùng transaction để ghi nhận lượt tham gia và lá phiếu.
+- Unique constraint trên cặp `(electionId, studentId)` trong `VoteParticipation` nhằm ngăn bỏ phiếu nhiều lần.
+- Không cung cấp API sửa lá phiếu đã ghi nhận.
+- Kiểm tra số lượt tham gia và số lá phiếu trước khi công bố kết quả.
+
+> Thiết kế tách bảng giúp giảm liên kết trực tiếp giữa danh tính và lựa chọn trong mô hình dữ liệu ứng dụng; không nên tuyên bố ẩn danh tuyệt đối nếu chưa có đánh giá bảo mật độc lập đối với database, log, quyền truy cập và vận hành.
+
+### Rules Engine
+- Fixed Rules F01–F07 được định nghĩa trong backend.
+- Dynamic Rules cấu hình theo hai giai đoạn: trước khi mở bầu cử và trước khi công bố kết quả.
+- Có các toán tử so sánh và danh sách trường dữ liệu được whitelist.
+- Hỗ trợ nhóm luật AND, OR, NOT và SEQUENCE.
+- Có kiểm tra liên kết nhóm luật, phát hiện vòng lặp và lưu snapshot khi khóa bộ luật.
+- Lưu lịch sử đánh giá luật và ngữ cảnh thực thi.
+
+## 3. Các đầu việc tiếp theo theo thứ tự ưu tiên
+
+| Ưu tiên | Đầu việc | Kết quả cần đạt |
+|---|---|---|
+| P0 | Rà soát Error Middleware, Not Found và Logging Middleware | Luồng request có xử lý lỗi tập trung, log nhất quán và phản hồi lỗi rõ ràng. |
+| P0 | Viết bộ kiểm thử cho API, xác thực và bỏ phiếu | Có test cho quyền truy cập, token, bỏ phiếu trùng, gửi đồng thời, trạng thái bầu cử và rollback. |
+| P1 | Hoàn thiện Automation bằng Node.js | Có script backup/restore, xuất báo cáo, log và hướng dẫn chạy; sử dụng các module Node.js phù hợp. |
+| P1 | Hoàn thiện test Rules Engine | Bao phủ AND/OR/NOT/SEQUENCE, nhóm lồng nhau, dữ liệu thiếu, snapshot và lỗi. |
+| P2 | Phát triển Smart Contract | Có nghiệp vụ bỏ phiếu tối thiểu, kiểm tra quyền/điều kiện, chống giao dịch trùng và test trên mạng mô phỏng. |
+| P2 | Tích hợp ethers.js | Backend gửi giao dịch, nhận transaction hash, theo dõi receipt/trạng thái và xử lý lỗi RPC. |
+| P2 | Kiểm thử và tài liệu cuối kỳ | API docs, báo cáo học phần, hướng dẫn demo và video demo. |
+
+## 4. Tiêu chí xác nhận hoàn thành
+
+Không chuyển một giai đoạn sang "Hoàn thành" chỉ vì đã có file hoặc giao diện. Cần có bằng chứng phù hợp:
+
+- **Nền tảng/API:** build thành công và kiểm thử endpoint bằng request thực tế.
+- **Middleware:** test được luồng hợp lệ, thiếu token, token sai/hết hạn, sai vai trò và lỗi server.
+- **Database:** kiểm tra quan hệ, transaction, rollback, constraint và dữ liệu đồng thời.
+- **Rules:** test từng toán tử, nhóm lồng nhau, điều kiện không hợp lệ và lịch sử thực thi.
+- **Automation:** chạy được backup, restore thử trên môi trường kiểm thử và xuất được báo cáo.
+- **Blockchain:** compile, test contract, deploy lên mạng thử nghiệm, gọi được từ backend và xác nhận transaction receipt.
+- **Kiểm thử/tài liệu:** có kết quả test, hướng dẫn tái lập, báo cáo và video demo.
+
+## 5. Quy ước cập nhật bảng tiến độ
+
+Mỗi khi hoàn thành một đầu việc:
+1. Cập nhật trạng thái và mô tả kết quả tại bảng tương ứng.
+2. Ghi rõ bằng chứng: đường dẫn file, API, test hoặc PR/commit.
+3. Chỉ đánh dấu hoàn thành khi đã kiểm thử phù hợp.
+4. Không ghi thông tin bí mật như mật khẩu, JWT secret, private key hoặc chuỗi kết nối thật vào tài liệu.
+
+---
+*Tài liệu tiến độ được lập từ tình trạng mã nguồn và tài liệu đã rà soát; các mục chưa được kiểm thử trực tiếp được ghi rõ là cần xác minh, không mặc định là đã hoàn thành.*
