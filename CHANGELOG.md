@@ -1,3 +1,7 @@
+## [Unreleased] – Hiển thị tiêu đề Excel thực tế khi nhập sinh viên
+- Bổ sung nội dung tiêu đề mà bộ đọc XLSX thực tế nhận được vào thông báo lỗi, giúp xác định chính xác sai khác thay vì chỉ hiển thị tiêu đề mẫu.
+- Không thay đổi dữ liệu sinh viên hoặc tự động bỏ qua kiểm tra tiêu đề.
+
 ## [Unreleased] – Khắc phục kiểm tra tiêu đề khi nhập sinh viên
 - Chuẩn hóa tiêu đề Excel/CSV trước khi đối chiếu: Unicode NFKC, BOM/ký tự zero-width và khoảng trắng đặc biệt.
 - Vẫn yêu cầu đúng tên cột và đúng thứ tự; giữ tương thích tiêu đề tiếng Anh cũ.
