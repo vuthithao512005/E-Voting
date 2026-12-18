@@ -430,8 +430,17 @@ export default function RulesManagement({ token, elections }: Props) {
       <button className={activeTab === "history" ? "active" : ""} onClick={() => { setActiveTab("history"); void loadHistory(); }}>Lịch sử thực thi</button>
     </div>}
 
-    {rulePage === "create" ? <div className="rules-create-page">
-      <form className="rules-form" onSubmit={createRule}>
+    {rulePage === "create" ? <div className="rules-create-page">\n      <section className="rules-form rules-import rules-import-create">
+        <div className="rules-import-heading"><div><h4>Nhập nhiều quy tắc từ file</h4><p>Tải file mẫu, điền danh sách quy tắc rồi tải file lên để nhập một lần.</p></div></div>
+        <div className="rules-import-actions">
+          <button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu Excel</button>
+          <label className="rules-file-picker">Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} /></label>
+          <span>{importFileName || "Chưa chọn file"}</span>
+          <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : importRows.length ? "Nhập " + importRows.length + " quy tắc" : "Nhập quy tắc"}</button>
+        </div>
+        <p className="rules-csv-help">Hỗ trợ .xlsx và CSV UTF-8 · Tối đa 500 quy tắc mỗi lần. File mẫu đã có sẵn tên và thứ tự cột.</p>
+        {importReport && <div className="rules-import-report"><strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>{importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}</div>}
+      </section>\n      <form className="rules-form" onSubmit={createRule}>
         <h4>Tạo Dynamic Rule</h4>
         <div className="rules-form-grid">
           <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
@@ -446,34 +455,7 @@ export default function RulesManagement({ token, elections }: Props) {
         <label>Mô tả (không bắt buộc)<textarea value={description} onChange={event => setDescription(event.target.value)} /></label>
         <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setRulePage("list")}>Hủy</button><button className="primary-button" disabled={busy}>{busy ? "Đang lưu..." : "Lưu luật"}</button></div>
       </form>
-      <section className="rules-form rules-import rules-import-create">
-        <div className="rules-import-heading"><div><h4>Thêm nhiều quy tắc từ file</h4><p>Tạo hàng loạt Dynamic Rules bằng Excel hoặc CSV, thay vì nhập từng luật.</p></div><button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu Excel</button></div>
-        <div className="rules-import-actions">
-          <label className="rules-file-picker">Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} /></label>
-          <span>{importFileName || "Chưa chọn file"}</span>
-          <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : importRows.length ? "Kiểm tra và nhập (" + importRows.length + " luật)" : "Kiểm tra và nhập danh sách"}</button>
-        </div>
-        <p className="rules-csv-help">Hỗ trợ Excel (.xlsx) hoặc CSV UTF-8 · Tối đa 500 quy tắc mỗi lần · Luật nhập từ file mặc định có phạm vi “Theo nhóm”.</p>
-        <div className="rules-import-guide">
-          <h5>Hướng dẫn các cột trong file</h5>
-          <div className="rules-import-guide-table"><table>
-            <thead><tr><th>Tên cột trong file</th><th>Bắt buộc?</th><th>Cách điền</th></tr></thead>
-            <tbody>
-              <tr><td>Mã quy tắc</td><td>Không</td><td>Có thể để trống, hệ thống tự tạo mã dạng RULE001.</td></tr>
-              <tr><td>Tên quy tắc</td><td>Có</td><td>Tên dễ hiểu, tối thiểu 3 ký tự. Ví dụ: Tối thiểu 2 ứng viên.</td></tr>
-              <tr><td>Giai đoạn áp dụng</td><td>Có</td><td>“Trước khi mở cuộc bầu cử” hoặc “Trước khi công bố kết quả”.</td></tr>
-              <tr><td>Dữ liệu cần kiểm tra</td><td>Có</td><td>Chọn trường được hỗ trợ: Số lượng ứng viên, Số cử tri đủ điều kiện, Thời lượng cuộc bầu cử (giờ), Số người đã tham gia, Tổng số lá phiếu hoặc Tỷ lệ tham gia (%).</td></tr>
-              <tr><td>Điều kiện so sánh</td><td>Có</td><td>Chỉ dùng: &gt;=, &gt;, &lt;=, &lt;, = hoặc !=.</td></tr>
-              <tr><td>Giá trị so sánh</td><td>Có</td><td>Nhập số. Số lượng là số nguyên; thời lượng tính bằng giờ; tỷ lệ nhập từ 0 đến 100.</td></tr>
-              <tr><td>Thông báo khi không đạt</td><td>Có</td><td>Thông báo hiển thị khi điều kiện của luật không được đáp ứng.</td></tr>
-              <tr><td>Mô tả</td><td>Không</td><td>Giải thích thêm mục đích của quy tắc.</td></tr>
-            </tbody>
-          </table></div>
-          <p className="rules-import-example"><strong>Ví dụ một dòng:</strong> RULE001 · Tối thiểu 2 ứng viên · Trước khi mở cuộc bầu cử · Số lượng ứng viên · &gt;= · 2 · Chưa đủ số lượng ứng viên. · Kiểm tra số ứng viên trước khi mở.</p>
-          <p className="rules-csv-help">Không đổi tên hoặc thứ tự 8 cột trong file mẫu. File phải có dòng tiêu đề. Với CSV, lưu ở định dạng UTF-8.</p>
-        </div>
-        {importReport && <div className="rules-import-report"><strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>{importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}</div>}
-      </section>
+
     </div> : activeTab === "rules" && <>
       <div className="rules-section-title"><h4>Fixed Rules</h4><span>Được định nghĩa trong Backend, không thể sửa tại giao diện.</span></div>
       <div className="rules-grid">
