@@ -1,3 +1,9 @@
+## Làm rõ nút tải file mẫu Excel – 18/12/2026
+- Đổi nhãn thành “Tải file mẫu Excel”, thêm biểu tượng tải xuống và kiểu nút nổi bật.
+- Khi bấm nút, hiển thị thông báo file mẫu đã được tạo và hướng dẫn kiểm tra thư mục Tải xuống.
+- Cải thiện thao tác tải: gắn liên kết tạm vào DOM và chỉ thu hồi Blob URL sau 1,5 giây.
+- Chưa xác nhận build hoặc tải thử trực tiếp trên trình duyệt.
+
 ## Sửa lỗi hiển thị \`\\n\` và thu gọn nhập Dynamic Rules – 18/12/2026
 - Xóa ký tự xuống dòng dạng văn bản bị chèn giữa các phần tử JSX, tránh hiển thị \`\\n\` trên trang.
 - Gom tải file mẫu, chọn file, trạng thái tên file/số quy tắc và nút nhập thành một hàng trên màn hình rộng; tự bố trí lại trên màn hình nhỏ.
