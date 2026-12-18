@@ -1,3 +1,6 @@
+## [Unreleased] – Rút gọn hướng dẫn nhập CSV
+- Rút gọn hướng dẫn tại các trang nhập sinh viên, cuộc bầu cử, ứng viên và Dynamic Rules; chỉ giữ thứ tự cột, ví dụ dữ liệu và thông tin định dạng/giới hạn cần thiết.
+
 # Nhật ký thay đổi
 
 ## [Unreleased]
