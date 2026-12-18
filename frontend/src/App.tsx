@@ -33,6 +33,10 @@ function App() {
   const [students, setStudents] = useState<any[]>([]);
   const [schoolClasses, setSchoolClasses] = useState<any[]>([]);
   const [studentClassFilter, setStudentClassFilter] = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [editingStudentId, setEditingStudentId] = useState("");
+  const [editingStudentForm, setEditingStudentForm] = useState({ studentCode: "", fullName: "", email: "", classId: "" });
   const [eligibleClassFilter, setEligibleClassFilter] = useState("");
   const [dashboardRefreshing, setDashboardRefreshing] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
@@ -371,6 +375,30 @@ function App() {
       setActionMessage("Đã tạo tài khoản sinh viên.");
       await loadStudents();
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
+  }
+
+  async function updateStudent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token || !editingStudentId) return;
+    setActionError(""); setActionMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/students/${editingStudentId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(editingStudentForm)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể cập nhật sinh viên.");
+      setEditingStudentId("");
+      setActionMessage("Đã cập nhật thông tin sinh viên.");
+      await loadStudents();
+    } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
+  }
+
+  function startEditStudent(student: any) {
+    setEditingStudentId(student.id);
+    setEditingStudentForm({ studentCode: student.studentCode, fullName: student.fullName, email: student.email, classId: student.classId || "" });
   }
 
   async function deleteStudent(student: any) {
@@ -943,8 +971,49 @@ function App() {
               {activeSection === "Sinh viên" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{translate("Quản lý sinh viên","Student Management")}</h3><p>{translate("Tạo tài khoản và quản lý danh sách sinh viên trong hệ thống.","Create accounts and manage the student directory.")}</p></div><button className="primary-button" onClick={()=>setShowStudentForm(!showStudentForm)}>＋ Thêm sinh viên</button></div>{renderBulkImport("students")}
                 {showStudentForm && <form className="election-form" onSubmit={createStudent}><div className="form-dates"><label>Mã sinh viên<input required minLength={2} value={studentForm.studentCode} onChange={e=>setStudentForm({...studentForm,studentCode:e.target.value})}/></label><label>Họ và tên<input required minLength={2} value={studentForm.fullName} onChange={e=>setStudentForm({...studentForm,fullName:e.target.value})}/></label></div><label>Email<input required type="email" value={studentForm.email} onChange={e=>setStudentForm({...studentForm,email:e.target.value})}/></label><label>Lớp học<select value={studentForm.classId} onChange={e=>setStudentForm({...studentForm,classId:e.target.value})}><option value="">-- Chưa phân lớp --</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></label><label>Mật khẩu tạm thời<input required minLength={8} type="password" value={studentForm.password} onChange={e=>setStudentForm({...studentForm,password:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setShowStudentForm(false)}>Hủy</button><button className="primary-button">Tạo tài khoản</button></div></form>}
-                <div className="list-toolbar"><select value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></div><div className="student-list-summary"><span><strong>{students.filter((item:any)=>!studentClassFilter ? true : studentClassFilter === "UNASSIGNED" ? !item.classId : item.classId === studentClassFilter).length}</strong> tài khoản sinh viên</span><span>Chỉ hiển thị tài khoản có vai trò Sinh viên</span></div><div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>LỚP</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.filter((item:any)=>!studentClassFilter ? true : studentClassFilter === "UNASSIGNED" ? !item.classId : item.classId === studentClassFilter).map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td>{s.class ? <><strong>{s.class.code}</strong><small>{s.class.name}</small></> : <span className="muted-note">Chưa phân lớp</span>}</td><td><span className="status-pill student-role">Sinh viên</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s)}>Xóa</button></td></tr>)}</tbody></table></div>
-                {students.length===0 && <div className="empty-state">Chưa có sinh viên hoặc chưa tải được dữ liệu.</div>}
+                <div className="student-directory-toolbar">
+                  <input aria-label="Tìm sinh viên" placeholder="Tìm theo mã, họ tên hoặc email..." value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} />
+                  <select aria-label="Lọc theo lớp" value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select>
+                </div>
+                {(() => {
+                  const filteredStudents = students.filter((item:any) => {
+                    const matchesClass = !studentClassFilter ? true : studentClassFilter === "UNASSIGNED" ? !item.classId : item.classId === studentClassFilter;
+                    const query = studentSearch.trim().toLowerCase();
+                    const matchesSearch = !query || `${item.studentCode} ${item.fullName} ${item.email}`.toLowerCase().includes(query);
+                    return matchesClass && matchesSearch;
+                  });
+                  const allVisibleSelected = filteredStudents.length > 0 && filteredStudents.every((item:any)=>selectedStudentIds.includes(item.id));
+                  return <>
+                    <div className="student-list-summary">
+                      <span><strong>{filteredStudents.length}</strong> / <strong>{students.length}</strong> sinh viên</span>
+                      <span>{selectedStudentIds.length} đã chọn</span>
+                      <button type="button" className="text-action" onClick={()=>setSelectedStudentIds([])} disabled={!selectedStudentIds.length}>Bỏ chọn</button>
+                    </div>
+                    <div className="table-wrap student-directory-table"><table><thead><tr>
+                      <th className="student-check-cell"><input aria-label="Chọn tất cả sinh viên đang hiển thị" type="checkbox" checked={allVisibleSelected} onChange={e=>setSelectedStudentIds(e.target.checked ? Array.from(new Set([...selectedStudentIds,...filteredStudents.map((s:any)=>s.id)])) : selectedStudentIds.filter(id=>!filteredStudents.some((s:any)=>s.id===id)))} /></th>
+                      <th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>LỚP</th><th>VAI TRÒ</th><th>THAO TÁC</th>
+                    </tr></thead><tbody>
+                      {filteredStudents.map((s:any)=><tr key={s.id} className={selectedStudentIds.includes(s.id)?"student-row-selected":""}>
+                        <td className="student-check-cell"><input aria-label={`Chọn sinh viên ${s.studentCode}`} type="checkbox" checked={selectedStudentIds.includes(s.id)} onChange={e=>setSelectedStudentIds(current=>e.target.checked?[...current,s.id]:current.filter(id=>id!==s.id))} /></td>
+                        <td><strong>{s.studentCode}</strong></td><td><strong>{s.fullName}</strong></td><td>{s.email}</td>
+                        <td>{s.class ? <><strong>{s.class.code}</strong><small>{s.class.name}</small></> : <span className="muted-note">Chưa phân lớp</span>}</td>
+                        <td><span className="status-pill student-role">Sinh viên</span></td>
+                        <td><div className="row-actions"><button type="button" className="secondary-button" onClick={()=>startEditStudent(s)}>Sửa</button><button type="button" className="danger-action" onClick={()=>deleteStudent(s)}>Xóa</button></div></td>
+                      </tr>)}
+                    </tbody></table></div>
+                    {filteredStudents.length===0 && <div className="empty-state">{students.length===0?"Chưa có sinh viên hoặc chưa tải được dữ liệu.":"Không tìm thấy sinh viên phù hợp."}</div>}
+                  </>;
+                })()}
+                {editingStudentId && <form className="student-edit-panel" onSubmit={updateStudent}>
+                  <div className="panel-heading"><div><h3>Chỉnh sửa thông tin sinh viên</h3><p>Cập nhật thông tin tài khoản đang chọn.</p></div></div>
+                  <div className="form-dates">
+                    <label>Mã sinh viên<input required minLength={2} value={editingStudentForm.studentCode} onChange={e=>setEditingStudentForm({...editingStudentForm,studentCode:e.target.value})}/></label>
+                    <label>Họ và tên<input required minLength={2} value={editingStudentForm.fullName} onChange={e=>setEditingStudentForm({...editingStudentForm,fullName:e.target.value})}/></label>
+                  </div>
+                  <label>Email<input required type="email" value={editingStudentForm.email} onChange={e=>setEditingStudentForm({...editingStudentForm,email:e.target.value})}/></label>
+                  <label>Lớp học<select value={editingStudentForm.classId} onChange={e=>setEditingStudentForm({...editingStudentForm,classId:e.target.value})}><option value="">-- Chưa phân lớp --</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></label>
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setEditingStudentId("")}>Hủy</button><button className="primary-button">Lưu thay đổi</button></div>
+                </form>}
               </section>}
 
               {activeSection === "Lớp học" && isAdmin && <ClassesManagement token={sessionStorage.getItem("evoting_token") || ""} />}
