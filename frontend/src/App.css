@@ -1416,3 +1416,16 @@ td small { color: #625b6d !important; }
 .theme-dark .student-directory-table tbody td { color: #c2bfd0; }
 .theme-dark .student-directory-table tbody td strong { color: #e4e1ef; }
 .theme-dark .student-directory-table tbody td small { color: #aaa6bb; }
+
+
+/* Language switch: compact footprint in the admin navbar */
+.navbar-actions .language-tool {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
