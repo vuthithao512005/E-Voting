@@ -1,3 +1,8 @@
+## Hoàn thiện lời chào và tiếng Việt trang quản trị – 18/12/2026
+- Lời chào quản trị viên dùng danh xưng có dấu “Quản trị viên E-Voting”, không phụ thuộc dữ liệu fullName trong tài khoản.
+- Chuẩn hóa các nhãn còn sót tiếng Anh/tiếng Việt trên trang tổng quan bằng hàm chuyển ngôn ngữ hiện có; đồng bộ tiêu đề bảng, trạng thái và thông báo trống dữ liệu.
+- Đã cập nhật mã nguồn và tài liệu GitHub; chưa xác nhận build hoặc kiểm tra trực quan trên trình duyệt.
+
 ## Cải thiện cỡ chữ và độ tương phản toàn bộ giao diện quản trị – 18/12/2026
 - Tăng chữ menu bên trái lên 15px, nhãn nhóm lên 12px; tăng độ đậm và độ tương phản cho trạng thái thường/đang chọn.
 - Làm rõ tên tài khoản, vai trò, thanh tìm kiếm, nút đăng xuất và biểu tượng thao tác trên thanh quản trị phía trên.
