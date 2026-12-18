@@ -1,3 +1,9 @@
+## Cải thiện khả năng đọc giao diện Dynamic Rules – 18/12/2026
+- Tăng cỡ chữ các nhãn, trường nhập, nội dung bảng, hướng dẫn file và phân trang.
+- Tăng độ tương phản chữ ở giao diện sáng/tối.
+- Làm rõ nút “Quay lại danh sách”: nền, viền, chữ đậm, hover và focus.
+- Chưa xác nhận build frontend và kiểm tra trực quan trên trình duyệt.
+
 ## Cập nhật giao diện tạo và nhập Dynamic Rules – 18/12/2026
 - Chuyển chức năng thêm hàng loạt từ file vào trang “Tạo luật mới”, ngay bên dưới form tạo thủ công.
 - Bổ sung hướng dẫn từng cột của file Excel/CSV: tên cột, bắt buộc hay không, cách điền, ký hiệu toán tử và ví dụ.
