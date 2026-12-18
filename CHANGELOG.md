@@ -8,4 +8,9 @@
 - Bổ sung ví dụ dữ liệu tương ứng với từng loại file.
 - Làm rõ yêu cầu CSV UTF-8, dòng tiêu đề và định dạng ngày giờ ISO 8601 có múi giờ đối với cuộc bầu cử.
 
-> Trạng thái kiểm thử: chưa chạy kiểm thử build hoặc kiểm thử giao diện cho thay đổi này.
+- Cải thiện API nhập CSV: xử lý từng dòng độc lập, trả về tổng số dòng, số dòng nhập thành công, số dòng lỗi và thông báo lỗi theo số dòng.
+- Áp dụng cho nhập sinh viên, cuộc bầu cử và ứng viên; mật khẩu sinh viên tiếp tục được băm bằng bcrypt trước khi lưu.
+- Kiểm tra trùng mã sinh viên/email/ứng viên, bao gồm so sánh không phân biệt chữ hoa chữ thường ở các trường định danh.
+- Giao diện hiển thị kết quả tổng hợp và lỗi theo từng dòng sau khi nhập.
+
+> Trạng thái kiểm thử: thay đổi backend/frontend đã được đẩy lên `main`; GitHub Actions đang chạy build xác minh.
