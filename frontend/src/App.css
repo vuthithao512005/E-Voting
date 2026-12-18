@@ -1008,3 +1008,13 @@ td small { color: #625b6d !important; }
 .theme-dark .election-workflow-note{background:#302f45;border-color:#55536c;color:#f1f0f7}
 .theme-dark .election-workflow-note span{color:#c2bfd0}
 @media(max-width:680px){.election-workflow-note{padding:12px}.election-manager>.election-list .election-row{align-items:flex-start;flex-wrap:wrap}}
+
+/* Student pickers for independent candidate and voter selection */
+.student-picker-toolbar{display:grid;grid-template-columns:minmax(180px,.75fr) minmax(240px,1.5fr);gap:10px;margin:12px 0}
+.student-picker-toolbar select,.student-picker-toolbar input{width:100%;min-width:0}
+.student-picker-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;padding:10px 12px;border:1px solid #e8e5f0;border-radius:8px;background:#faf9ff}
+.student-picker-actions span{font-size:11px;color:#625b6d}
+.student-picker-actions button{flex:none}
+.theme-dark .student-picker-actions{background:#302f45;border-color:#55536c}
+.theme-dark .student-picker-actions span{color:#c2bfd0}
+@media(max-width:680px){.student-picker-toolbar{grid-template-columns:1fr}.student-picker-actions{align-items:stretch;flex-direction:column}.student-picker-actions button{width:100%}}

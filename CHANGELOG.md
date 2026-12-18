@@ -1,3 +1,9 @@
+## [Unreleased] – Chọn ứng viên và cử tri từ danh sách sinh viên
+- Thay nhập ứng viên thủ công khi tạo cuộc bầu cử bằng danh sách sinh viên; mã ứng viên và họ tên được lấy trực tiếp từ hồ sơ sinh viên.
+- Bổ sung bộ lọc lớp và tìm kiếm độc lập cho danh sách ứng viên và danh sách cử tri.
+- Bổ sung chọn/bỏ chọn tất cả kết quả đã lọc; thao tác chỉ tác động đến sinh viên đang hiển thị và giữ nguyên lựa chọn ngoài bộ lọc.
+- Tách riêng trạng thái lựa chọn ứng viên và cử tri; một sinh viên có thể xuất hiện trong cả hai danh sách.
+
 ## [Unreleased] – Sắp xếp lại trang quản lý cuộc bầu cử
 - Đưa danh sách cuộc bầu cử, tìm kiếm và lọc trạng thái lên ngay sau khu vực nhập dữ liệu để quản trị viên dễ theo dõi.
 - Tách rõ trình tự giao diện: theo dõi cuộc bầu cử, tạo cuộc bầu cử và quản lý quyền cử tri; giữ nguyên API, kiểm tra dữ liệu và quy tắc khóa hiện có.
