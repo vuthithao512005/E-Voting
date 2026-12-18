@@ -3,6 +3,7 @@ import cors from "cors";
 import { env } from "./config/env.js";
 import authRoutes from "./routes/auth.routes.js";
 import studentRoutes from "./routes/student.routes.js";
+import classRoutes from "./routes/class.routes.js";
 import electionRoutes from "./routes/election.routes.js";
 import rulesRoutes from "./routes/rules.routes.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
@@ -34,6 +35,7 @@ app.get("/api/health", async (_req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/students", studentRoutes);
+app.use("/api/classes", classRoutes);
 app.use("/api/elections", electionRoutes);
 app.use("/api/rules", rulesRoutes);
 
