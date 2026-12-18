@@ -1,3 +1,7 @@
+## [Unreleased] – Hoàn thiện tiếng Việt trên trang quản trị
+- Sửa lời chào dành riêng cho quản trị viên thành “Quản trị viên E-Voting”, không lấy tên tài khoản thiếu dấu để hiển thị.
+- Bổ sung bản dịch theo ngôn ngữ đang chọn cho nhãn nền tảng, thống kê, thẻ số liệu, nút thao tác, trạng thái và bảng cuộc bầu cử ở trang tổng quan.
+
 ## [Unreleased] – Tăng khả năng đọc toàn bộ giao diện quản trị
 - Tăng cỡ chữ và độ đậm cho menu thanh quản trị, nhãn nhóm, thông tin tài khoản và thanh công cụ phía trên.
 - Tăng độ tương phản cho chữ phụ, placeholder, tiêu đề, bảng dữ liệu, biểu mẫu và nút thao tác; giữ trạng thái đang chọn nổi bật.
