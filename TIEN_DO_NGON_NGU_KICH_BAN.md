@@ -1,3 +1,9 @@
+## Cập nhật giao diện tạo và nhập Dynamic Rules – 18/12/2026
+- Chuyển chức năng thêm hàng loạt từ file vào trang “Tạo luật mới”, ngay bên dưới form tạo thủ công.
+- Bổ sung hướng dẫn từng cột của file Excel/CSV: tên cột, bắt buộc hay không, cách điền, ký hiệu toán tử và ví dụ.
+- Làm rõ nội dung phân trang theo dạng “Đang xem 1–1 / 1 quy tắc phù hợp”; đổi cột thao tác thành “Quản lý” và căn chỉnh các nút.
+- Giữ nguyên API và nghiệp vụ hiện tại; chưa xác nhận frontend build và kiểm tra trực quan.
+
 ## Cập nhật form tạo Dynamic Rule – Giá trị so sánh theo chỉ tiêu – 18/12/2026
 - Thay nhãn “Giá trị” chung bằng nhãn ngưỡng cụ thể theo trường dữ liệu đang chọn.
 - Hiển thị đơn vị và ví dụ ngay dưới ô nhập để phân biệt số lượng, thời lượng (giờ) và tỷ lệ (%).
