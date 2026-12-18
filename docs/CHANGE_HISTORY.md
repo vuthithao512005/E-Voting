@@ -42,4 +42,4 @@ Hướng dẫn cũ hiển thị tên trường kỹ thuật như `title`, `descr
 
 ### Kiểm thử
 - Đã merge PR #3 và xác nhận CI build frontend/backend thành công tại commit `831299b`.
-- CI cho các commit CSV mới đang được chạy; chưa đánh dấu kiểm thử CSV runtime là đạt.
+- GitHub Actions run #52 tại commit `5e03c26` đã thành công: frontend build, Prisma Client generate và backend build đều đạt. Chưa thực hiện kiểm thử runtime với cơ sở dữ liệu thật.
