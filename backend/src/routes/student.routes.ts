@@ -24,6 +24,7 @@ router.get("/", async (_req, res) => {
       fullName: true,
       email: true,
       role: true,
+      classId: true,
       class: { select: { id: true, code: true, name: true } },
       createdAt: true,
       _count: { select: { participations: true } }
