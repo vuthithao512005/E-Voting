@@ -1,4 +1,13 @@
-## [Unreleased] – Rút gọn hướng dẫn nhập CSV
+## [Unreleased] – Hỗ trợ nhập Excel và làm mới hướng dẫn
+- Bổ sung nhập trực tiếp tệp Excel .xlsx cho sinh viên, cuộc bầu cử, ứng viên và Dynamic Rules; tiếp tục hỗ trợ CSV UTF-8.
+- Bổ sung file mẫu Excel tiếng Việt cho cả bốn loại dữ liệu.
+- Thiết kế lại hướng dẫn nhập liệu thành các khối trực quan, nêu thứ tự cột, ý nghĩa trường, giới hạn và định dạng tệp.
+- Giữ nguyên API nhập hàng loạt và cơ chế kiểm tra, báo lỗi theo từng dòng.
+
+## [Unreleased] – Chuẩn hóa mã Dynamic Rule
+- Đổi mã tự động sang dạng RULE001, RULE002...; tự chọn số thứ tự tiếp theo chưa được sử dụng khi tạo thủ công hoặc nhập CSV.
+
+## [Unreleased] – Tự động tạo mã Dynamic Rule\n- Cho phép bỏ trống mã luật khi tạo thủ công hoặc nhập CSV; hệ thống tự sinh mã duy nhất dạng RULE_XXXXXXXX.\n\n## [Unreleased] – Rút gọn hướng dẫn nhập CSV
 - Rút gọn hướng dẫn tại các trang nhập sinh viên, cuộc bầu cử, ứng viên và Dynamic Rules; chỉ giữ thứ tự cột, ví dụ dữ liệu và thông tin định dạng/giới hạn cần thiết.
 
 # Nhật ký thay đổi
@@ -29,3 +38,4 @@
 - Viết lại hướng dẫn nhập theo từng bước, giải thích ý nghĩa từng cột, định dạng ngày giờ và giới hạn số dòng.
 - Bổ sung file mẫu CSV tải xuống cho các trang nhập sinh viên, cuộc bầu cử và ứng viên.
 - Tiếp tục hỗ trợ tiêu đề tiếng Anh cũ để tương thích với các file CSV đã chuẩn bị trước đó.
+\n## [Unreleased] – Căn chỉnh hướng dẫn CSV Dynamic Rules\n- Xếp tiêu đề và thứ tự cột theo chiều dọc, loại bỏ khoảng cách ngang quá lớn trong khung hướng dẫn.\n

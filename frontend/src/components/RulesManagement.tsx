@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import "./RulesManagement.css";
+import { downloadXlsxTemplate, parseXlsx } from "../utils/spreadsheet";
 
 const API_URL = "http://localhost:3000";
 type ElectionOption = { id: string; title: string; status: string };
@@ -84,6 +85,13 @@ const RULE_FIELD_MAP: Record<string, string> = {
   "election.ballotCount": "election.ballotCount",
   "election.turnoutPercentage": "election.turnoutPercentage"
 };
+function generateRuleCode(existingCodes: string[] = []) {
+  const used = new Set(existingCodes.map(code => code.toUpperCase()));
+  let number = 1;
+  while (used.has(`RULE${String(number).padStart(3, "0")}`)) number++;
+  return `RULE${String(number).padStart(3, "0")}`;
+}
+
 const CSV_OPERATOR_MAP: Record<string, string> = {
   ">=": "GREATER_THAN_OR_EQUAL", ">": "GREATER_THAN",
   "<=": "LESS_THAN_OR_EQUAL", "<": "LESS_THAN",
@@ -205,7 +213,7 @@ export default function RulesManagement({ token, elections }: Props) {
       await request("/api/rules", {
         method: "POST",
         body: JSON.stringify({
-          code: code.trim().toUpperCase(),
+          code: code.trim() ? code.trim().toUpperCase() : generateRuleCode(rules.map(rule => rule.code)),
           name: name.trim(),
           description: description.trim(),
           phase,
@@ -227,7 +235,7 @@ export default function RulesManagement({ token, elections }: Props) {
     if (!file) { setImportFileName(""); return; }
     setImportFileName(file.name);
     try {
-      const parsedRows = parseCsv(await file.text());
+      const parsedRows = file.name.toLowerCase().endsWith(".xlsx") ? await parseXlsx(file) : parseCsv(await file.text());
       const headers = parsedRows[0]?.map(value => value.trim());
       const isVietnameseTemplate = Boolean(headers && headers.join("|") === RULE_CSV_HEADERS.join("|"));
       const isLegacyTemplate = Boolean(headers && headers.join("|") === RULE_CSV_KEYS.join("|"));
@@ -236,6 +244,7 @@ export default function RulesManagement({ token, elections }: Props) {
       }
       if (parsedRows.length < 2) throw new Error("File CSV chưa có dòng dữ liệu.");
       const sourceKeys = isVietnameseTemplate ? RULE_CSV_KEYS : RULE_CSV_KEYS;
+      const usedCodes = new Set(rules.map(rule => rule.code.toUpperCase()));
       const dataRows = parsedRows.slice(1).map((values, index) => {
         if (values.length !== RULE_CSV_HEADERS.length) throw new Error(`Dòng ${index + 2}: cần đúng 8 cột.`);
         const item = Object.fromEntries(sourceKeys.map((key, column) => [key, values[column].trim()]));
@@ -246,7 +255,9 @@ export default function RulesManagement({ token, elections }: Props) {
         if (!RULE_FIELD_MAP[fieldValue]) throw new Error(`Dòng ${index + 2}: dữ liệu cần kiểm tra không hợp lệ. Hãy chọn một giá trị trong hướng dẫn.`);
         if (!CSV_OPERATOR_MAP[operatorValue]) throw new Error(`Dòng ${index + 2}: điều kiện so sánh phải là >=, >, <=, <, = hoặc !=.`);
         if (!String(item.value || "").trim() || !Number.isFinite(Number(item.value))) throw new Error(`Dòng ${index + 2}: giá trị so sánh phải là số.`);
-        return { ...item, phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
+        const ruleCode = String(item.code || "").trim() ? String(item.code).trim().toUpperCase() : generateRuleCode([...usedCodes]);
+        usedCodes.add(ruleCode);
+        return { ...item, code: ruleCode, phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
       });
       if (dataRows.length > 500) throw new Error("Mỗi lần chỉ được nhập tối đa 500 luật.");
       setImportRows(dataRows);
@@ -274,15 +285,7 @@ export default function RulesManagement({ token, elections }: Props) {
   }
 
   function downloadRulesTemplate() {
-    const sample = [
-      RULE_CSV_HEADERS.join(","),
-      '"RULE02","Tối thiểu 2 ứng viên","Trước khi mở cuộc bầu cử","Số lượng ứng viên",">=",2,"Cuộc bầu cử phải có ít nhất 2 ứng viên.","Kiểm tra số ứng viên trước khi mở bầu cử."'
-    ].join("\r\n");
-    const blob = new Blob(["\uFEFF", sample], { type: "text/csv;charset=utf-8;" });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url; link.download = "mau-danh-sach-luat.csv"; link.click();
-    window.URL.revokeObjectURL(url);
+    downloadXlsxTemplate(RULE_CSV_HEADERS,["RULE001","Tối thiểu 2 ứng viên","Trước khi mở cuộc bầu cử","Số lượng ứng viên",">=","2","Chưa đủ số lượng ứng viên.","Kiểm tra số lượng ứng viên trước khi mở."],"mau-nhap-quy-tac.xlsx");
   }
 
   async function createGroup(event: FormEvent<HTMLFormElement>) {
@@ -391,16 +394,13 @@ export default function RulesManagement({ token, elections }: Props) {
       <div className="rules-form rules-import">
         <h4>Nhập danh sách luật</h4>
         <div className="rules-import-actions">
-          <button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu CSV</button>
-          <label className="rules-file-picker">Chọn file CSV<input type="file" accept=".csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} /></label>
+          <button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu Excel</button>
+          <label className="rules-file-picker">Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} /></label>
           <span>{importFileName || "Chưa chọn file"}</span>
           <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : `Nhập danh sách ${importRows.length ? `(${importRows.length})` : ""}`}</button>
         </div>
-        <p className="rules-csv-help">File CSV UTF-8 · Tối đa 500 quy tắc · Mỗi dòng là một quy tắc.</p>
-        <div className="rules-csv-fields">
-          <p><strong>Thứ tự các cột cần nhập:</strong></p>
-          <p>Mã quy tắc → Tên quy tắc → Giai đoạn áp dụng → Dữ liệu cần kiểm tra → Điều kiện so sánh → Giá trị so sánh → Thông báo khi không đạt → Mô tả.</p>
-        </div>
+        <p className="rules-csv-help">Excel (.xlsx) hoặc CSV UTF-8 · Tối đa 500 quy tắc · Mỗi dòng là một quy tắc.</p>
+        <div className="rules-csv-fields"><strong>Thứ tự cột trong file</strong><p>Mã quy tắc → Tên quy tắc → Giai đoạn áp dụng → Dữ liệu cần kiểm tra → Điều kiện so sánh → Giá trị so sánh → Thông báo khi không đạt → Mô tả.</p><small>Mỗi dòng là một quy tắc. Có thể để trống mã để hệ thống tự tạo RULE001, RULE002...</small></div>
         {importReport && <div className="rules-import-report">
           <strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>
           {importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}
@@ -409,7 +409,7 @@ export default function RulesManagement({ token, elections }: Props) {
       <form className="rules-form" onSubmit={createRule}>
         <h4>Tạo Dynamic Rule</h4>
         <div className="rules-form-grid">
-          <label>Mã luật<input required value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="VD: D_MIN_CANDIDATES" /></label>
+          <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
           <label>Tên luật<input required minLength={3} value={name} onChange={event => setName(event.target.value)} placeholder="Số ứng viên tối thiểu" /></label>
           <label>Giai đoạn áp dụng<select value={phase} onChange={event => { const next = event.target.value as Phase; setPhase(next); setField(fields[next][0].value); }}><option value="BEFORE_ELECTION_OPEN">Trước khi mở bầu cử</option><option value="BEFORE_RESULT_PUBLICATION">Trước khi công bố kết quả</option></select></label>
           <label>Trường dữ liệu<select value={field} onChange={event => setField(event.target.value)}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
