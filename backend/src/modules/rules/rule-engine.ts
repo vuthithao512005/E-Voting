@@ -64,6 +64,8 @@ function readContextValue(context: Record<string, unknown>, path: string): unkno
 }
 
 function compareCondition(left: unknown, operator: string, right: unknown): boolean {
+  // Fail closed: missing context must never satisfy NOT_EQUALS or NOT_IN.
+  if (left === undefined || left === null) return false;
   switch (operator) {
     case "EQUALS": return left === right;
     case "NOT_EQUALS": return left !== right;
