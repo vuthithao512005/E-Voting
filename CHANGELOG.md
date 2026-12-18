@@ -1,3 +1,9 @@
+## [Unreleased] – Xóa mềm Dynamic Rules
+- Bổ sung trường `deletedAt` để đánh dấu luật đã xóa mà không xóa bản ghi khỏi cơ sở dữ liệu.
+- API DELETE chuyển luật sang trạng thái đã xóa, đồng thời tắt luật; bổ sung API khôi phục luật ở trạng thái tắt.
+- Giao diện bổ sung tìm kiếm, lọc trạng thái (tất cả/đang bật/đã tắt/đã xóa mềm), sắp xếp mới nhất/cũ nhất, thao tác xóa có xác nhận và khôi phục.
+- Luật đã xóa không được chọn khi tạo nhóm mới; lịch sử thực thi và snapshot hiện có được giữ nguyên.
+
 ## [Unreleased] – Enforce Dynamic Rules before opening elections
 - Khi Admin chuyển cuộc bầu cử sang OPEN, backend tạo snapshot và đánh giá giai đoạn BEFORE_ELECTION_OPEN trong cùng transaction Serializable.
 - Ngữ cảnh đánh giá gồm số ứng viên, số cử tri đủ điều kiện và thời lượng cuộc bầu cử.
