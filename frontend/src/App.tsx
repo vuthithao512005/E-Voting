@@ -236,7 +236,7 @@ function App() {
 
   function validateBulkRows(kind: ImportKind, rows: string[][]) {
     const errors: string[] = [];
-    const expected = kind === "students" ? 4 : kind === "elections" ? 4 : 3;
+    const expected = kind === "students" ? 5 : kind === "elections" ? 4 : 3;
     const maxRows = kind === "elections" ? 200 : 500;
     if (rows.length > maxRows) errors.push(`File vượt quá giới hạn ${maxRows} dòng.`);
     const seen = new Set<string>();
@@ -274,7 +274,7 @@ function App() {
     const token = sessionStorage.getItem("evoting_token");
     if (!token || bulkErrors.length || !bulkRows.length) return;
     if (kind === "candidates" && !selectedElectionId) { setActionError("Hãy chọn cuộc bầu cử trước khi nhập ứng viên."); return; }
-    const keys = kind === "students" ? ["studentCode","fullName","email","password"] : kind === "elections" ? ["title","description","startAt","endAt"] : ["candidateCode","fullName","manifesto"];
+    const keys = kind === "students" ? ["studentCode","fullName","email","password","classCode"] : kind === "elections" ? ["title","description","startAt","endAt"] : ["candidateCode","fullName","manifesto"];
     const rows = bulkRows.map(row => Object.fromEntries(keys.map((key,index)=>[key,row[index]])));
     const endpoint = kind === "students" ? "/api/students/bulk" : kind === "elections" ? "/api/elections/bulk" : `/api/elections/${selectedElectionId}/candidates/bulk`;
     setBulkBusy(true); setActionError(""); setActionMessage("");
@@ -298,7 +298,7 @@ function App() {
 
   function downloadBulkTemplate(kind: ImportKind) {
     const templates: Record<ImportKind,{headers:string[];sample:string[];fileName:string}> = {
-      students:{headers:["Mã sinh viên","Họ và tên","Email","Mật khẩu"],sample:["SV001","Nguyễn Văn A","sv001@example.com","Matkhau123"],fileName:"mau-nhap-sinh-vien.xlsx"},
+      students:{headers:["Mã sinh viên","Họ và tên","Email","Mật khẩu","Mã lớp"],sample:["SV001","Nguyễn Văn A","sv001@example.com","Matkhau123","D18CNPM4"],fileName:"mau-nhap-sinh-vien.xlsx"},
       elections:{headers:["Tên cuộc bầu cử","Mô tả","Thời gian bắt đầu","Thời gian kết thúc"],sample:["Bầu ban cán sự lớp","Bầu ban cán sự học kỳ 2","2026-12-15T08:00:00.000Z","2026-12-16T08:00:00.000Z"],fileName:"mau-nhap-cuoc-bau-cu.xlsx"},
       candidates:{headers:["Mã ứng viên","Họ và tên ứng viên","Chương trình hành động"],sample:["UV001","Nguyễn Văn A","Phấn đấu vì tập thể"],fileName:"mau-nhap-ung-vien.xlsx"}
     };
