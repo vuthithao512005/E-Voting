@@ -1255,8 +1255,8 @@ td small { color: #625b6d !important; }
 .student-edit-modal-heading h3 { margin:0; color:var(--ink); font-size:19px; }
 .student-edit-modal-heading p { margin:6px 0 0; color:var(--muted); font-size:13px; }
 .student-edit-close { width:34px; height:34px; flex:0 0 34px; border:0; border-radius:9px; color:var(--muted); background:var(--surface-soft,var(--line)); font-size:24px; line-height:1; cursor:pointer; }
-.student-edit-modal label { display:grid; gap:7px; color:var(--ink); font-weight:600; }
-.student-edit-modal input,.student-edit-modal select { width:100%; min-height:44px; border:1px solid var(--line); border-radius:9px; padding:0 12px; background:var(--surface); color:var(--ink); }
+.student-edit-modal label { display:grid; gap:7px; color:var(--ink); font-size:13px; font-weight:400; }
+.student-edit-modal input,.student-edit-modal select { width:100%; min-height:44px; border:1px solid var(--line); border-radius:9px; padding:0 12px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:400; }
 .student-edit-modal .form-dates { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .student-edit-modal .form-actions { justify-content:flex-end; margin-top:4px; }
 .student-edit-active-button { min-height:34px; padding:0 13px; border:1px solid #6558cf; border-radius:8px; color:#fff; background:#6558cf; font-weight:700; cursor:pointer; box-shadow:0 0 0 3px rgba(101,88,207,.15); }

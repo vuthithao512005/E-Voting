@@ -1,3 +1,7 @@
+## [Unreleased] – Giảm độ đậm chữ trong form sửa sinh viên
+- Giảm độ đậm và cỡ chữ của nhãn trường trong modal sửa sinh viên; chuẩn hóa chữ nhập liệu về cỡ 13px, font-weight 400.
+- Giữ nguyên bố cục, màu sắc, kích thước trường và chức năng cập nhật.
+
 ## [Unreleased] – Chỉnh sửa sinh viên bằng cửa sổ modal
 - Khi bấm Sửa tại một dòng sinh viên, nút tương ứng đổi màu để nhận biết bản ghi đang chỉnh sửa.
 - Mở cửa sổ modal ở giữa màn hình với các trường mã sinh viên, họ tên, email và lớp; hỗ trợ lưu, hủy, nút đóng và bấm vùng nền để thoát.
