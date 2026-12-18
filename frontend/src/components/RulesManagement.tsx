@@ -147,6 +147,9 @@ export default function RulesManagement({ token, elections }: Props) {
   const [importFileName, setImportFileName] = useState("");
   const [importReport, setImportReport] = useState<{ summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> } | null>(null);
   const [activeTab, setActiveTab] = useState<"rules" | "groups" | "test" | "history">("rules");
+  const [rulePage, setRulePage] = useState<"list" | "create">("list");
+  const [rulePageSize, setRulePageSize] = useState(20);
+  const [ruleCurrentPage, setRuleCurrentPage] = useState(1);
 
   useEffect(() => {
     if (!message && !error) return;
@@ -238,6 +241,10 @@ export default function RulesManagement({ token, elections }: Props) {
     }).sort((a, b) => ruleSort === "NEWEST" ? (b.createdAt || "").localeCompare(a.createdAt || "") : (a.createdAt || "").localeCompare(b.createdAt || ""));
   }, [rules, ruleSearch, ruleStatusFilter, ruleSort]);
 
+  useEffect(() => { setRuleCurrentPage(1); }, [ruleSearch, ruleStatusFilter, ruleSort, rulePageSize]);
+  const rulePageCount = Math.max(1, Math.ceil(visibleRules.length / rulePageSize));
+  const paginatedRules = visibleRules.slice((ruleCurrentPage - 1) * rulePageSize, ruleCurrentPage * rulePageSize);
+
   async function createRule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setMessage("");
@@ -256,6 +263,8 @@ export default function RulesManagement({ token, elections }: Props) {
       });
       setCode(""); setName(""); setDescription("");
       setMessage("Đã tạo luật động.");
+      setRulePage("list");
+      setRuleCurrentPage(1);
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể tạo luật.");
@@ -388,20 +397,36 @@ export default function RulesManagement({ token, elections }: Props) {
   const availableGroups = groups.filter(group => group.phase === "BEFORE_ELECTION_OPEN" || group.phase === "BEFORE_RESULT_PUBLICATION");
 
   return <section className="panel-card rules-management">
-    <div className="panel-heading">
-      <div><h3>Quản lý Rules – Hybrid Rule Engine</h3><p>Quản lý luật cố định, luật động, nhóm điều kiện và lịch sử thực thi.</p></div>
-      <span className="rules-version">Fixed + Dynamic</span>
+    <div className="panel-heading rules-page-heading">
+      <div><h3>{rulePage === "create" ? "Tạo luật mới" : "Quản lý Rules – Hybrid Rule Engine"}</h3><p>{rulePage === "create" ? "Khai báo điều kiện và phạm vi áp dụng cho luật mới." : "Quản lý luật cố định, luật động, nhóm điều kiện và lịch sử thực thi."}</p></div>
+      {rulePage === "create" ? <button type="button" className="secondary-button" onClick={() => { setRulePage("list"); setError(""); }}>← Quay lại danh sách</button> : <div className="rules-heading-actions"><span className="rules-version">Fixed + Dynamic</span>{activeTab === "rules" && <button type="button" className="primary-button" onClick={() => { setError(""); setMessage(""); setRulePage("create"); }}>+ Tạo luật mới</button>}</div>}
     </div>
     {message && <div className="alert-success">{message}</div>}
     {error && <div className="alert-error">{error}</div>}
-    <div className="rules-tabs">
+    {rulePage === "list" && <div className="rules-tabs">
       <button className={activeTab === "rules" ? "active" : ""} onClick={() => setActiveTab("rules")}>Danh sách luật</button>
       <button className={activeTab === "groups" ? "active" : ""} onClick={() => setActiveTab("groups")}>Nhóm luật & cuộc bầu cử</button>
       <button className={activeTab === "test" ? "active" : ""} onClick={() => setActiveTab("test")}>Kiểm thử luật</button>
       <button className={activeTab === "history" ? "active" : ""} onClick={() => { setActiveTab("history"); void loadHistory(); }}>Lịch sử thực thi</button>
-    </div>
+    </div>}
 
-    {activeTab === "rules" && <>
+    {rulePage === "create" ? <div className="rules-create-page">
+      <form className="rules-form" onSubmit={createRule}>
+        <h4>Tạo Dynamic Rule</h4>
+        <div className="rules-form-grid">
+          <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
+          <label>Tên luật<input required minLength={3} value={name} onChange={event => setName(event.target.value)} placeholder="Số ứng viên tối thiểu" /></label>
+          <label>Phạm vi áp dụng<select value={scope} onChange={event => setScope(event.target.value as typeof scope)}><option value="GLOBAL">Toàn cục – tự động áp dụng cho mọi cuộc bầu cử</option><option value="GROUP_ONLY">Theo nhóm – chỉ áp dụng khi được gắn vào nhóm luật</option></select></label>
+          <label>Giai đoạn áp dụng<select value={phase} onChange={event => { const next = event.target.value as Phase; setPhase(next); setField(fields[next][0].value); }}><option value="BEFORE_ELECTION_OPEN">Trước khi mở bầu cử</option><option value="BEFORE_RESULT_PUBLICATION">Trước khi công bố kết quả</option></select></label>
+          <label>Trường dữ liệu<select value={field} onChange={event => setField(event.target.value)}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+          <label>Toán tử<select value={operator} onChange={event => setOperator(event.target.value)}>{operators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>Giá trị<input required type="number" min="0" step="any" value={value} onChange={event => setValue(event.target.value)} /></label>
+        </div>
+        <label>Thông báo khi không đạt<input required value={failureMessage} onChange={event => setFailureMessage(event.target.value)} /></label>
+        <label>Mô tả (không bắt buộc)<textarea value={description} onChange={event => setDescription(event.target.value)} /></label>
+        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setRulePage("list")}>Hủy</button><button className="primary-button" disabled={busy}>{busy ? "Đang lưu..." : "Lưu luật"}</button></div>
+      </form>
+    </div> : activeTab === "rules" && <>
       <div className="rules-section-title"><h4>Fixed Rules</h4><span>Được định nghĩa trong Backend, không thể sửa tại giao diện.</span></div>
       <div className="rules-grid">
         {fixedRules.map(rule => <article className="rule-card fixed" key={rule.code}>
@@ -418,7 +443,7 @@ export default function RulesManagement({ token, elections }: Props) {
       <div className="table-wrap rules-table-wrap">
         <table className="rules-data-table" aria-label="Danh sách Dynamic Rules">
           <thead><tr><th className="rule-code-heading">MÃ LUẬT</th><th>TÊN QUY TẮC</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN ÁP DỤNG</th><th>PHẠM VI</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
-          <tbody>{visibleRules.map(rule => <tr key={rule.id} className={rule.deletedAt ? "rule-row-deleted" : ""}>
+          <tbody>{paginatedRules.map(rule => <tr key={rule.id} className={rule.deletedAt ? "rule-row-deleted" : ""}>
             <td className="rule-code-cell"><span className="rule-code">{rule.code}</span></td>
             <td className="rule-main-cell">
               <strong>{rule.name}</strong>
@@ -453,8 +478,12 @@ export default function RulesManagement({ token, elections }: Props) {
             </td>
           </tr>)}</tbody>
         </table>
-        {visibleRules.length === 0 && <div className="empty-state">{rules.length === 0 ? "Chưa có luật động. Hãy tạo luật đầu tiên bên dưới." : "Không có luật phù hợp với bộ lọc hiện tại."}</div>}
+        {visibleRules.length === 0 && <div className="empty-state">{rules.length === 0 ? "Chưa có luật động. Nhấn “Tạo luật mới” để bắt đầu." : "Không có luật phù hợp với bộ lọc hiện tại."}</div>}
       </div>
+      {visibleRules.length > 0 && <div className="rules-pagination">
+        <span>Hiển thị {(ruleCurrentPage - 1) * rulePageSize + 1}–{Math.min(ruleCurrentPage * rulePageSize, visibleRules.length)} trong {visibleRules.length} luật</span>
+        <div className="rules-pagination-actions"><label>Số dòng<select value={rulePageSize} onChange={event => setRulePageSize(Number(event.target.value))}><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option></select></label><button type="button" disabled={ruleCurrentPage <= 1} onClick={() => setRuleCurrentPage(page => Math.max(1, page - 1))}>Trước</button><strong>Trang {ruleCurrentPage} / {rulePageCount}</strong><button type="button" disabled={ruleCurrentPage >= rulePageCount} onClick={() => setRuleCurrentPage(page => Math.min(rulePageCount, page + 1))}>Sau</button></div>
+      </div>}
 
       <div className="rules-form rules-import">
         <h4>Nhập danh sách luật</h4>
@@ -470,21 +499,7 @@ export default function RulesManagement({ token, elections }: Props) {
           {importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}
         </div>}
       </div>
-      <form className="rules-form" onSubmit={createRule}>
-        <h4>Tạo Dynamic Rule</h4>
-        <div className="rules-form-grid">
-          <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
-          <label>Tên luật<input required minLength={3} value={name} onChange={event => setName(event.target.value)} placeholder="Số ứng viên tối thiểu" /></label>
-          <label>Phạm vi áp dụng<select value={scope} onChange={event => setScope(event.target.value as typeof scope)}><option value="GLOBAL">Toàn cục – tự động áp dụng cho mọi cuộc bầu cử</option><option value="GROUP_ONLY">Theo nhóm – chỉ áp dụng khi được gắn vào nhóm luật</option></select></label>
-          <label>Giai đoạn áp dụng<select value={phase} onChange={event => { const next = event.target.value as Phase; setPhase(next); setField(fields[next][0].value); }}><option value="BEFORE_ELECTION_OPEN">Trước khi mở bầu cử</option><option value="BEFORE_RESULT_PUBLICATION">Trước khi công bố kết quả</option></select></label>
-          <label>Trường dữ liệu<select value={field} onChange={event => setField(event.target.value)}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-          <label>Toán tử<select value={operator} onChange={event => setOperator(event.target.value)}>{operators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Giá trị<input required type="number" min="0" step="any" value={value} onChange={event => setValue(event.target.value)} /></label>
-        </div>
-        <label>Thông báo khi không đạt<input required value={failureMessage} onChange={event => setFailureMessage(event.target.value)} /></label>
-        <label>Mô tả (không bắt buộc)<textarea value={description} onChange={event => setDescription(event.target.value)} /></label>
-        <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? "Đang lưu..." : "Tạo luật"}</button></div>
-      </form>
+
     </>}
 
     {activeTab === "groups" && <>
