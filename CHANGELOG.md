@@ -1,3 +1,8 @@
+## [Unreleased] – Nhập hàng loạt danh sách lớp bằng Excel
+- Bổ sung tải file mẫu Excel (.xlsx), xem trước và kiểm tra dữ liệu lớp học trước khi nhập.
+- Bổ sung API nhập tối đa 500 lớp mỗi lần; phát hiện mã lớp trùng và trả lỗi theo số dòng.
+- Cập nhật trang Quản lý lớp học với chức năng nhập Excel bên cạnh thêm, sửa, xóa thủ công.
+
 ## [Unreleased] – Sửa lỗi build frontend cho quản lý lớp học
 - Loại bỏ biến headers không được sử dụng trong giao diện nhập dữ liệu.
 - Chuẩn hóa các phần dữ liệu Uint8Array thành ArrayBuffer khi tạo Blob để tương thích kiểu dữ liệu TypeScript.
