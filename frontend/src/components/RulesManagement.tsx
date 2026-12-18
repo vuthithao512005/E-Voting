@@ -66,7 +66,7 @@ export default function RulesManagement({ token, elections }: Props) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [activeTab, setActiveTab] = useState<"rules" | "groups" | "history">("rules");
+  const [activeTab, setActiveTab] = useState<"rules" | "groups" | "test" | "history">("rules");
 
   async function request(path: string, init: RequestInit = {}) {
     const response = await fetch(`${API_URL}${path}`, {
