@@ -1,3 +1,8 @@
+## [Unreleased] – Tăng khả năng đọc toàn bộ giao diện quản trị
+- Tăng cỡ chữ và độ đậm cho menu thanh quản trị, nhãn nhóm, thông tin tài khoản và thanh công cụ phía trên.
+- Tăng độ tương phản cho chữ phụ, placeholder, tiêu đề, bảng dữ liệu, biểu mẫu và nút thao tác; giữ trạng thái đang chọn nổi bật.
+- Bổ sung màu chữ phù hợp cho giao diện tối; chỉ thay đổi CSS, không thay đổi chức năng hoặc API.
+
 ## [Unreleased] – Làm rõ thao tác tải file mẫu Dynamic Rules
 - Làm nổi bật nút tải file mẫu Excel bằng biểu tượng tải xuống, màu sắc, trạng thái hover/focus và nhãn rõ ràng.
 - Khi bấm, hiển thị thông báo hướng dẫn kiểm tra thư mục Tải xuống.
