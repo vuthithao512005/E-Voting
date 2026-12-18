@@ -7,7 +7,7 @@ type ElectionOption = { id: string; title: string; status: string };
 type Phase = "BEFORE_ELECTION_OPEN" | "BEFORE_RESULT_PUBLICATION";
 type RuleItem = {
   id: string; code: string; name: string; description?: string | null; phase: Phase;
-  failureMessage: string; isActive: boolean; deletedAt?: string | null; createdAt?: string;
+  failureMessage: string; isActive: boolean; scope: "GLOBAL" | "GROUP_ONLY"; deletedAt?: string | null; createdAt?: string;
   conditions: Array<{ field: string; operator: string; value: unknown }>;
 };
 type GroupItem = { id: string; name: string; phase: Phase; operator: string; items: Array<{ rule?: { id: string; code: string; name: string } | null }> };
@@ -108,6 +108,7 @@ export default function RulesManagement({ token, elections }: Props) {
   const [ruleSort, setRuleSort] = useState<"NEWEST" | "OLDEST">("NEWEST");
   const [groups, setGroups] = useState<GroupItem[]>([]);
   const [phase, setPhase] = useState<Phase>("BEFORE_ELECTION_OPEN");
+  const [scope, setScope] = useState<"GLOBAL" | "GROUP_ONLY">("GLOBAL");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -207,7 +208,7 @@ export default function RulesManagement({ token, elections }: Props) {
     return () => { active = false; };
   }, [selectedElectionId]);
 
-  const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.isActive && !rule.deletedAt), [rules, groupPhase]);
+  const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.scope === "GROUP_ONLY" && rule.isActive && !rule.deletedAt), [rules, groupPhase]);
   const visibleRules = useMemo(() => {
     const normalize = (value: string) => value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
     const normalized = normalize(ruleSearch.trim());
@@ -236,6 +237,7 @@ export default function RulesManagement({ token, elections }: Props) {
           name: name.trim(),
           description: description.trim(),
           phase,
+          scope,
           failureMessage: failureMessage.trim(),
           conditions: [{ field, operator, value: Number(value) }]
         })
@@ -397,9 +399,10 @@ export default function RulesManagement({ token, elections }: Props) {
       </div>
       <div className="rules-section-title"><h4>Dynamic Rules</h4><span>Admin cấu hình trong danh sách trường và toán tử được cho phép.</span></div>
       <div className="rules-list-controls"><input aria-label="Tìm kiếm luật" placeholder="Tìm theo mã, tên hoặc điều kiện..." value={ruleSearch} onChange={event => setRuleSearch(event.target.value)} /><select aria-label="Lọc trạng thái luật" value={ruleStatusFilter} onChange={event => setRuleStatusFilter(event.target.value as typeof ruleStatusFilter)}><option value="ALL">Tất cả trạng thái</option><option value="ACTIVE">Đang bật</option><option value="INACTIVE">Đã tắt</option><option value="DELETED">Đã xóa mềm</option></select><select aria-label="Sắp xếp luật" value={ruleSort} onChange={event => setRuleSort(event.target.value as typeof ruleSort)}><option value="NEWEST">Mới nhất trước</option><option value="OLDEST">Cũ nhất trước</option></select></div>
-      <div className="table-wrap"><table><thead><tr><th>MÃ LUẬT</th><th>TÊN LUẬT</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+      <div className="table-wrap"><table><thead><tr><th>MÃ LUẬT</th><th>TÊN LUẬT</th><th>PHẠM VI</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
         <tbody>{visibleRules.map(rule => <tr key={rule.id}>
           <td><strong>{rule.code}</strong></td><td>{rule.name}<small>{rule.description}</small></td>
+          <td>{rule.scope === "GLOBAL" ? "Toàn cục" : "Theo nhóm"}</td>
           <td>{phaseLabels[rule.phase]}<small>{rule.deletedAt ? "Đã xóa mềm" : "Luật động"}</small></td>
           <td>{rule.conditions.map((condition, index) => <span key={index}>{condition.field} {condition.operator} {JSON.stringify(condition.value)}</span>)}</td>
           <td><span className={`status-pill ${rule.deletedAt ? "closed" : rule.isActive ? "open" : "closed"}`}>{rule.deletedAt ? "Đã xóa mềm" : rule.isActive ? "Đang bật" : "Đã tắt"}</span></td>
@@ -419,7 +422,7 @@ export default function RulesManagement({ token, elections }: Props) {
           <span>{importFileName || "Chưa chọn file"}</span>
           <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : `Nhập danh sách ${importRows.length ? `(${importRows.length})` : ""}`}</button>
         </div>
-        <p className="rules-csv-help">Excel (.xlsx) hoặc CSV UTF-8 · Tối đa 500 quy tắc · Mỗi dòng là một quy tắc.</p>
+        <p className="rules-csv-help">Excel (.xlsx) hoặc CSV UTF-8 · Tối đa 500 quy tắc · Quy tắc nhập từ file mặc định thuộc phạm vi Theo nhóm.</p>
         <div className="rules-csv-fields"><strong>Thứ tự cột trong file</strong><p>Mã quy tắc → Tên quy tắc → Giai đoạn áp dụng → Dữ liệu cần kiểm tra → Điều kiện so sánh → Giá trị so sánh → Thông báo khi không đạt → Mô tả.</p><small>Mỗi dòng là một quy tắc. Có thể để trống mã để hệ thống tự tạo RULE001, RULE002...</small></div>
         {importReport && <div className="rules-import-report">
           <strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>
@@ -431,6 +434,7 @@ export default function RulesManagement({ token, elections }: Props) {
         <div className="rules-form-grid">
           <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
           <label>Tên luật<input required minLength={3} value={name} onChange={event => setName(event.target.value)} placeholder="Số ứng viên tối thiểu" /></label>
+          <label>Phạm vi áp dụng<select value={scope} onChange={event => setScope(event.target.value as typeof scope)}><option value="GLOBAL">Toàn cục – tự động áp dụng cho mọi cuộc bầu cử</option><option value="GROUP_ONLY">Theo nhóm – chỉ áp dụng khi được gắn vào nhóm luật</option></select></label>
           <label>Giai đoạn áp dụng<select value={phase} onChange={event => { const next = event.target.value as Phase; setPhase(next); setField(fields[next][0].value); }}><option value="BEFORE_ELECTION_OPEN">Trước khi mở bầu cử</option><option value="BEFORE_RESULT_PUBLICATION">Trước khi công bố kết quả</option></select></label>
           <label>Trường dữ liệu<select value={field} onChange={event => setField(event.target.value)}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
           <label>Toán tử<select value={operator} onChange={event => setOperator(event.target.value)}>{operators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
