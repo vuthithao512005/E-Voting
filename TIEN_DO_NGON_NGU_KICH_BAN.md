@@ -1,3 +1,9 @@
+## Sửa lỗi hiển thị \`\\n\` và thu gọn nhập Dynamic Rules – 18/12/2026
+- Xóa ký tự xuống dòng dạng văn bản bị chèn giữa các phần tử JSX, tránh hiển thị \`\\n\` trên trang.
+- Gom tải file mẫu, chọn file, trạng thái tên file/số quy tắc và nút nhập thành một hàng trên màn hình rộng; tự bố trí lại trên màn hình nhỏ.
+- Bỏ dòng hướng dẫn định dạng lặp lại trong khung nhập để giảm chiều cao.
+- Giữ nguyên xử lý Excel/CSV và API; chưa xác nhận frontend build hoặc kiểm tra trực quan trên trình duyệt.
+
 ## Hoàn thiện bố cục nhập Dynamic Rules từ file – 18/12/2026\n- Tách riêng thao tác tải file mẫu, chọn file và nhập quy tắc; hiển thị tên file cùng số quy tắc đã đọc.\n- Tăng khoảng cách, cỡ chữ, độ tương phản và tối ưu các nút trên màn hình nhỏ.\n- Loại bỏ ký tự xuống dòng thừa trong JSX; giữ nguyên xử lý Excel/CSV và API.\n- Chưa xác nhận build frontend và kiểm tra trực quan.\n\n## Sắp xếp lại khu vực nhập Dynamic Rules từ file – 18/12/2026\n- Đưa nhập hàng loạt từ file lên đầu trang tạo luật, trước biểu mẫu tạo thủ công.\n- Rút gọn giao diện còn tải file mẫu, chọn file, nhập và xem kết quả; bỏ bảng hướng dẫn dài khỏi trang.\n- Giữ nguyên bộ đọc Excel/CSV, kiểm tra dữ liệu và API; chưa xác nhận build hoặc kiểm tra trực quan.\n\n## Cải thiện khả năng đọc giao diện Dynamic Rules – 18/12/2026
 - Tăng cỡ chữ các nhãn, trường nhập, nội dung bảng, hướng dẫn file và phân trang.
 - Tăng độ tương phản chữ ở giao diện sáng/tối.
