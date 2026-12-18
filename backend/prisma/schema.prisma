@@ -42,6 +42,11 @@ enum RuleGroupOperator {
   SEQUENCE
 }
 
+enum RuleScope {
+  GLOBAL
+  GROUP_ONLY
+}
+
 model Student {
   id             String              @id @default(uuid()) @db.Uuid
   classId        String?             @db.Uuid
@@ -153,6 +158,8 @@ model Rule {
   phase          RulePhase
   failureMessage String
   isActive       Boolean         @default(true)
+  scope          RuleScope       @default(GROUP_ONLY)
+  deletedAt      DateTime?
   conditions     RuleCondition[]
   groupItems     RuleGroupItem[]
   executions     RuleExecution[]
@@ -160,6 +167,7 @@ model Rule {
   updatedAt      DateTime        @updatedAt
 
   @@index([phase, isActive])
+  @@index([deletedAt])
 }
 
 model RuleCondition {

@@ -1,4 +1,5 @@
 export type RulePhase = "BEFORE_ELECTION_OPEN" | "BEFORE_RESULT_PUBLICATION";
+export type RuleScope = "GLOBAL" | "GROUP_ONLY";
 
 export const RULE_PHASES: RulePhase[] = [
   "BEFORE_ELECTION_OPEN",
@@ -145,7 +146,8 @@ export async function loadRuleGroupTree(db: any, groupId: string, ancestors: str
       ? await loadRuleGroupTree(db, item.childGroupId, nextAncestors)
       : null
   })));
-  return { ...group, items };
+  const usableItems = items.filter((item: any) => !item.rule || (item.rule.scope === "GROUP_ONLY" && item.rule.isActive && !item.rule.deletedAt));
+  return { ...group, items: usableItems };
 }
 
 export async function evaluateElectionRules(
@@ -158,24 +160,46 @@ export async function evaluateElectionRules(
     where: { electionId },
     include: { versions: { orderBy: { version: "desc" }, take: 1 } }
   });
-  if (!ruleSet) return { passed: true, message: "Cuộc bầu cử chưa cấu hình luật động.", evaluations: [] as RuleEvaluation[] };
 
   let group: any = null;
-  if (ruleSet.isLocked && ruleSet.versions?.[0]) {
-    const snapshot = ruleSet.versions[0].snapshot as Record<string, unknown>;
-    group = snapshot[phase] || null;
+  let globalRules: any[] = [];
+  if (ruleSet?.isLocked && ruleSet.versions?.[0]) {
+    const snapshot = ruleSet.versions[0].snapshot as Record<string, any>;
+    const phaseSnapshot = snapshot[phase];
+    if (phaseSnapshot && Object.prototype.hasOwnProperty.call(phaseSnapshot, "globalRules")) {
+      group = phaseSnapshot.group || null;
+      globalRules = phaseSnapshot.globalRules || [];
+    } else {
+      // Backward compatibility with snapshots created before global rule support.
+      group = phaseSnapshot || null;
+    }
   } else {
-    const groupId = phase === "BEFORE_ELECTION_OPEN" ? ruleSet.openGroupId : ruleSet.resultGroupId;
+    const groupId = phase === "BEFORE_ELECTION_OPEN" ? ruleSet?.openGroupId : ruleSet?.resultGroupId;
     if (groupId) group = await loadRuleGroupTree(db, groupId);
+    globalRules = await db.rule.findMany({
+      where: { phase, scope: "GLOBAL", isActive: true, deletedAt: null },
+      include: { conditions: { orderBy: { conditionOrder: "asc" } } },
+      orderBy: { createdAt: "asc" }
+    });
   }
-  if (!group) return { passed: true, message: "Không có nhóm luật động áp dụng cho bước này.", evaluations: [] as RuleEvaluation[] };
 
-  const result = evaluateRuleTree(group, context);
-  if (result.evaluations.length > 0) {
+  const groupResult = group
+    ? evaluateRuleTree(group, context)
+    : { passed: true, message: "Không có nhóm luật riêng áp dụng.", evaluations: [] as RuleEvaluation[] };
+  const globalResult = globalRules.length > 0
+    ? evaluateRuleTree({
+        operator: "AND",
+        items: globalRules.map((rule, executionOrder) => ({ rule, executionOrder }))
+      }, context)
+    : { passed: true, message: "Không có luật toàn cục đang bật.", evaluations: [] as RuleEvaluation[] };
+
+  const evaluations = [...globalResult.evaluations, ...groupResult.evaluations];
+  const passed = globalResult.passed && groupResult.passed;
+  if (evaluations.length > 0) {
     await db.ruleExecution.createMany({
-      data: result.evaluations.map(item => ({
+      data: evaluations.map(item => ({
         electionId,
-        ruleSetId: ruleSet.id,
+        ruleSetId: ruleSet?.id || null,
         ruleId: item.ruleId,
         phase,
         passed: item.passed,
@@ -184,18 +208,39 @@ export async function evaluateElectionRules(
       }))
     });
   }
-  return result;
+  return {
+    passed,
+    evaluations,
+    message: passed
+      ? "Tất cả luật toàn cục và luật theo nhóm đã được đáp ứng."
+      : "Có ít nhất một luật toàn cục hoặc luật theo nhóm không được đáp ứng."
+  };
 }
 
-export async function lockElectionRules(db: any, electionId: string) {
-  const ruleSet = await db.electionRuleSet.findUnique({ where: { electionId } });
-  if (!ruleSet || ruleSet.isLocked) return;
+export async function lockElectionRules(db: any, electionId: string): Promise<boolean> {
+  let ruleSet = await db.electionRuleSet.findUnique({ where: { electionId } });
+  if (!ruleSet) {
+    ruleSet = await db.electionRuleSet.create({ data: { electionId } });
+  }
+  if (ruleSet.isLocked) return false;
 
-  const openGroup = ruleSet.openGroupId ? await loadRuleGroupTree(db, ruleSet.openGroupId) : null;
-  const resultGroup = ruleSet.resultGroupId ? await loadRuleGroupTree(db, ruleSet.resultGroupId) : null;
+  const [openGroup, resultGroup, openGlobalRules, resultGlobalRules] = await Promise.all([
+    ruleSet.openGroupId ? loadRuleGroupTree(db, ruleSet.openGroupId) : null,
+    ruleSet.resultGroupId ? loadRuleGroupTree(db, ruleSet.resultGroupId) : null,
+    db.rule.findMany({
+      where: { phase: "BEFORE_ELECTION_OPEN", scope: "GLOBAL", isActive: true, deletedAt: null },
+      include: { conditions: { orderBy: { conditionOrder: "asc" } } },
+      orderBy: { createdAt: "asc" }
+    }),
+    db.rule.findMany({
+      where: { phase: "BEFORE_RESULT_PUBLICATION", scope: "GLOBAL", isActive: true, deletedAt: null },
+      include: { conditions: { orderBy: { conditionOrder: "asc" } } },
+      orderBy: { createdAt: "asc" }
+    })
+  ]);
   const snapshot = JSON.parse(JSON.stringify({
-    BEFORE_ELECTION_OPEN: openGroup,
-    BEFORE_RESULT_PUBLICATION: resultGroup
+    BEFORE_ELECTION_OPEN: { group: openGroup, globalRules: openGlobalRules },
+    BEFORE_RESULT_PUBLICATION: { group: resultGroup, globalRules: resultGlobalRules }
   }));
 
   await db.ruleVersion.create({
@@ -209,4 +254,5 @@ export async function lockElectionRules(db: any, electionId: string) {
     where: { id: ruleSet.id },
     data: { isLocked: true, lockedAt: new Date() }
   });
+  return true;
 }

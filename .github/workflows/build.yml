@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, integration/latest-github]
 
 jobs:
   frontend:
@@ -38,6 +38,7 @@ jobs:
       - run: npm run prisma:generate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
+      - run: npm test
       - run: npm run build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public

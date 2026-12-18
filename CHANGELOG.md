@@ -1,3 +1,101 @@
+## [Unreleased] – Gắn liên kết vào bảng tổng quan 8 giai đoạn
+- Thay bảng theo dõi 9 nhiệm vụ bằng bảng tổng quan 8 giai đoạn theo cấu trúc: trạng thái, tiến độ, nội dung đã có, việc còn cần làm và chi tiết nhiệm vụ.
+- Gắn link trực tiếp từ từng giai đoạn đến file Markdown riêng trong `docs/tien-do/`; giai đoạn 8 liên kết tới cả tài liệu giao diện quản trị và kiểm thử/triển khai.
+- Ghi rõ giai đoạn 8 gộp hai mảng theo dõi nhưng vẫn giữ hai tài liệu chi tiết độc lập.
+
+## [Unreleased] – Tách tài liệu chi tiết theo từng nhiệm vụ
+- Tạo 9 file Markdown độc lập trong `docs/tien-do/`, mỗi file mô tả riêng mục tiêu, chức năng, cách hoạt động, cách thực thi/kiểm tra và phần còn phải hoàn thiện của một nhiệm vụ.
+- Sửa cột “Chi tiết nhiệm vụ” trong bảng tiến độ để mỗi dòng dẫn trực tiếp tới đúng file riêng tương ứng; không còn dẫn tất cả nhiệm vụ vào chung một tài liệu.
+- Giữ tài liệu tổng hợp hiện có làm bản tham khảo chung; không thay đổi mã nguồn ứng dụng hoặc nghiệp vụ.
+
+## [Unreleased] – Chuẩn hóa tài liệu tiến độ và chi tiết nhiệm vụ
+- Tạo `CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md` mô tả mục tiêu, chức năng đã triển khai, cách hoạt động, cách thực thi/kiểm tra và phần còn thiếu cho từng nhiệm vụ.
+- Cập nhật `TIEN_DO_NGON_NGU_KICH_BAN.md` với tổng kết trạng thái hiện tại, cập nhật đúng nhánh theo dõi, thêm cột liên kết tới mục chi tiết tương ứng và bổ sung hạng mục giao diện quản trị.
+- Làm rõ các giới hạn nghiệm thu: CI/build không thay thế kiểm thử API trên PostgreSQL, kiểm tra trực quan và E2E; ghi nhận file CSV cuộc bầu cử chưa tạo thành công.
+- Không thay đổi mã nguồn ứng dụng, API, schema hoặc nghiệp vụ.
+
+## [Unreleased] – Hoàn thiện tiếng Việt trên trang quản trị
+- Sửa lời chào dành riêng cho quản trị viên thành “Quản trị viên E-Voting”, không lấy tên tài khoản thiếu dấu để hiển thị.
+- Bổ sung bản dịch theo ngôn ngữ đang chọn cho nhãn nền tảng, thống kê, thẻ số liệu, nút thao tác, trạng thái và bảng cuộc bầu cử ở trang tổng quan.
+
+## [Unreleased] – Tăng khả năng đọc toàn bộ giao diện quản trị
+- Tăng cỡ chữ và độ đậm cho menu thanh quản trị, nhãn nhóm, thông tin tài khoản và thanh công cụ phía trên.
+- Tăng độ tương phản cho chữ phụ, placeholder, tiêu đề, bảng dữ liệu, biểu mẫu và nút thao tác; giữ trạng thái đang chọn nổi bật.
+- Bổ sung màu chữ phù hợp cho giao diện tối; chỉ thay đổi CSS, không thay đổi chức năng hoặc API.
+
+## [Unreleased] – Làm rõ thao tác tải file mẫu Dynamic Rules
+- Làm nổi bật nút tải file mẫu Excel bằng biểu tượng tải xuống, màu sắc, trạng thái hover/focus và nhãn rõ ràng.
+- Khi bấm, hiển thị thông báo hướng dẫn kiểm tra thư mục Tải xuống.
+- Tạo và tải file bằng liên kết tạm gắn vào DOM; trì hoãn thu hồi Blob URL để tăng độ ổn định trên trình duyệt.
+
+## [Unreleased] – Sửa ký tự xuống dòng và rút gọn nhập Dynamic Rules
+- Loại bỏ hai chuỗi xuống dòng bị hiển thị nguyên văn `\\n` trong trang tạo Dynamic Rule.
+- Gom tải file mẫu, chọn file, tên file/số quy tắc và nút nhập vào một thanh thao tác gọn; trên màn hình nhỏ tự bố trí lại.
+- Ẩn dòng hướng dẫn định dạng lặp lại trong khung nhập; giữ nguyên bộ đọc Excel/CSV, kiểm tra dữ liệu và API nhập hàng loạt.
+
+## [Unreleased] – Hoàn thiện bố cục nhập Dynamic Rules từ file\n- Tách nút tải file mẫu và chọn file thành hai thao tác riêng, hiển thị tên file đã chọn và số quy tắc đọc được.\n- Đưa nút nhập xuống thành hành động riêng, dễ nhận biết; tăng khoảng cách, độ tương phản và khả năng hiển thị trên màn hình nhỏ.\n- Loại bỏ ký tự xuống dòng bị hiển thị thừa trong trang tạo luật; giữ nguyên xử lý Excel/CSV và API.\n\n## [Unreleased] – Đưa nhập Dynamic Rules từ file lên đầu trang tạo luật\n- Chuyển khu vực nhập hàng loạt từ file lên phía trên biểu mẫu tạo luật thủ công.\n- Rút gọn giao diện nhập file: tải file mẫu, chọn file, nhập quy tắc và xem kết quả; bỏ bảng hướng dẫn dài khỏi giao diện.\n- Giữ nguyên định dạng file mẫu, kiểm tra dữ liệu, giới hạn 500 quy tắc và API nhập hàng loạt.\n\n## [Unreleased] – Cải thiện độ rõ giao diện Dynamic Rules
+- Tăng cỡ chữ và độ tương phản cho tiêu đề phụ, nhãn form, trường nhập, nội dung bảng, hướng dẫn file và phân trang.
+- Làm nổi bật nút “Quay lại danh sách” bằng nền tím nhạt, viền rõ, chữ đậm và trạng thái hover/focus.
+- Bổ sung màu chữ tương phản phù hợp cho cả giao diện sáng và tối.
+
+## [Unreleased] – Sắp xếp lại trang tạo và nhập Dynamic Rules
+- Đưa chức năng nhập hàng loạt từ Excel/CSV vào trang “Tạo luật mới”, đặt ngay dưới form tạo một luật; loại bỏ khối nhập bị đặt cuối danh sách luật.
+- Bổ sung bảng hướng dẫn đủ 8 cột, trạng thái bắt buộc, cách điền, ví dụ một dòng và lưu ý định dạng file.
+- Đổi nhãn phân trang thành “Đang xem ... / ... quy tắc phù hợp” để tránh hiểu nhầm “1–1 trong 1 luật”.
+- Đổi tên cột thao tác thành “Quản lý”, căn giữa và chuẩn hóa kích thước nút bật/tắt, xóa/khôi phục.
+- Không thay đổi API nhập hoặc nghiệp vụ Rules Engine.
+
+## [Unreleased] – Làm rõ giá trị so sánh trong form Dynamic Rules
+- Thay nhãn “Giá trị” chung bằng nhãn và đơn vị thay đổi theo chỉ tiêu: ứng viên, cử tri, giờ, người tham gia, lá phiếu hoặc phần trăm.
+- Bổ sung hướng dẫn ví dụ ngay dưới ô nhập; số lượng yêu cầu số nguyên, thời lượng cho phép số thập phân, tỷ lệ tham gia giới hạn từ 0 đến 100%.
+- Bổ sung kiểm tra dữ liệu ở frontend trước khi gửi API; không thay đổi cấu trúc API hoặc dữ liệu đã lưu.
+
+## [Unreleased] – Tách trang tạo luật và danh sách Dynamic Rules
+- Tách biểu mẫu tạo luật thành trang riêng; nút “Tạo luật mới” đặt tại khu vực tiêu đề danh sách, không phụ thuộc số lượng bản ghi.
+- Bổ sung phân trang danh sách Dynamic Rules với lựa chọn 10, 20 hoặc 50 luật mỗi trang; tìm kiếm, lọc và sắp xếp vẫn áp dụng trên toàn bộ tập dữ liệu trước khi phân trang.
+- Giữ nguyên API tạo luật, đổi trạng thái, xóa mềm, khôi phục, nhập Excel/CSV, nhóm luật, kiểm thử và lịch sử thực thi.
+
+## [Unreleased] – Tinh chỉnh form tạo Dynamic Rule
+- Xóa dòng hướng dẫn thừa dưới phần thứ tự cột khi nhập danh sách luật.
+- Tách rõ kiểu chữ trong form tạo luật: tiêu đề đậm, nhãn trường vừa phải, nội dung nhập/chọn bình thường; tăng cỡ chữ trường nhập lên 13px.
+- Điều chỉnh màu chữ và placeholder cho chế độ sáng/tối; không thay đổi dữ liệu, API hoặc logic tạo luật.
+
+## [Unreleased] – Bổ sung cột mã luật và chuẩn hóa kiểu chữ Dynamic Rules
+- Tách mã luật thành cột riêng, luôn hiển thị rõ dạng RULE001, RULE002... thay vì đặt chung với tên quy tắc.
+- Chuẩn hóa phân cấp chữ: tiêu đề cột nhỏ, viết hoa và nhạt; tên quy tắc đậm; mã luật dùng kiểu chữ đơn cách; mô tả và thông tin phụ giảm độ đậm/màu sắc.
+- Nhấn mạnh toán tử và giá trị điều kiện, giữ giai đoạn/phạm vi ở mức chữ trung bình để bảng dễ quét thông tin.
+- Điều chỉnh độ rộng bảng, màu nền cột mã luật và chế độ sáng/tối; không thay đổi API hoặc logic nghiệp vụ.
+
+## [Unreleased] – Tái thiết kế bảng Dynamic Rules
+- Rút gọn bảng quản lý luật theo các nhóm thông tin: quy tắc, giai đoạn, điều kiện, phạm vi, trạng thái và thao tác.
+- Chuyển tên trường và toán tử kỹ thuật thành nhãn tiếng Việt/ký hiệu dễ hiểu; không hiển thị trực tiếp biểu thức như `election.candidateCount GREATER_THAN_OR_EQUAL 2` trong danh sách chính.
+- Tinh chỉnh phân cấp mã luật, tên/mô tả, điều kiện dạng nhãn, trạng thái và nút thao tác; bổ sung hiển thị số luật theo bộ lọc.
+- Bổ sung kiểu hiển thị tương thích chế độ sáng/tối và cuộn ngang trên màn hình nhỏ; giữ nguyên API, dữ liệu và logic xử lý luật.
+
+## [Unreleased] – Phạm vi áp dụng Dynamic Rules
+- Phân loại luật GLOBAL/GROUP_ONLY, kết hợp hai nhóm theo AND và lưu cả hai tập trong snapshot.
+- Luật hiện có mặc định GROUP_ONLY; luật tạo mới mặc định GLOBAL; luật nhập hàng loạt mặc định GROUP_ONLY.
+- Bổ sung kiểm thử luật toàn cục và lọc luật không hợp lệ khỏi Rule Group.
+- GitHub Actions run #50305591151: backend test/build và frontend build đều thành công.
+
+## [Unreleased] – Phạm vi áp dụng Dynamic Rules
+- Bổ sung hai phạm vi `GLOBAL` và `GROUP_ONLY`; luật toàn cục tự động áp dụng theo giai đoạn, luật theo nhóm chỉ được đánh giá trong Rule Group được gắn với cuộc bầu cử.
+- Kết hợp luật toàn cục và nhóm luật theo phép AND; snapshot lưu chính xác cả hai tập luật tại thời điểm khóa.
+- Quy tắc nhập hàng loạt mặc định thuộc phạm vi Theo nhóm để bảo toàn hành vi của file nhập cũ.
+- Bổ sung kiểm thử cho luật toàn cục khi cuộc bầu cử chưa có Rule Set.
+
+## [Unreleased] – Xóa mềm Dynamic Rules
+- Bổ sung trường `deletedAt` để đánh dấu luật đã xóa mà không xóa bản ghi khỏi cơ sở dữ liệu.
+- API DELETE chuyển luật sang trạng thái đã xóa, đồng thời tắt luật; bổ sung API khôi phục luật ở trạng thái tắt.
+- Giao diện bổ sung tìm kiếm, lọc trạng thái (tất cả/đang bật/đã tắt/đã xóa mềm), sắp xếp mới nhất/cũ nhất, thao tác xóa có xác nhận và khôi phục.
+- Luật đã xóa không được chọn khi tạo nhóm mới; lịch sử thực thi và snapshot hiện có được giữ nguyên.
+
+## [Unreleased] – Enforce Dynamic Rules before opening elections
+- Khi Admin chuyển cuộc bầu cử sang OPEN, backend tạo snapshot và đánh giá giai đoạn BEFORE_ELECTION_OPEN trong cùng transaction Serializable.
+- Ngữ cảnh đánh giá gồm số ứng viên, số cử tri đủ điều kiện và thời lượng cuộc bầu cử.
+- Nếu có luật không đạt, API trả HTTP 409 kèm kết quả từng luật và không mở cuộc bầu cử; snapshot mới tạo được gỡ khóa để Admin chỉnh sửa và thử lại, đồng thời giữ lịch sử RuleExecution.
+- Bổ sung unit test cho AND/OR/NOT/SEQUENCE, fail-closed, snapshot và lịch sử thực thi; CI chạy test trước bước build backend.
+
 ## [Unreleased] – Chỉnh sửa lớp học bằng cửa sổ modal
 - Khi bấm Sửa tại một lớp, mở modal ở giữa màn hình với mã lớp và tên lớp; hỗ trợ lưu, hủy, nút đóng và bấm vùng nền để thoát.
 - Làm nổi bật nút Sửa của lớp đang được chỉnh sửa; giữ nguyên API cập nhật và chức năng thêm, xóa, nhập Excel.
@@ -131,3 +229,17 @@
 ## [Unreleased] – Đồng bộ Prisma Client và quản lý lớp học
 - Đồng bộ mã Prisma Client được sinh từ schema hiện tại, bổ sung các model còn thiếu, bao gồm Class và các model liên quan.
 - Cập nhật hỗ trợ quản lý lớp học, gán lớp cho sinh viên và lọc sinh viên theo lớp.
+## [Unreleased] – Hiển thị tên tài khoản tại lời chào Dashboard
+- Sửa lời chào Dashboard để luôn lấy `user.fullName` của tài khoản đang đăng nhập, bao gồm cả quản trị viên; không hardcode tên hoặc chức danh quản trị.
+- Đồng bộ câu chào theo ngôn ngữ giao diện Việt/Anh.
+
+## [Unreleased] – Tinh chỉnh thanh điều hướng
+- Thu gọn nút chuyển ngôn ngữ VI/EN, giảm cỡ chữ và đưa về dạng nút vuông bo góc.
+- Thiết kế lại sidebar: phân cấp thương hiệu/nhóm menu rõ hơn, biểu tượng dạng ô, trạng thái đang chọn nổi bật, hover nhẹ và khu vực tài khoản gọn gàng.
+- Bổ sung màu tương ứng cho chế độ tối và điều chỉnh kích thước trên màn hình nhỏ; không thay đổi chức năng điều hướng.
+
+- Điều chỉnh độ đậm chữ các mục menu sidebar: mục thường dùng weight 450, mục đang chọn 650 để danh sách nhẹ mắt và dễ phân cấp hơn.
+
+- Giảm độ đậm chữ trong bảng danh sách sinh viên: mã sinh viên, họ tên, lớp và dữ liệu hàng về kiểu chữ thường; giữ tiêu đề cột và nhãn trạng thái rõ ràng.
+
+- Thu gọn nút chuyển đổi ngôn ngữ VI/EN trên thanh quản trị xuống 24×24px, giảm cỡ chữ để cân đối với các nút tiện ích khác.
