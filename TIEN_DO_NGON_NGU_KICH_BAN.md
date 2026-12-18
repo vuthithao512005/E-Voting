@@ -16,6 +16,7 @@
 | 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | Kiểm thử end-to-end, hoàn thiện API docs, báo cáo và video demo. |
 
 ## Cập nhật Rules Engine – 18/12/2026
+- Bổ sung hướng triển khai xóa mềm Dynamic Rules: đánh dấu thời điểm xóa, ngừng áp dụng, giữ nguyên RuleExecution/snapshot và hỗ trợ khôi phục ở trạng thái tắt. Cần chạy migration và kiểm thử API/UI trước khi xác nhận hoàn thành.
 - Khi Admin chuyển cuộc bầu cử sang OPEN, backend khóa bộ luật, tạo snapshot và đánh giá giai đoạn `BEFORE_ELECTION_OPEN` trong cùng transaction Serializable.
 - Dữ liệu đánh giá gồm số ứng viên, số cử tri đủ điều kiện và thời lượng cuộc bầu cử.
 - Nếu luật không đạt, API trả HTTP 409 kèm kết quả từng luật; cuộc bầu cử không được mở. Snapshot mới tạo được gỡ khóa để Admin có thể chỉnh sửa và thử lại; lịch sử thực thi luật được giữ lại.
