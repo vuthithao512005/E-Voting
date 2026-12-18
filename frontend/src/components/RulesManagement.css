@@ -247,3 +247,36 @@
   font-weight: 400;
   line-height: 1.5;
 }
+
+
+/* Bulk import belongs to create page; clarify columns and improve actions */
+.rules-import-create { margin-top:22px; }
+.rules-import-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+.rules-import-heading h4 { margin:0 0 5px; }
+.rules-import-heading p { margin:0; color:#817a8d; font-size:12px; font-weight:400; }
+.rules-import-guide { margin-top:18px; padding-top:16px; border-top:1px solid #ebe8f0; }
+.rules-import-guide h5 { margin:0 0 10px; color:#40394d; font-size:13px; font-weight:700; }
+.rules-import-guide-table { overflow-x:auto; border:1px solid #e9e6ee; border-radius:9px; }
+.rules-import-guide table { width:100%; min-width:650px; border-collapse:collapse; font-size:11px; line-height:1.55; }
+.rules-import-guide th { padding:9px 11px; background:#f7f6fa; color:#625b6d; text-align:left; font-size:10px; font-weight:700; }
+.rules-import-guide td { padding:9px 11px; border-top:1px solid #efedf2; color:#5f586b; vertical-align:top; font-weight:400; }
+.rules-import-guide td:first-child { color:#373044; font-weight:650; white-space:nowrap; }
+.rules-import-guide td:nth-child(2) { white-space:nowrap; }
+.rules-import-example { margin:12px 0 6px; padding:10px 12px; border-radius:8px; background:#f7f6fa; color:#625b6d; font-size:11px; line-height:1.6; overflow-wrap:anywhere; }
+.rules-import-example strong { color:#40394d; }
+.rules-management .rules-data-table .rule-actions-heading { min-width:150px; width:150px; text-align:center; }
+.rules-management .rules-data-table tbody td:last-child { min-width:150px; }
+.rules-management .rule-actions { justify-content:center; flex-wrap:wrap; gap:7px; }
+.rules-management .rule-action-button { min-width:54px; padding:6px 10px; }
+.theme-dark .rules-import-guide { border-color:#4a475f; }
+.theme-dark .rules-import-guide h5 { color:#f1eff8; }
+.theme-dark .rules-import-guide-table { border-color:#514e69; }
+.theme-dark .rules-import-guide th { background:#393751; color:#d0ccda; }
+.theme-dark .rules-import-guide td { border-color:#48455e; color:#d0ccda; }
+.theme-dark .rules-import-guide td:first-child { color:#f1eff8; }
+.theme-dark .rules-import-example { background:#393751; color:#d0ccda; }
+.theme-dark .rules-import-example strong { color:#f1eff8; }
+@media(max-width:760px) {
+ .rules-import-heading { flex-direction:column; }
+ .rules-import-heading .secondary-button { width:100%; }
+}
