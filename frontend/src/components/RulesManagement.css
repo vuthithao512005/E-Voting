@@ -522,3 +522,84 @@
   .rules-import-selected { align-items: flex-start; flex-wrap: wrap; }
   .rules-import-selected strong { width: 100%; padding-left: 44px; }
 }
+
+
+/* Dynamic Rules file import: compact single-row layout */
+.rules-management .rules-import-create {
+  padding: 14px 16px;
+  gap: 10px;
+}
+.rules-import-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rules-import-heading h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.rules-import-heading > span {
+  color: #716b7d;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.rules-import-toolbar {
+  display: grid;
+  grid-template-columns: auto auto minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.rules-import-toolbar > button,
+.rules-import-toolbar .rules-file-picker,
+.rules-management .rules-import-submit {
+  min-height: 36px;
+  width: auto;
+  padding: 7px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rules-import-selected {
+  min-height: 36px;
+  padding: 6px 10px;
+  gap: 8px;
+  font-size: 11px;
+  overflow: hidden;
+}
+.rules-import-selected > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rules-import-selected strong {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.rules-management .rules-import-create .rules-csv-help {
+  display: none;
+}
+.theme-dark .rules-import-heading > span {
+  color: #c4c0d0;
+}
+@media (max-width: 680px) {
+  .rules-import-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .rules-import-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rules-import-selected {
+    grid-column: 1 / -1;
+  }
+  .rules-management .rules-import-submit {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .rules-import-toolbar > button,
+  .rules-import-toolbar .rules-file-picker {
+    width: 100%;
+  }
+}
