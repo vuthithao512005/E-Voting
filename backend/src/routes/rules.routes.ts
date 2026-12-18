@@ -180,8 +180,9 @@ router.patch("/:id", async (req, res) => {
   }).refine(value => Object.keys(value).length > 0);
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Dữ liệu cập nhật không hợp lệ." });
-  const existing = await prisma.rule.findUnique({ where: { id }, select: { id: true } });
+  const existing = await prisma.rule.findUnique({ where: { id }, select: { id: true, deletedAt: true } });
   if (!existing) return res.status(404).json({ message: "Không tìm thấy luật." });
+  if (existing.deletedAt) return res.status(409).json({ message: "Luật đã được xóa mềm. Hãy khôi phục trước khi chỉnh sửa." });
   const data = await prisma.rule.update({
     where: { id },
     data: parsed.data,
@@ -193,10 +194,21 @@ router.patch("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   const id = typeof req.params.id === "string" ? req.params.id : "";
   if (!z.string().uuid().safeParse(id).success) return res.status(400).json({ message: "ID luật không hợp lệ." });
-  const existing = await prisma.rule.findUnique({ where: { id }, select: { id: true } });
+  const existing = await prisma.rule.findUnique({ where: { id }, select: { id: true, deletedAt: true } });
   if (!existing) return res.status(404).json({ message: "Không tìm thấy luật." });
-  await prisma.rule.update({ where: { id }, data: { isActive: false } });
-  return res.json({ message: "Đã ngừng kích hoạt luật. Lịch sử thực thi được giữ nguyên." });
+  if (existing.deletedAt) return res.status(409).json({ message: "Luật đã được xóa trước đó." });
+  await prisma.rule.update({ where: { id }, data: { isActive: false, deletedAt: new Date() } });
+  return res.json({ message: "Đã xóa mềm luật. Luật ngừng áp dụng; dữ liệu và lịch sử thực thi được giữ nguyên." });
+});
+
+router.post("/:id/restore", async (req, res) => {
+  const id = typeof req.params.id === "string" ? req.params.id : "";
+  if (!z.string().uuid().safeParse(id).success) return res.status(400).json({ message: "ID luật không hợp lệ." });
+  const existing = await prisma.rule.findUnique({ where: { id }, select: { id: true, deletedAt: true } });
+  if (!existing) return res.status(404).json({ message: "Không tìm thấy luật." });
+  if (!existing.deletedAt) return res.status(409).json({ message: "Luật chưa bị xóa." });
+  const data = await prisma.rule.update({ where: { id }, data: { deletedAt: null, isActive: false } });
+  return res.json({ message: "Đã khôi phục luật ở trạng thái tắt. Admin có thể bật lại khi cần.", data });
 });
 
 router.get("/groups", async (_req, res) => {
