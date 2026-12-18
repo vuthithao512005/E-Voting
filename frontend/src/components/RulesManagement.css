@@ -603,3 +603,58 @@
     width: 100%;
   }
 }
+
+
+/* Make the Excel template download action visually obvious */
+.rules-management .rules-template-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #6557cb;
+  border-radius: 8px;
+  background: #eeeaff;
+  color: #493bad;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(70, 55, 160, .12);
+  transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.rules-management .rules-template-download > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: #6557cb;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+}
+.rules-management .rules-template-download:hover {
+  background: #e1dcff;
+  box-shadow: 0 4px 10px rgba(70, 55, 160, .18);
+  transform: translateY(-1px);
+}
+.rules-management .rules-template-download:focus-visible {
+  outline: 3px solid rgba(101, 87, 203, .3);
+  outline-offset: 2px;
+}
+.theme-dark .rules-management .rules-template-download {
+  border-color: #a69aff;
+  background: #403a68;
+  color: #f0edff;
+}
+.theme-dark .rules-management .rules-template-download > span {
+  background: #a69aff;
+  color: #282342;
+}
+@media (max-width: 680px) {
+  .rules-management .rules-template-download { width: 100%; }
+}
