@@ -43,7 +43,9 @@ function App() {
   const [electionDescription, setElectionDescription] = useState("");
   const [electionStart, setElectionStart] = useState("");
   const [electionEnd, setElectionEnd] = useState("");
-  const [newCandidates, setNewCandidates] = useState([{ candidateCode: "", fullName: "", manifesto: "" }]);
+  const [newCandidateStudentIds, setNewCandidateStudentIds] = useState<string[]>([]);
+  const [candidateClassFilter, setCandidateClassFilter] = useState("");
+  const [candidateStudentSearch, setCandidateStudentSearch] = useState("");
   const [eligibleStudentSearch, setEligibleStudentSearch] = useState("");
   const [newEligibleStudentIds, setNewEligibleStudentIds] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState("Tổng quan");
@@ -125,11 +127,10 @@ function App() {
           description: electionDescription.trim(),
           startAt: new Date(electionStart).toISOString(),
           endAt: new Date(electionEnd).toISOString(),
-          candidates: newCandidates.filter(item => item.candidateCode.trim() || item.fullName.trim()).map(item => ({
-            candidateCode: item.candidateCode.trim(),
-            fullName: item.fullName.trim(),
-            manifesto: item.manifesto.trim()
-          })),
+          candidates: newCandidateStudentIds.map(studentId => {
+            const student = students.find(item => item.id === studentId);
+            return { candidateCode: student.studentCode, fullName: student.fullName, manifesto: "" };
+          }),
           eligibleStudentIds: newEligibleStudentIds
         })
       });
@@ -139,7 +140,9 @@ function App() {
       setElectionDescription("");
       setElectionStart("");
       setElectionEnd("");
-      setNewCandidates([{ candidateCode: "", fullName: "", manifesto: "" }]);
+      setNewCandidateStudentIds([]);
+      setCandidateClassFilter("");
+      setCandidateStudentSearch("");
       setEligibleStudentSearch("");
       setNewEligibleStudentIds([]);
       setShowElectionForm(false);
@@ -915,18 +918,13 @@ function App() {
                   <label>Tên cuộc bầu cử<input required minLength={3} value={electionTitle} onChange={(e) => setElectionTitle(e.target.value)} placeholder="Ví dụ: Bầu ban cán sự lớp D18CNPM4"/></label>
                   <label>Mô tả<textarea value={electionDescription} onChange={(e) => setElectionDescription(e.target.value)} placeholder="Thông tin và mục đích cuộc bầu cử"/></label>
                   <div className="form-dates"><label>Thời gian bắt đầu<input required type="datetime-local" value={electionStart} onChange={(e) => setElectionStart(e.target.value)}/></label><label>Thời gian kết thúc<input required type="datetime-local" value={electionEnd} onChange={(e) => setElectionEnd(e.target.value)}/></label></div>
-                  <div className="panel-heading"><div><h3>2. Danh sách ứng viên</h3><p>Thêm các ứng viên ngay khi tạo cuộc bầu cử.</p></div><button type="button" className="secondary-button" onClick={() => setNewCandidates(items => [...items,{candidateCode:"",fullName:"",manifesto:""}])}>＋ Thêm ứng viên</button></div>
-                  {newCandidates.map((candidate,index)=><div className="election-form" key={index}>
-                    <div className="form-dates"><label>Mã ứng viên<input value={candidate.candidateCode} maxLength={30} onChange={e=>setNewCandidates(items=>items.map((item,i)=>i===index?{...item,candidateCode:e.target.value}:item))} placeholder="VD: UV01"/></label><label>Họ và tên<input value={candidate.fullName} minLength={2} maxLength={120} onChange={e=>setNewCandidates(items=>items.map((item,i)=>i===index?{...item,fullName:e.target.value}:item))} placeholder="Nhập họ tên ứng viên"/></label></div>
-                    <label>Chương trình hành động<textarea value={candidate.manifesto} maxLength={2000} onChange={e=>setNewCandidates(items=>items.map((item,i)=>i===index?{...item,manifesto:e.target.value}:item))} placeholder="Giới thiệu và chương trình hành động (không bắt buộc)"/></label>
-                    {newCandidates.length>1 && <button type="button" className="danger-action" onClick={()=>setNewCandidates(items=>items.filter((_,i)=>i!==index))}>Xóa ứng viên này</button>}
-                  </div>)}
-                  <div className="panel-heading"><div><h3>3. Danh sách sinh viên được bỏ phiếu</h3><p>Đã chọn {newEligibleStudentIds.length}/{students.length} sinh viên. Chỉ tài khoản được chọn mới có quyền tham gia.</p></div><button type="button" className="secondary-button" onClick={()=>{const visible=students.filter(s=>`${s.studentCode} ${s.fullName} ${s.email}`.toLowerCase().includes(eligibleStudentSearch.trim().toLowerCase()));setNewEligibleStudentIds(current=>visible.every(s=>current.includes(s.id))?current.filter(id=>!visible.some(s=>s.id===id)):[...new Set([...current,...visible.map(s=>s.id)])]);}}>{students.length && students.every(s=>newEligibleStudentIds.includes(s.id)) ? "Bỏ chọn tất cả" : "Chọn tất cả"}</button></div>
-                  <select value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select><input value={eligibleStudentSearch} onChange={e=>setEligibleStudentSearch(e.target.value)} placeholder="Tìm theo mã sinh viên, họ tên hoặc email..."/>
-                  <div className="eligible-roster">{students.filter(s=>(!studentClassFilter ? true : studentClassFilter === "UNASSIGNED" ? !s.classId : s.classId === studentClassFilter) && `${s.studentCode} ${s.fullName} ${s.email}`.toLowerCase().includes(eligibleStudentSearch.trim().toLowerCase())).map(student=><label className="election-row" key={student.id}><input type="checkbox" checked={newEligibleStudentIds.includes(student.id)} onChange={e=>setNewEligibleStudentIds(current=>e.target.checked?[...current,student.id]:current.filter(id=>id!==student.id))}/><div className="election-info"><strong>{student.fullName}</strong><p>{student.studentCode}</p><small>{student.email} · {student.class?.code || "Chưa phân lớp"}</small></div></label>)}
-                    {students.length===0 && <div className="empty-state">Chưa có tài khoản sinh viên. Hãy thêm sinh viên trước khi tạo danh sách cử tri.</div>}
-                  </div>
-                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowElectionForm(false)}>Hủy</button><button className="primary-button" type="submit" disabled={newCandidates.some(item=>Boolean(item.candidateCode.trim())!==Boolean(item.fullName.trim())) || newCandidates.some(item=>item.candidateCode.trim().length>0&&item.fullName.trim().length<2)}>Tạo cuộc bầu cử và lưu danh sách</button></div>
+                  <div className="panel-heading"><div><h3>2. Chọn ứng viên</h3><p>Chọn sinh viên theo lớp hoặc tìm kiếm. Mã ứng viên và họ tên được lấy từ hồ sơ sinh viên. Đã chọn {newCandidateStudentIds.length} ứng viên.</p></div></div>
+                  <div className="student-picker-toolbar"><select value={candidateClassFilter} onChange={e=>setCandidateClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select><input value={candidateStudentSearch} onChange={e=>setCandidateStudentSearch(e.target.value)} placeholder="Tìm ứng viên theo mã, họ tên hoặc email..."/></div>
+                  {(() => { const visible=students.filter(student=>(!candidateClassFilter?true:candidateClassFilter==="UNASSIGNED"?!student.classId:student.classId===candidateClassFilter)&&[student.studentCode,student.fullName,student.email].join(" ").toLowerCase().includes(candidateStudentSearch.trim().toLowerCase())); const allVisibleSelected=visible.length>0&&visible.every(student=>newCandidateStudentIds.includes(student.id)); return <><div className="student-picker-actions"><span>{visible.length} sinh viên phù hợp · {visible.filter(student=>newCandidateStudentIds.includes(student.id)).length} đã chọn trong kết quả</span><button type="button" className="secondary-button" disabled={!visible.length} onClick={()=>setNewCandidateStudentIds(current=>allVisibleSelected?current.filter(id=>!visible.some(student=>student.id===id)):[...new Set([...current,...visible.map(student=>student.id)])])}>{allVisibleSelected?"Bỏ chọn tất cả kết quả đã lọc":"Chọn tất cả kết quả đã lọc"}</button></div><div className="eligible-roster">{visible.map(student=><label className="election-row" key={student.id}><input type="checkbox" checked={newCandidateStudentIds.includes(student.id)} onChange={e=>setNewCandidateStudentIds(current=>e.target.checked?[...new Set([...current,student.id])]:current.filter(id=>id!==student.id))}/><div className="election-info"><strong>{student.fullName}</strong><p>{student.studentCode}</p><small>{student.email} · {student.class?.code||"Chưa phân lớp"}</small></div></label>)}{!visible.length&&<div className="empty-state">Không có sinh viên phù hợp với lớp và từ khóa đã chọn.</div>}</div></>; })()}
+                  <div className="panel-heading"><div><h3>3. Chọn danh sách cử tri</h3><p>Đã chọn {newEligibleStudentIds.length} cử tri. Danh sách này độc lập với danh sách ứng viên.</p></div></div>
+                  <div className="student-picker-toolbar"><select value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select><input value={eligibleStudentSearch} onChange={e=>setEligibleStudentSearch(e.target.value)} placeholder="Tìm cử tri theo mã, họ tên hoặc email..."/></div>
+                  {(() => { const visible=students.filter(student=>(!studentClassFilter?true:studentClassFilter==="UNASSIGNED"?!student.classId:student.classId===studentClassFilter)&&[student.studentCode,student.fullName,student.email].join(" ").toLowerCase().includes(eligibleStudentSearch.trim().toLowerCase())); const allVisibleSelected=visible.length>0&&visible.every(student=>newEligibleStudentIds.includes(student.id)); return <><div className="student-picker-actions"><span>{visible.length} sinh viên phù hợp · {visible.filter(student=>newEligibleStudentIds.includes(student.id)).length} đã chọn trong kết quả</span><button type="button" className="secondary-button" disabled={!visible.length} onClick={()=>setNewEligibleStudentIds(current=>allVisibleSelected?current.filter(id=>!visible.some(student=>student.id===id)):[...new Set([...current,...visible.map(student=>student.id)])])}>{allVisibleSelected?"Bỏ chọn tất cả kết quả đã lọc":"Chọn tất cả kết quả đã lọc"}</button></div><div className="eligible-roster">{visible.map(student=><label className="election-row" key={student.id}><input type="checkbox" checked={newEligibleStudentIds.includes(student.id)} onChange={e=>setNewEligibleStudentIds(current=>e.target.checked?[...new Set([...current,student.id])]:current.filter(id=>id!==student.id))}/><div className="election-info"><strong>{student.fullName}</strong><p>{student.studentCode}</p><small>{student.email} · {student.class?.code||"Chưa phân lớp"}</small></div></label>)}{!visible.length&&<div className="empty-state">Không có sinh viên phù hợp với lớp và từ khóa đã chọn.</div>}</div></>; })()}
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowElectionForm(false)}>Hủy</button><button className="primary-button" type="submit" disabled={newCandidateStudentIds.length===0}>Tạo cuộc bầu cử và lưu danh sách</button></div>
                 </form>}
                 </section>}
 
