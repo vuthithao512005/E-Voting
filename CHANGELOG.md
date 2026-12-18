@@ -216,3 +216,8 @@
 ## [Unreleased] – Hiển thị tên tài khoản tại lời chào Dashboard
 - Sửa lời chào Dashboard để luôn lấy `user.fullName` của tài khoản đang đăng nhập, bao gồm cả quản trị viên; không hardcode tên hoặc chức danh quản trị.
 - Đồng bộ câu chào theo ngôn ngữ giao diện Việt/Anh.
+
+## [Unreleased] – Tinh chỉnh thanh điều hướng
+- Thu gọn nút chuyển ngôn ngữ VI/EN, giảm cỡ chữ và đưa về dạng nút vuông bo góc.
+- Thiết kế lại sidebar: phân cấp thương hiệu/nhóm menu rõ hơn, biểu tượng dạng ô, trạng thái đang chọn nổi bật, hover nhẹ và khu vực tài khoản gọn gàng.
+- Bổ sung màu tương ứng cho chế độ tối và điều chỉnh kích thước trên màn hình nhỏ; không thay đổi chức năng điều hướng.
