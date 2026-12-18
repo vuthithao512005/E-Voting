@@ -159,3 +159,38 @@
   .rules-management .rules-data-table .rule-code-heading,
   .rules-management .rules-data-table .rule-code-cell { width: 100px; min-width: 100px; }
 }
+
+/* Dynamic Rules: clear typography in the create-rule form */
+.rules-management .rules-form h4 {
+  color: #302a3b;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.rules-management .rules-form label {
+  color: #51495e;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.rules-management .rules-form input,
+.rules-management .rules-form select,
+.rules-management .rules-form textarea {
+  color: #302a3b;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.rules-management .rules-form input::placeholder,
+.rules-management .rules-form textarea::placeholder {
+  color: #928b9c;
+  font-size: 12px;
+  font-weight: 400;
+}
+.theme-dark .rules-management .rules-form h4 { color: #f4f2fa; }
+.theme-dark .rules-management .rules-form label { color: #d0ccda; }
+.theme-dark .rules-management .rules-form input,
+.theme-dark .rules-management .rules-form select,
+.theme-dark .rules-management .rules-form textarea { color: #f1f0f7; }
+
