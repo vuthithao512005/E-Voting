@@ -1,3 +1,8 @@
+## [Unreleased] – Chuẩn hóa tài liệu tiến độ Ngôn ngữ kịch bản
+- Bổ sung cột liên kết chi tiết cho cả 8 giai đoạn trong bảng tiến độ chính.
+- Tách tài liệu nhiệm vụ theo từng mảng tại `docs/tien-do/`; giai đoạn 8 liên kết riêng phần kiểm thử/triển khai và giao diện quản trị.
+- Giữ một bảng tiến độ tổng hợp làm đầu mối; không tạo thêm bảng tổng hợp trùng lặp.
+
 ## [Unreleased] – Nhật ký request và sao lưu PostgreSQL
 - Bổ sung middleware ghi nhật ký request dạng JSON Lines: thời điểm, mã request, phương thức, đường dẫn không kèm query string, HTTP status và thời gian xử lý; không ghi token, mật khẩu hoặc request body.
 - Chia log theo ngày, chuyển file khi đạt 5 MB và phát sự kiện `request.logged` sau khi ghi thành công.
