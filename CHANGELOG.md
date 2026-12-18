@@ -1,3 +1,7 @@
+## [Unreleased] – Bỏ qua ô tiêu đề trống ở cuối file nhập sinh viên
+- Khi đối chiếu tiêu đề Excel/CSV, bỏ các ô trống liên tiếp ở cuối hàng tiêu đề; vẫn giữ nguyên kiểm tra tên và thứ tự các cột bắt buộc.
+- Hỗ trợ workbook có vùng định dạng hoặc ô trống thừa sau cột Mã lớp.
+
 ## [Unreleased] – Hiển thị tiêu đề Excel thực tế khi nhập sinh viên
 - Bổ sung nội dung tiêu đề mà bộ đọc XLSX thực tế nhận được vào thông báo lỗi, giúp xác định chính xác sai khác thay vì chỉ hiển thị tiêu đề mẫu.
 - Không thay đổi dữ liệu sinh viên hoặc tự động bỏ qua kiểm tra tiêu đề.
