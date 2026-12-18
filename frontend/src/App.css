@@ -1262,3 +1262,6 @@ td small { color: #625b6d !important; }
 .student-edit-active-button { min-height:34px; padding:0 13px; border:1px solid #6558cf; border-radius:8px; color:#fff; background:#6558cf; font-weight:700; cursor:pointer; box-shadow:0 0 0 3px rgba(101,88,207,.15); }
 .student-edit-active-button:hover { background:#5548bd; }
 @media(max-width:560px) { .student-edit-modal { padding:18px; } .student-edit-modal .form-dates { grid-template-columns:1fr; } }
+
+
+/* Class edit modal reuses the student edit modal layout */
