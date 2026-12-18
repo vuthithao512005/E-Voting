@@ -12,7 +12,8 @@ const createStudentSchema = z.object({
   studentCode: z.string().trim().min(2),
   fullName: z.string().trim().min(2),
   email: z.string().trim().email().transform(value => value.toLowerCase()),
-  password: z.string().min(8)
+  password: z.string().min(8),
+  classId: z.string().uuid().optional().nullable()
 });
 
 router.get("/", async (_req, res) => {
@@ -23,6 +24,7 @@ router.get("/", async (_req, res) => {
       fullName: true,
       email: true,
       role: true,
+      class: { select: { id: true, code: true, name: true } },
       createdAt: true,
       _count: { select: { participations: true } }
     },
@@ -38,7 +40,11 @@ router.post("/", async (req, res) => {
     return res.status(400).json({ message: "Du lieu sinh vien khong hop le.", errors: parsed.error.flatten() });
   }
 
-  const { password, ...data } = parsed.data;
+  const { password, classId, ...data } = parsed.data;
+  if (classId) {
+    const classExists = await prisma.class.findUnique({ where: { id: classId }, select: { id: true } });
+    if (!classExists) return res.status(400).json({ message: "Lop hoc khong ton tai." });
+  }
   const duplicate = await prisma.student.findFirst({
     where: {
       OR: [
@@ -61,13 +67,14 @@ router.post("/", async (req, res) => {
   const passwordHash = await bcrypt.hash(password, 12);
   try {
     const student = await prisma.student.create({
-      data: { ...data, passwordHash },
+      data: { ...data, passwordHash, classId: classId || null },
       select: {
         id: true,
         studentCode: true,
         fullName: true,
         email: true,
-        role: true
+        role: true,
+        class: { select: { id: true, code: true, name: true } }
       }
     });
     return res.status(201).json({ message: "Tao sinh vien thanh cong.", data: student });
