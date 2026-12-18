@@ -1265,3 +1265,127 @@ td small { color: #625b6d !important; }
 
 
 /* Class edit modal reuses the student edit modal layout */
+
+
+/* Sidebar polish and compact language switch */
+.navbar-actions .language-tool {
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e6e3fb;
+  border-radius: 8px;
+  color: #6258c9;
+  background: #f3f2ff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  line-height: 1;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.navbar-actions .language-tool:hover {
+  border-color: #c9c4fb;
+  background: #e9e7ff;
+  transform: translateY(-1px);
+}
+.sidebar {
+  width: 264px;
+  flex-basis: 264px;
+  padding: 24px 16px 18px;
+  border-right: 1px solid #eeedf3;
+  background: linear-gradient(180deg,#fff 0%,#fdfcff 100%);
+  box-shadow: 5px 0 24px rgba(48,42,85,.035);
+}
+.sidebar-brand {
+  height: 54px;
+  gap: 12px;
+  margin: 0 2px 16px;
+  padding: 0 10px 16px;
+  border-bottom: 1px solid #f0eef5;
+  color: #343047;
+  font-size: 16px;
+  font-weight: 850;
+  letter-spacing: .09em;
+}
+.sidebar-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(145deg,#6258d6,#9288f4);
+  box-shadow: 0 6px 14px rgba(105,94,220,.22);
+}
+.sidebar-logo svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sidebar-caption {
+  margin: 23px 10px 9px;
+  color: #9692a5;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .105em;
+}
+.side-link {
+  min-height: 43px;
+  gap: 12px;
+  margin: 3px 0;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #686579;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .005em;
+}
+.side-link span {
+  width: 27px;
+  height: 27px;
+  display: inline-grid;
+  flex: 0 0 27px;
+  place-items: center;
+  border-radius: 8px;
+  color: #89859a;
+  background: #f5f4f9;
+  font-size: 15px;
+  transition: color .18s ease, background .18s ease;
+}
+.side-link:hover {
+  color: #5f55c9;
+  border-color: #eeecfb;
+  background: #f8f7ff;
+}
+.side-link:hover span { color: #6258d6; background: #eeedff; }
+.side-link.active {
+  color: #5e54c8;
+  border-color: #e7e5ff;
+  background: linear-gradient(100deg,#f0efff,#f8f7ff);
+  box-shadow: inset 3px 0 0 #7367f0, 0 3px 9px rgba(76,68,160,.045);
+  font-weight: 750;
+}
+.side-link.active span { color: #fff; background: linear-gradient(145deg,#7367f0,#9288f4); }
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 15px 10px 4px;
+  border-top: 1px solid #eeedf3;
+}
+.sidebar-user { gap: 10px; padding: 10px; border: 1px solid #efedf5; border-radius: 12px; background: #faf9ff; }
+.sidebar-user strong { color: #403b55; font-size: 11px; }
+.sidebar-user small { color: #8d899e; font-size: 9px; }
+.sidebar-user .avatar { width: 34px; height: 34px; background: linear-gradient(145deg,#7367f0,#a49cf6); box-shadow: 0 3px 8px rgba(115,103,240,.18); }
+.theme-dark .sidebar { border-right-color: #48465f; background: linear-gradient(180deg,#302f45,#2c2b40); }
+.theme-dark .sidebar-brand { color: #f1f0f7; border-bottom-color: #48465f; }
+.theme-dark .sidebar-caption { color: #aaa7bd; }
+.theme-dark .side-link { color: #c2bfd0; }
+.theme-dark .side-link span { color: #aaa7bd; background: #393751; }
+.theme-dark .side-link:hover { color: #d9d5ff; border-color: #514d78; background: #393751; }
+.theme-dark .side-link.active { color: #e8e6ff; border-color: #514d78; background: linear-gradient(100deg,#403c68,#393751); box-shadow: inset 3px 0 0 #9288f4; }
+.theme-dark .side-link.active span { color: #fff; background: linear-gradient(145deg,#7367f0,#9288f4); }
+.theme-dark .sidebar-bottom { border-top-color: #48465f; }
+.theme-dark .sidebar-user { border-color: #48465f; background: #393751; }
+.theme-dark .sidebar-user strong { color: #f1f0f7; }
+.theme-dark .sidebar-user small { color: #b8b6c8; }
+.theme-dark .navbar-actions .language-tool { border-color: #514d78; color: #d9d5ff; background: #393751; }
+.theme-dark .navbar-actions .language-tool:hover { background: #45416d; }
+@media(max-width:760px) {
+  .sidebar { width: 218px; flex-basis: 218px; padding: 18px 11px; }
+  .sidebar-brand { font-size: 14px; }
+  .side-link { min-height: 40px; padding: 8px 9px; font-size: 11px; }
+}
