@@ -1,4 +1,10 @@
 ## [Unreleased] – Phạm vi áp dụng Dynamic Rules
+- Phân loại luật GLOBAL/GROUP_ONLY, kết hợp hai nhóm theo AND và lưu cả hai tập trong snapshot.
+- Luật hiện có mặc định GROUP_ONLY; luật tạo mới mặc định GLOBAL; luật nhập hàng loạt mặc định GROUP_ONLY.
+- Bổ sung kiểm thử luật toàn cục và lọc luật không hợp lệ khỏi Rule Group.
+- GitHub Actions run #50305591151: backend test/build và frontend build đều thành công.
+
+## [Unreleased] – Phạm vi áp dụng Dynamic Rules
 - Bổ sung hai phạm vi `GLOBAL` và `GROUP_ONLY`; luật toàn cục tự động áp dụng theo giai đoạn, luật theo nhóm chỉ được đánh giá trong Rule Group được gắn với cuộc bầu cử.
 - Kết hợp luật toàn cục và nhóm luật theo phép AND; snapshot lưu chính xác cả hai tập luật tại thời điểm khóa.
 - Quy tắc nhập hàng loạt mặc định thuộc phạm vi Theo nhóm để bảo toàn hành vi của file nhập cũ.
