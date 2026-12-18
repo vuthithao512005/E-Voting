@@ -122,6 +122,12 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
 });
 
 router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
+  const bulkElectionSchema = z.object({
+    title: z.string().trim().min(3).max(200),
+    description: z.string().trim().max(5000).optional(),
+    startAt: z.string().datetime({ offset: true }),
+    endAt: z.string().datetime({ offset: true })
+  });
   const rows = z.array(z.unknown()).max(200).safeParse(req.body?.rows);
   if (!rows.success || rows.data.length === 0) return res.status(400).json({ message: "File CSV phai co tu 1 den 200 dong du lieu." });
   const errors: Array<{ row: number; message: string }> = [];
