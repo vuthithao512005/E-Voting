@@ -1,3 +1,9 @@
+## [Unreleased] – Hoàn thiện quản lý sinh viên
+- Bổ sung checkbox chọn từng sinh viên và chọn/bỏ chọn toàn bộ kết quả đang hiển thị; giữ lựa chọn khi thay đổi bộ lọc.
+- Bổ sung tìm kiếm theo mã sinh viên, họ tên, email và lọc theo lớp trong danh sách quản lý.
+- Bổ sung biểu mẫu sửa mã sinh viên, họ tên, email, lớp; API cập nhật kiểm tra dữ liệu, lớp hợp lệ và trùng mã/email.
+- Giữ nguyên chức năng tạo tài khoản, nhập Excel/CSV và xóa sinh viên; cải thiện bố cục bảng và trạng thái các dòng được chọn.
+
 ## [Unreleased] – Thiết kế lại các danh sách theo bảng dữ liệu chuyên nghiệp
 - Chuẩn hóa cách hiển thị danh sách cuộc bầu cử, ứng viên và cử tri theo dạng hàng dữ liệu có phân cấp thông tin, trạng thái và thao tác rõ ràng.
 - Đồng bộ kiểu bảng dữ liệu của danh sách sinh viên: tiêu đề cột nổi bật, đường phân cách, khoảng cách ô và hiệu ứng rê chuột dễ theo dõi.
