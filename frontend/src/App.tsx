@@ -284,22 +284,83 @@ function App() {
     finally { setBulkBusy(false); }
   }
 
+  function downloadBulkTemplate(kind: ImportKind) {
+    const templates: Record<ImportKind, { headers: string[]; sample: string[]; fileName: string }> = {
+      students: {
+        headers: ["Mã sinh viên", "Họ và tên", "Email", "Mật khẩu"],
+        sample: ["SV001", "Nguyễn Văn A", "sv001@example.com", "Matkhau123"],
+        fileName: "mau-nhap-sinh-vien.csv"
+      },
+      elections: {
+        headers: ["Tên cuộc bầu cử", "Mô tả", "Thời gian bắt đầu", "Thời gian kết thúc"],
+        sample: ["Bầu ban cán sự lớp", "Bầu ban cán sự học kỳ 2", "2026-12-15T08:00:00.000Z", "2026-12-16T08:00:00.000Z"],
+        fileName: "mau-nhap-cuoc-bau-cu.csv"
+      },
+      candidates: {
+        headers: ["Mã ứng viên", "Họ và tên ứng viên", "Chương trình hành động"],
+        sample: ["UV001", "Nguyễn Văn A", "Phấn đấu vì tập thể"]
+        ,fileName: "mau-nhap-ung-vien.csv"
+      }
+    };
+    const item = templates[kind];
+    const csv = "\uFEFF" + [item.headers, item.sample].map(row => row.map(value => '"' + value.replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = item.fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   function renderBulkImport(kind: ImportKind) {
-    const headers = kind === "students" ? "studentCode,fullName,email,password" : kind === "elections" ? "title,description,startAt,endAt" : "candidateCode,fullName,manifesto";
+    const config = kind === "students" ? {
+      headers: ["Mã sinh viên", "Họ và tên", "Email", "Mật khẩu"],
+      keys: ["studentCode", "fullName", "email", "password"],
+      descriptions: ["Mã định danh của sinh viên; không được trùng.", "Họ tên đầy đủ của sinh viên.", "Địa chỉ email hợp lệ.", "Mật khẩu ban đầu, tối thiểu 8 ký tự."],
+      sample: "SV001,Nguyễn Văn A,sv001@example.com,Matkhau123",
+      limit: "Tối đa 500 sinh viên mỗi lần nhập."
+    } : kind === "elections" ? {
+      headers: ["Tên cuộc bầu cử", "Mô tả", "Thời gian bắt đầu", "Thời gian kết thúc"],
+      keys: ["title", "description", "startAt", "endAt"],
+      descriptions: ["Tên hiển thị của cuộc bầu cử.", "Thông tin giới thiệu; có thể để trống.", "Thời điểm bắt đầu, theo định dạng ISO 8601 và có múi giờ.", "Thời điểm kết thúc, theo định dạng ISO 8601 và có múi giờ; phải sau thời gian bắt đầu."],
+      sample: "Bầu ban cán sự lớp,Bầu ban cán sự học kỳ 2,2026-12-15T08:00:00.000Z,2026-12-16T08:00:00.000Z",
+      limit: "Tối đa 200 cuộc bầu cử mỗi lần nhập."
+    } : {
+      headers: ["Mã ứng viên", "Họ và tên ứng viên", "Chương trình hành động"],
+      keys: ["candidateCode", "fullName", "manifesto"],
+      descriptions: ["Mã định danh của ứng viên trong cuộc bầu cử; không được trùng.", "Họ tên đầy đủ của ứng viên.", "Nội dung giới thiệu/chương trình hành động; có thể để trống."],
+      sample: "UV001,Nguyễn Văn A,Phấn đấu vì tập thể",
+      limit: "Tối đa 500 ứng viên mỗi lần nhập."
+    };
+    const headers = config.headers.join(",");
     return <div className="bulk-import-panel">
       {kind === "candidates" && <label>Cuộc bầu cử<select value={selectedElectionId} onChange={e=>{setSelectedElectionId(e.target.value);setBulkRows([]);setBulkErrors([]);setBulkFileName("");}}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
       <div className="muted-note">
-        <p><strong>Hướng dẫn chuẩn bị file CSV</strong></p>
-        <p>File cần được lưu ở định dạng CSV mã hóa UTF-8 và có một dòng tiêu đề ở đầu file. Hãy đặt tên các cột đúng như mẫu bên dưới, theo đúng thứ tự.</p>
-        {kind === "elections" ? <><div className="table-wrap"><table><thead><tr><th>Tên cột trong file</th><th>Nội dung cần nhập</th></tr></thead><tbody><tr><td><code>title</code></td><td>Tên cuộc bầu cử</td></tr><tr><td><code>description</code></td><td>Mô tả cuộc bầu cử</td></tr><tr><td><code>startAt</code></td><td>Thời gian bắt đầu</td></tr><tr><td><code>endAt</code></td><td>Thời gian kết thúc</td></tr></tbody></table></div><p>Thời gian bắt đầu và kết thúc phải theo định dạng ISO 8601, có ghi rõ múi giờ. Ví dụ: <code>2026-12-15T08:00:00.000Z</code>. Thời gian kết thúc phải sau thời gian bắt đầu.</p></> : kind === "students" ? <><div className="table-wrap"><table><thead><tr><th>Tên cột trong file</th><th>Nội dung cần nhập</th></tr></thead><tbody><tr><td><code>studentCode</code></td><td>Mã sinh viên</td></tr><tr><td><code>fullName</code></td><td>Họ và tên</td></tr><tr><td><code>email</code></td><td>Địa chỉ email</td></tr><tr><td><code>password</code></td><td>Mật khẩu (ít nhất 8 ký tự)</td></tr></tbody></table></div></> : <><div className="table-wrap"><table><thead><tr><th>Tên cột trong file</th><th>Nội dung cần nhập</th></tr></thead><tbody><tr><td><code>candidateCode</code></td><td>Mã ứng viên</td></tr><tr><td><code>fullName</code></td><td>Họ và tên ứng viên</td></tr><tr><td><code>manifesto</code></td><td>Chương trình hành động (có thể để trống)</td></tr></tbody></table></div></>}
-        <p>Dòng tiêu đề bắt buộc: <code>{headers}</code></p>
-        <p>Ví dụ dòng tiêu đề và dữ liệu:</p>
-        <pre className="csv-example">{kind === "elections" ? "title,description,startAt,endAt\nBầu ban cán sự lớp,Bầu ban cán sự học kỳ 2,2026-12-15T08:00:00.000Z,2026-12-16T08:00:00.000Z" : kind === "students" ? "studentCode,fullName,email,password\nSV001,Nguyen Van A,sv001@example.com,Matkhau123" : "candidateCode,fullName,manifesto\nUV001,Nguyen Van A,Phấn đấu vì tập thể"}</pre>
+        <p><strong>Hướng dẫn nhập dữ liệu bằng Excel</strong></p>
+        <p>1. Nhấn <strong>Tải file mẫu Excel (CSV)</strong> để lấy sẵn tên cột và ví dụ.</p>
+        <p>2. Mở file bằng Excel, thay dòng ví dụ bằng dữ liệu thật. Không đổi tên cột và không xóa dòng tiêu đề.</p>
+        <p>3. Lưu lại dưới định dạng <strong>CSV UTF-8 (Comma delimited)</strong>, sau đó chọn file để tải lên.</p>
+        <p><strong>Ý nghĩa các cột:</strong></p>
+        <div className="table-wrap"><table><thead><tr><th>Tên cột trong file</th><th>Cần nhập nội dung gì?</th></tr></thead><tbody>
+          {config.headers.map((header, index) => <tr key={header}><td><strong>{header}</strong></td><td>{config.descriptions[index]}</td></tr>)}
+        </tbody></table></div>
+        {kind === "elections" && <p>Ví dụ thời gian: <code>2026-12-15T08:00:00.000Z</code>. Ký hiệu <code>Z</code> cho biết múi giờ UTC. Thời gian kết thúc phải sau thời gian bắt đầu.</p>}
+        {kind === "students" && <p>Mật khẩu cần ít nhất 8 ký tự. Hệ thống sẽ mã hóa mật khẩu trước khi lưu.</p>}
+        <p><strong>Giới hạn:</strong> {config.limit}</p>
+        <p><strong>Dòng tiêu đề:</strong></p>
+        <pre className="csv-example">{headers}</pre>
+        <p><strong>Ví dụ một dòng dữ liệu:</strong></p>
+        <pre className="csv-example">{config.sample}</pre>
+        <p>Không tự thêm, bớt hoặc đổi thứ tự cột. Các cột trong file phải khớp với mẫu.</p>
       </div>
-      <input type="file" accept=".csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=parseImportCsv(await file.text());const expectedHeaders=headers.split(",");const actualHeaders=(all[0]||[]).map(value=>value.trim());const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors([...(expectedHeaders.join("|")===actualHeaders.join("|")?[]:[`Dòng tiêu đề phải đúng: ${expectedHeaders.join(",")}`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file CSV."]);}}} />
+      <div className="bulk-import-actions">
+        <button type="button" className="secondary-button" onClick={() => downloadBulkTemplate(kind)}>Tải file mẫu Excel (CSV)</button>
+        <label>Chọn file CSV<input type="file" accept=".csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=parseImportCsv(await file.text());const expectedHeaders=config.headers;const actualHeaders=(all[0]||[]).map(value=>value.trim());const legacyHeaders=config.keys;const isVietnamese=expectedHeaders.join("|")===actualHeaders.join("|");const isLegacy=legacyHeaders.join("|")===actualHeaders.join("|");const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Hãy tải file mẫu để sử dụng đúng tên và thứ tự cột: ${expectedHeaders.join(", ")}.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file CSV."]);}}} /></label>
+        <span>{bulkFileName || "Chưa chọn file"}</span>
+      </div>
       {bulkFileName && <p className="muted-note">File: {bulkFileName} · {bulkRows.length} dòng dữ liệu</p>}
       {bulkErrors.length>0 && <div className="alert-error"><strong>Phát hiện lỗi:</strong>{bulkErrors.map((err,i)=><p key={i}>{err}</p>)}</div>}
-      {bulkRows.length>0 && <><div className="table-wrap"><table><thead><tr>{headers.split(",").map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{bulkRows.slice(0,10).map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{kind==="students"&&j===3?"••••••••":cell}</td>)}</tr>)}</tbody></table></div><p className="muted-note">Xem trước tối đa 10 dòng.</p></>}
+      {bulkRows.length>0 && <><div className="table-wrap"><table><thead><tr>{config.headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{bulkRows.slice(0,10).map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{kind==="students"&&j===3?"••••••••":cell}</td>)}</tr>)}</tbody></table></div><p className="muted-note">Xem trước tối đa 10 dòng.</p></>}
       <button type="button" className="primary-button" disabled={!bulkRows.length||!!bulkErrors.length||bulkBusy||(kind==="candidates"&&!selectedElectionId)} onClick={()=>confirmBulkImport(kind)}>{bulkBusy?"Đang nhập...":`Xác nhận nhập ${bulkRows.length} dòng`}</button>
     </div>;
   }
