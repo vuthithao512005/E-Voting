@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
 import RulesManagement from "./components/RulesManagement";
+import { downloadXlsxTemplate, parseXlsx } from "./utils/spreadsheet";
 
 const API_URL = "http://localhost:3000";
 
@@ -222,7 +223,15 @@ function App() {
 
   type ImportKind = "students" | "elections" | "candidates";
 
-  function validateBulkRows(kind: ImportKind, rows: string[][]): string[] {
+  async function readBulkRows(file: File, kind: ImportKind) {
+    if (!file.name.toLowerCase().endsWith(".xlsx")) return parseImportCsv(await file.text());
+    const rows = await parseXlsx(file);
+    return kind === "elections" ? rows.map((row,index) => index === 0 ? row : row.map((value,column) =>
+      (column === 2 || column === 3) && /^\d+(\.\d+)?$/.test(value) ? new Date(Date.UTC(1899,11,30)+Number(value)*86400000).toISOString() : value
+    )) : rows;
+  }
+
+  function validateBulkRows(kind: ImportKind, rows: string[][]) {
     const errors: string[] = [];
     const expected = kind === "students" ? 4 : kind === "elections" ? 4 : 3;
     const maxRows = kind === "elections" ? 200 : 500;
@@ -285,31 +294,12 @@ function App() {
   }
 
   function downloadBulkTemplate(kind: ImportKind) {
-    const templates: Record<ImportKind, { headers: string[]; sample: string[]; fileName: string }> = {
-      students: {
-        headers: ["Mã sinh viên", "Họ và tên", "Email", "Mật khẩu"],
-        sample: ["SV001", "Nguyễn Văn A", "sv001@example.com", "Matkhau123"],
-        fileName: "mau-nhap-sinh-vien.csv"
-      },
-      elections: {
-        headers: ["Tên cuộc bầu cử", "Mô tả", "Thời gian bắt đầu", "Thời gian kết thúc"],
-        sample: ["Bầu ban cán sự lớp", "Bầu ban cán sự học kỳ 2", "2026-12-15T08:00:00.000Z", "2026-12-16T08:00:00.000Z"],
-        fileName: "mau-nhap-cuoc-bau-cu.csv"
-      },
-      candidates: {
-        headers: ["Mã ứng viên", "Họ và tên ứng viên", "Chương trình hành động"],
-        sample: ["UV001", "Nguyễn Văn A", "Phấn đấu vì tập thể"]
-        ,fileName: "mau-nhap-ung-vien.csv"
-      }
+    const templates: Record<ImportKind,{headers:string[];sample:string[];fileName:string}> = {
+      students:{headers:["Mã sinh viên","Họ và tên","Email","Mật khẩu"],sample:["SV001","Nguyễn Văn A","sv001@example.com","Matkhau123"],fileName:"mau-nhap-sinh-vien.xlsx"},
+      elections:{headers:["Tên cuộc bầu cử","Mô tả","Thời gian bắt đầu","Thời gian kết thúc"],sample:["Bầu ban cán sự lớp","Bầu ban cán sự học kỳ 2","2026-12-15T08:00:00.000Z","2026-12-16T08:00:00.000Z"],fileName:"mau-nhap-cuoc-bau-cu.xlsx"},
+      candidates:{headers:["Mã ứng viên","Họ và tên ứng viên","Chương trình hành động"],sample:["UV001","Nguyễn Văn A","Phấn đấu vì tập thể"],fileName:"mau-nhap-ung-vien.xlsx"}
     };
-    const item = templates[kind];
-    const csv = "\uFEFF" + [item.headers, item.sample].map(row => row.map(value => '"' + value.replace(/"/g, '""') + '"').join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = item.fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    const item=templates[kind];downloadXlsxTemplate(item.headers,item.sample,item.fileName);
   }
 
   function renderBulkImport(kind: ImportKind) {
@@ -335,15 +325,10 @@ function App() {
     const headers = config.headers.join(",");
     return <div className="bulk-import-panel">
       {kind === "candidates" && <label>Cuộc bầu cử<select value={selectedElectionId} onChange={e=>{setSelectedElectionId(e.target.value);setBulkRows([]);setBulkErrors([]);setBulkFileName("");}}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
-      <div className="muted-note">
-        <p><strong>Thứ tự các cột cần nhập:</strong> {config.headers.join(" → ")}</p>
-        <p><strong>Ví dụ:</strong></p>
-        <pre className="csv-example">{headers}{ "\n" }{config.sample}</pre>
-        <p>{config.limit} · Lưu file dưới định dạng CSV UTF-8.</p>
-      </div>
+      <div className="bulk-import-guide"><strong>Hướng dẫn chuẩn bị dữ liệu</strong><small>Điền đúng thứ tự các cột trước khi tải tệp lên.</small><div className="bulk-guide-fields">{config.headers.map((header,index)=><div className="bulk-guide-field" key={header}><span>{index+1}</span><div><b>{header}</b><small>{config.descriptions[index]}</small></div></div>)}</div><footer>{config.limit} · Hỗ trợ Excel (.xlsx) và CSV UTF-8</footer></div>
       <div className="bulk-import-actions">
-        <button type="button" className="secondary-button" onClick={() => downloadBulkTemplate(kind)}>Tải file mẫu Excel (CSV)</button>
-        <label>Chọn file CSV<input type="file" accept=".csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=parseImportCsv(await file.text());const expectedHeaders=config.headers;const actualHeaders=(all[0]||[]).map(value=>value.trim());const legacyHeaders=config.keys;const isVietnamese=expectedHeaders.join("|")===actualHeaders.join("|");const isLegacy=legacyHeaders.join("|")===actualHeaders.join("|");const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Hãy tải file mẫu để sử dụng đúng tên và thứ tự cột: ${expectedHeaders.join(", ")}.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file CSV."]);}}} /></label>
+        <button type="button" className="secondary-button" onClick={() => downloadBulkTemplate(kind)}>Tải file mẫu Excel</button>
+        <label>Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=await readBulkRows(file,kind);const expectedHeaders=config.headers;const actualHeaders=(all[0]||[]).map(value=>value.trim());const legacyHeaders=config.keys;const isVietnamese=expectedHeaders.join("|")===actualHeaders.join("|");const isLegacy=legacyHeaders.join("|")===actualHeaders.join("|");const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Hãy tải file mẫu để sử dụng đúng tên và thứ tự cột: ${expectedHeaders.join(", ")}.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file Excel/CSV."]);}}} /></label>
         <span>{bulkFileName || "Chưa chọn file"}</span>
       </div>
       {bulkFileName && <p className="muted-note">File: {bulkFileName} · {bulkRows.length} dòng dữ liệu</p>}

@@ -43,3 +43,4 @@
 .theme-dark .rules-file-picker,.theme-dark .rules-import-report { color: #f1f0f7 !important; background: #393751; border-color: #55536c; }
 .theme-dark .rules-csv-fields,.theme-dark .rules-csv-help,.theme-dark .rules-import-actions > span { color: #b8b6c8; }
 @media(max-width:760px) { .rules-csv-fields { grid-template-columns: 1fr; } }
+.rules-import .rules-csv-fields{padding:13px 15px;border:1px solid #e8e1f2;border-radius:10px;background:#fff;line-height:1.7}.rules-import .rules-csv-fields p{margin:3px 0;color:#51495e;font-weight:650}.rules-import .rules-csv-fields small{color:#81778f;font-size:10px}.theme-dark .rules-import .rules-csv-fields{background:#393751;border-color:#55536c}.theme-dark .rules-import .rules-csv-fields p,.theme-dark .rules-import .rules-csv-fields small{color:#c5c1d4}

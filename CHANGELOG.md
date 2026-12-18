@@ -1,3 +1,9 @@
+## [Unreleased] – Hỗ trợ nhập Excel và làm mới hướng dẫn
+- Bổ sung nhập trực tiếp tệp Excel .xlsx cho sinh viên, cuộc bầu cử, ứng viên và Dynamic Rules; tiếp tục hỗ trợ CSV UTF-8.
+- Bổ sung file mẫu Excel tiếng Việt cho cả bốn loại dữ liệu.
+- Thiết kế lại hướng dẫn nhập liệu thành các khối trực quan, nêu thứ tự cột, ý nghĩa trường, giới hạn và định dạng tệp.
+- Giữ nguyên API nhập hàng loạt và cơ chế kiểm tra, báo lỗi theo từng dòng.
+
 ## [Unreleased] – Chuẩn hóa mã Dynamic Rule
 - Đổi mã tự động sang dạng RULE001, RULE002...; tự chọn số thứ tự tiếp theo chưa được sử dụng khi tạo thủ công hoặc nhập CSV.
 
