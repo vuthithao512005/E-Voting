@@ -112,6 +112,63 @@ router.post("/", async (req, res) => {
   return res.status(201).json({ message: "Đã tạo luật động.", data: rule });
 });
 
+
+router.post("/bulk", async (req, res) => {
+  const rows = z.array(z.unknown()).max(500).safeParse(req.body?.rows);
+  if (!rows.success || rows.data.length === 0) {
+    return res.status(400).json({ message: "File CSV phải có từ 1 đến 500 dòng dữ liệu." });
+  }
+  const errors: Array<{ row: number; message: string }> = [];
+  const created: Array<{ code: string; name: string }> = [];
+  const seenCodes = new Set<string>();
+
+  for (let index = 0; index < rows.data.length; index++) {
+    const schema = z.object({
+      code: z.string().trim().toUpperCase().regex(/^[A-Z][A-Z0-9_]{2,30}$/),
+      name: z.string().trim().min(3).max(120),
+      phase: phaseSchema,
+      field: z.string().min(1),
+      operator: operatorSchema,
+      value: z.number().finite(),
+      failureMessage: z.string().trim().min(3).max(500),
+      description: z.string().trim().max(1000).optional().or(z.literal(""))
+    });
+    const parsed = schema.safeParse(rows.data[index]);
+    if (!parsed.success) {
+      errors.push({ row: index + 2, message: "Thiếu hoặc sai mã luật, tên, giai đoạn, trường, toán tử, giá trị hoặc thông báo." });
+      continue;
+    }
+    const item = parsed.data;
+    const codeKey = item.code.toUpperCase();
+    if (seenCodes.has(codeKey)) {
+      errors.push({ row: index + 2, message: "Mã luật bị trùng trong file CSV." });
+      continue;
+    }
+    seenCodes.add(codeKey);
+    const condition = { field: item.field, operator: item.operator, value: item.value };
+    const invalid = validConditions(item.phase, [condition]);
+    if (invalid) { errors.push({ row: index + 2, message: invalid }); continue; }
+    const duplicate = await prisma.rule.findUnique({ where: { code: item.code }, select: { id: true } });
+    if (duplicate) { errors.push({ row: index + 2, message: "Mã luật đã tồn tại trong hệ thống." }); continue; }
+
+    try {
+      await prisma.rule.create({
+        data: {
+          code: item.code, name: item.name, description: item.description || undefined,
+          phase: item.phase, failureMessage: item.failureMessage,
+          conditions: { create: [{ field: item.field, operator: item.operator, value: item.value as any, conditionOrder: 0 }] }
+        }
+      });
+      created.push({ code: item.code, name: item.name });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+        errors.push({ row: index + 2, message: "Mã luật vừa được tạo bởi một yêu cầu khác." });
+      } else throw error;
+    }
+  }
+  return res.json({ message: "Đã xử lý danh sách luật.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors });
+});
+
 router.patch("/:id", async (req, res) => {
   const id = typeof req.params.id === "string" ? req.params.id : "";
   if (!z.string().uuid().safeParse(id).success) return res.status(400).json({ message: "ID luật không hợp lệ." });
