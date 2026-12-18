@@ -224,10 +224,22 @@ router.get("/elections/:id", async (req, res) => {
   if (!election) return res.status(404).json({ message: "Không tìm thấy cuộc bầu cử." });
   const ruleSet = await prisma.electionRuleSet.findUnique({ where: { electionId } });
   if (!ruleSet) return res.json({ data: null });
-  const [openGroup, resultGroup] = await Promise.all([
-    ruleSet.openGroupId ? loadRuleGroupTree(prisma, ruleSet.openGroupId) : null,
-    ruleSet.resultGroupId ? loadRuleGroupTree(prisma, ruleSet.resultGroupId) : null
-  ]);
+  let openGroup: any = null;
+  let resultGroup: any = null;
+  if (ruleSet.isLocked) {
+    const version = await prisma.ruleVersion.findFirst({
+      where: { ruleSetId: ruleSet.id },
+      orderBy: { version: "desc" }
+    });
+    const snapshot = version?.snapshot as Record<string, unknown> | undefined;
+    openGroup = snapshot?.BEFORE_ELECTION_OPEN || null;
+    resultGroup = snapshot?.BEFORE_RESULT_PUBLICATION || null;
+  } else {
+    [openGroup, resultGroup] = await Promise.all([
+      ruleSet.openGroupId ? loadRuleGroupTree(prisma, ruleSet.openGroupId) : null,
+      ruleSet.resultGroupId ? loadRuleGroupTree(prisma, ruleSet.resultGroupId) : null
+    ]);
+  }
   return res.json({ data: { ...ruleSet, openGroup, resultGroup } });
 });
 

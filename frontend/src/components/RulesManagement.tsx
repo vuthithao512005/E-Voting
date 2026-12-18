@@ -58,6 +58,10 @@ export default function RulesManagement({ token, elections }: Props) {
   const [selectedElectionId, setSelectedElectionId] = useState("");
   const [openGroupId, setOpenGroupId] = useState("");
   const [resultGroupId, setResultGroupId] = useState("");
+  const [rulesLocked, setRulesLocked] = useState(false);
+  const [testGroupId, setTestGroupId] = useState("");
+  const [testContext, setTestContext] = useState(`{"election":{"candidateCount":3,"eligibleVoterCount":20,"durationHours":24,"participationCount":10,"ballotCount":10,"turnoutPercentage":50}}`);
+  const [testResult, setTestResult] = useState<any>(null);
   const [executions, setExecutions] = useState<any[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -121,6 +125,7 @@ export default function RulesManagement({ token, elections }: Props) {
         if (active) {
           setOpenGroupId(data.data?.openGroupId || "");
           setResultGroupId(data.data?.resultGroupId || "");
+          setRulesLocked(Boolean(data.data?.isLocked));
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Không tải được bộ luật.");
@@ -191,6 +196,21 @@ export default function RulesManagement({ token, elections }: Props) {
     } finally { setBusy(false); }
   }
 
+  async function runRuleTest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(""); setMessage(""); setTestResult(null);
+    try {
+      const context = JSON.parse(testContext) as Record<string, unknown>;
+      const result = await request("/api/rules/test", {
+        method: "POST",
+        body: JSON.stringify({ groupId: testGroupId, context })
+      });
+      setTestResult(result.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể kiểm thử luật. Hãy kiểm tra JSON đầu vào.");
+    }
+  }
+
   async function loadHistory() {
     setError("");
     try {
@@ -215,6 +235,7 @@ export default function RulesManagement({ token, elections }: Props) {
     <div className="rules-tabs">
       <button className={activeTab === "rules" ? "active" : ""} onClick={() => setActiveTab("rules")}>Danh sách luật</button>
       <button className={activeTab === "groups" ? "active" : ""} onClick={() => setActiveTab("groups")}>Nhóm luật & cuộc bầu cử</button>
+      <button className={activeTab === "test" ? "active" : ""} onClick={() => setActiveTab("test")}>Kiểm thử luật</button>
       <button className={activeTab === "history" ? "active" : ""} onClick={() => { setActiveTab("history"); void loadHistory(); }}>Lịch sử thực thi</button>
     </div>
 
@@ -273,16 +294,36 @@ export default function RulesManagement({ token, elections }: Props) {
 
       <div className="rules-section-title"><h4>Gắn bộ luật vào cuộc bầu cử</h4><span>Bộ luật được chốt phiên bản khi cuộc bầu cử chuyển sang trạng thái Đang mở.</span></div>
       <form className="rules-form" onSubmit={saveElectionRules}>
-        <label>Cuộc bầu cử<select value={selectedElectionId} onChange={event => setSelectedElectionId(event.target.value)}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(election => <option key={election.id} value={election.id}>{election.title} ({election.status})</option>)}</select></label>
+        {rulesLocked && <div className="alert-error">Bộ luật đã được khóa theo snapshot khi cuộc bầu cử bắt đầu. Không thể thay đổi cấu hình của cuộc bầu cử này.</div>}
+        <label>Cuộc bầu cử<select disabled={rulesLocked} value={selectedElectionId} onChange={event => setSelectedElectionId(event.target.value)}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(election => <option key={election.id} value={election.id}>{election.title} ({election.status})</option>)}</select></label>
         <div className="rules-form-grid">
-          <label>Nhóm luật trước khi mở<select value={openGroupId} onChange={event => setOpenGroupId(event.target.value)}><option value="">Không áp dụng</option>{availableGroups.filter(group => group.phase === "BEFORE_ELECTION_OPEN").map(group => <option key={group.id} value={group.id}>{group.name} · {group.operator}</option>)}</select></label>
-          <label>Nhóm luật trước khi công bố kết quả<select value={resultGroupId} onChange={event => setResultGroupId(event.target.value)}><option value="">Không áp dụng</option>{availableGroups.filter(group => group.phase === "BEFORE_RESULT_PUBLICATION").map(group => <option key={group.id} value={group.id}>{group.name} · {group.operator}</option>)}</select></label>
+          <label>Nhóm luật trước khi mở<select disabled={rulesLocked} value={openGroupId} onChange={event => setOpenGroupId(event.target.value)}><option value="">Không áp dụng</option>{availableGroups.filter(group => group.phase === "BEFORE_ELECTION_OPEN").map(group => <option key={group.id} value={group.id}>{group.name} · {group.operator}</option>)}</select></label>
+          <label>Nhóm luật trước khi công bố kết quả<select disabled={rulesLocked} value={resultGroupId} onChange={event => setResultGroupId(event.target.value)}><option value="">Không áp dụng</option>{availableGroups.filter(group => group.phase === "BEFORE_RESULT_PUBLICATION").map(group => <option key={group.id} value={group.id}>{group.name} · {group.operator}</option>)}</select></label>
         </div>
-        <div className="form-actions"><button className="primary-button" disabled={busy || !selectedElectionId}>{busy ? "Đang lưu..." : "Lưu bộ luật"}</button></div>
+        <div className="form-actions"><button className="primary-button" disabled={busy || !selectedElectionId || rulesLocked}>{rulesLocked ? "Bộ luật đã khóa" : busy ? "Đang lưu..." : "Lưu bộ luật"}</button></div>
       </form>
       <div className="rules-grid">
         {groups.map(group => <article className="rule-card" key={group.id}><strong>{group.name}</strong><span className="rule-type">{group.operator}</span><small>{phaseLabels[group.phase]}</small><p>{group.items.map(item => item.rule?.code || "Nhóm con").join(" → ") || "Chưa có mục"}</p></article>)}
       </div>
+    </>}
+
+    {activeTab === "test" && <>
+      <form className="rules-form" onSubmit={runRuleTest}>
+        <h4>Kiểm thử nhóm luật trước khi áp dụng</h4>
+        <label>Nhóm luật<select required value={testGroupId} onChange={event => setTestGroupId(event.target.value)}>
+          <option value="">-- Chọn nhóm luật --</option>
+          {groups.map(group => <option key={group.id} value={group.id}>{group.name} · {phaseLabels[group.phase]}</option>)}
+        </select></label>
+        <label>Dữ liệu mô phỏng (JSON)<textarea rows={8} value={testContext} onChange={event => setTestContext(event.target.value)} /></label>
+        <div className="form-actions"><button className="primary-button" disabled={!testGroupId}>Chạy kiểm thử</button></div>
+      </form>
+      {testResult && <div className="rules-test-result">
+        <div className="panel-heading"><strong>Kết quả kiểm thử</strong><span className={`status-pill ${testResult.passed ? "open" : "closed"}`}>{testResult.passed ? "Đạt" : "Không đạt"}</span></div>
+        <p>{testResult.message}</p>
+        {(testResult.evaluations || []).map((item: any) => <div className="rules-test-row" key={item.ruleId}>
+          <strong>{item.code} · {item.name}</strong><span className={`status-pill ${item.passed ? "open" : "closed"}`}>{item.passed ? "Đạt" : "Không đạt"}</span><small>{item.message}</small>
+        </div>)}
+      </div>}
     </>}
 
     {activeTab === "history" && <>
