@@ -1,4 +1,4 @@
-## Cải thiện khả năng đọc giao diện Dynamic Rules – 18/12/2026
+## Sắp xếp lại khu vực nhập Dynamic Rules từ file – 18/12/2026\n- Đưa nhập hàng loạt từ file lên đầu trang tạo luật, trước biểu mẫu tạo thủ công.\n- Rút gọn giao diện còn tải file mẫu, chọn file, nhập và xem kết quả; bỏ bảng hướng dẫn dài khỏi trang.\n- Giữ nguyên bộ đọc Excel/CSV, kiểm tra dữ liệu và API; chưa xác nhận build hoặc kiểm tra trực quan.\n\n## Cải thiện khả năng đọc giao diện Dynamic Rules – 18/12/2026
 - Tăng cỡ chữ các nhãn, trường nhập, nội dung bảng, hướng dẫn file và phân trang.
 - Tăng độ tương phản chữ ở giao diện sáng/tối.
 - Làm rõ nút “Quay lại danh sách”: nền, viền, chữ đậm, hover và focus.
