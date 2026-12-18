@@ -209,7 +209,7 @@ export default function RulesManagement({ token, elections }: Props) {
 
   const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.isActive && !rule.deletedAt), [rules, groupPhase]);
   const visibleRules = useMemo(() => {
-    const normalize = (value: string) => value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/đ/g, "d");
+    const normalize = (value: string) => value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
     const normalized = normalize(ruleSearch.trim());
     return rules.filter(rule => {
       const deleted = Boolean(rule.deletedAt);
