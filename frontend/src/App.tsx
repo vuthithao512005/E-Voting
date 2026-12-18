@@ -263,15 +263,21 @@ function App() {
     if (!token || bulkErrors.length || !bulkRows.length) return;
     if (kind === "candidates" && !selectedElectionId) { setActionError("Hãy chọn cuộc bầu cử trước khi nhập ứng viên."); return; }
     const keys = kind === "students" ? ["studentCode","fullName","email","password"] : kind === "elections" ? ["title","description","startAt","endAt"] : ["candidateCode","fullName","manifesto"];
-    const records = bulkRows.map(row => Object.fromEntries(keys.map((key,index)=>[key,row[index]])));
+    const rows = bulkRows.map(row => Object.fromEntries(keys.map((key,index)=>[key,row[index]])));
     const endpoint = kind === "students" ? "/api/students/bulk" : kind === "elections" ? "/api/elections/bulk" : `/api/elections/${selectedElectionId}/candidates/bulk`;
-    const payload = kind === "students" ? {students:records} : kind === "elections" ? {elections:records} : {candidates:records};
     setBulkBusy(true); setActionError(""); setActionMessage("");
     try {
-      const response = await fetch(`${API_URL}${endpoint}`, {method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify(payload)});
+      const response = await fetch(`${API_URL}${endpoint}`, {method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({ rows })});
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể nhập dữ liệu.");
-      setActionMessage(data.message || "Nhập dữ liệu thành công.");
+      if (data.summary) {
+        setActionMessage(`Đã nhập thành công ${data.summary.imported}/${data.summary.total} dòng; ${data.summary.failed} dòng có lỗi.`);
+        if (Array.isArray(data.errors) && data.errors.length) {
+          setActionError(data.errors.map((item: { row: number; message: string }) => `Dòng ${item.row}: ${item.message}`).join(" | "));
+        }
+      } else {
+        setActionMessage(data.message || "Nhập dữ liệu thành công.");
+      }
       setBulkRows([]); setBulkErrors([]); setBulkFileName("");
       await loadElections(token); if (kind === "students") await loadStudents();
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi khi nhập dữ liệu."); }

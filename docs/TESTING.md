@@ -22,3 +22,18 @@
 5. Chọn file CSV mẫu, kiểm tra xem trước và chỉ xác nhận nhập khi dữ liệu hợp lệ.
 
 Không đánh dấu kịch bản là đạt nếu chưa thực sự thực hiện và quan sát kết quả.
+
+
+## Checklist — Nhập CSV từng dòng (2026-12-18)
+
+**Trạng thái:** GitHub Actions run #52 đã build thành công frontend và backend; chưa thực hiện kiểm thử runtime trên trình duyệt và cơ sở dữ liệu.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| CSV-ROW-01 | Nhập file sinh viên có cả dòng hợp lệ và email/mã đã tồn tại | Dòng hợp lệ được tạo; dòng trùng được báo đúng số dòng; mật khẩu được băm | Chưa chạy |
+| CSV-ROW-02 | Nhập file cuộc bầu cử có một dòng ngày giờ sai | Các dòng hợp lệ được tạo; dòng sai được báo lỗi; không tạo cuộc bầu cử từ dòng sai | Chưa chạy |
+| CSV-ROW-03 | Nhập ứng viên vào cuộc bầu cử chưa đóng, chưa có phiếu | Dòng hợp lệ được thêm; mã trùng được báo theo dòng | Chưa chạy |
+| CSV-ROW-04 | Nhập ứng viên vào cuộc bầu cử đã đóng hoặc đã có phiếu/lượt tham gia | API từ chối thao tác và không thêm ứng viên | Chưa chạy |
+| CSV-ROW-05 | Kiểm tra giao diện sau khi API trả về kết quả một phần | Hiển thị tổng số dòng, số thành công, số lỗi và nội dung lỗi theo số dòng | Chưa chạy |
+
+Không đánh dấu các kịch bản runtime là đạt chỉ dựa trên kết quả build CI.
