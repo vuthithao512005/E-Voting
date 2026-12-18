@@ -62,7 +62,28 @@ function parseCsv(text: string): string[][] {
   if (row.some(value => value.trim() !== "")) rows.push(row);
   return rows;
 }
-const RULE_CSV_HEADERS = ["code", "name", "phase", "field", "operator", "value", "failureMessage", "description"];
+const RULE_CSV_HEADERS = ["Mã quy tắc", "Tên quy tắc", "Giai đoạn áp dụng", "Dữ liệu cần kiểm tra", "Điều kiện so sánh", "Giá trị so sánh", "Thông báo khi không đạt", "Mô tả"];
+const RULE_CSV_KEYS = ["code", "name", "phase", "field", "operator", "value", "failureMessage", "description"];
+const RULE_PHASE_MAP: Record<string, string> = {
+  "Trước khi mở cuộc bầu cử": "BEFORE_ELECTION_OPEN",
+  "Trước khi công bố kết quả": "BEFORE_RESULT_PUBLICATION",
+  "BEFORE_ELECTION_OPEN": "BEFORE_ELECTION_OPEN",
+  "BEFORE_RESULT_PUBLICATION": "BEFORE_RESULT_PUBLICATION"
+};
+const RULE_FIELD_MAP: Record<string, string> = {
+  "Số lượng ứng viên": "election.candidateCount",
+  "Số cử tri đủ điều kiện": "election.eligibleVoterCount",
+  "Thời lượng cuộc bầu cử (giờ)": "election.durationHours",
+  "Số người đã tham gia": "election.participationCount",
+  "Tổng số lá phiếu": "election.ballotCount",
+  "Tỷ lệ tham gia (%)": "election.turnoutPercentage",
+  "election.candidateCount": "election.candidateCount",
+  "election.eligibleVoterCount": "election.eligibleVoterCount",
+  "election.durationHours": "election.durationHours",
+  "election.participationCount": "election.participationCount",
+  "election.ballotCount": "election.ballotCount",
+  "election.turnoutPercentage": "election.turnoutPercentage"
+};
 const CSV_OPERATOR_MAP: Record<string, string> = {
   ">=": "GREATER_THAN_OR_EQUAL", ">": "GREATER_THAN",
   "<=": "LESS_THAN_OR_EQUAL", "<": "LESS_THAN",
@@ -208,17 +229,24 @@ export default function RulesManagement({ token, elections }: Props) {
     try {
       const parsedRows = parseCsv(await file.text());
       const headers = parsedRows[0]?.map(value => value.trim());
-      if (!headers || headers.length !== RULE_CSV_HEADERS.length || headers.some((value, index) => value !== RULE_CSV_HEADERS[index])) {
-        throw new Error("Tiêu đề CSV phải đúng thứ tự: " + RULE_CSV_HEADERS.join(","));
+      const isVietnameseTemplate = Boolean(headers && headers.join("|") === RULE_CSV_HEADERS.join("|"));
+      const isLegacyTemplate = Boolean(headers && headers.join("|") === RULE_CSV_KEYS.join("|"));
+      if (!isVietnameseTemplate && !isLegacyTemplate) {
+        throw new Error("Tên hoặc thứ tự cột chưa đúng. Hãy tải file mẫu tiếng Việt để sử dụng đúng định dạng.");
       }
       if (parsedRows.length < 2) throw new Error("File CSV chưa có dòng dữ liệu.");
+      const sourceKeys = isVietnameseTemplate ? RULE_CSV_KEYS : RULE_CSV_KEYS;
       const dataRows = parsedRows.slice(1).map((values, index) => {
         if (values.length !== RULE_CSV_HEADERS.length) throw new Error(`Dòng ${index + 2}: cần đúng 8 cột.`);
-        const item = Object.fromEntries(RULE_CSV_HEADERS.map((header, column) => [header, values[column].trim()]));
+        const item = Object.fromEntries(sourceKeys.map((key, column) => [key, values[column].trim()]));
+        const phaseValue = String(item.phase || "");
+        const fieldValue = String(item.field || "");
         const operatorValue = String(item.operator || "");
-        if (!CSV_OPERATOR_MAP[operatorValue]) throw new Error(`Dòng ${index + 2}: toán tử phải là >=, >, <=, <, = hoặc !=.`);
-        if (!String(item.value || "").trim() || !Number.isFinite(Number(item.value))) throw new Error(`Dòng ${index + 2}: giá trị phải là số.`);
-        return { ...item, operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
+        if (!RULE_PHASE_MAP[phaseValue]) throw new Error(`Dòng ${index + 2}: giai đoạn phải là "Trước khi mở cuộc bầu cử" hoặc "Trước khi công bố kết quả".`);
+        if (!RULE_FIELD_MAP[fieldValue]) throw new Error(`Dòng ${index + 2}: dữ liệu cần kiểm tra không hợp lệ. Hãy chọn một giá trị trong hướng dẫn.`);
+        if (!CSV_OPERATOR_MAP[operatorValue]) throw new Error(`Dòng ${index + 2}: điều kiện so sánh phải là >=, >, <=, <, = hoặc !=.`);
+        if (!String(item.value || "").trim() || !Number.isFinite(Number(item.value))) throw new Error(`Dòng ${index + 2}: giá trị so sánh phải là số.`);
+        return { ...item, phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
       });
       if (dataRows.length > 500) throw new Error("Mỗi lần chỉ được nhập tối đa 500 luật.");
       setImportRows(dataRows);
@@ -248,7 +276,7 @@ export default function RulesManagement({ token, elections }: Props) {
   function downloadRulesTemplate() {
     const sample = [
       RULE_CSV_HEADERS.join(","),
-      'RULE02,"Tối thiểu 2 ứng viên",BEFORE_ELECTION_OPEN,election.candidateCount,>=,2,"Cuộc bầu cử phải có ít nhất 2 ứng viên.","Kiểm tra số ứng viên trước khi mở bầu cử."'
+      '"RULE02","Tối thiểu 2 ứng viên","Trước khi mở cuộc bầu cử","Số lượng ứng viên",">=",2,"Cuộc bầu cử phải có ít nhất 2 ứng viên.","Kiểm tra số ứng viên trước khi mở bầu cử."'
     ].join("\r\n");
     const blob = new Blob(["\uFEFF", sample], { type: "text/csv;charset=utf-8;" });
     const url = window.URL.createObjectURL(blob);
@@ -368,16 +396,19 @@ export default function RulesManagement({ token, elections }: Props) {
           <span>{importFileName || "Chưa chọn file"}</span>
           <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : `Nhập danh sách ${importRows.length ? `(${importRows.length})` : ""}`}</button>
         </div>
-        <p className="rules-csv-help">CSV UTF-8 · Tối đa 500 luật · Mỗi dòng gồm 1 luật và 1 điều kiện.</p>
+        <p className="rules-csv-help">File CSV UTF-8 · Tối đa 500 quy tắc · Mỗi dòng khai báo một quy tắc với một điều kiện kiểm tra.</p>
         <div className="rules-csv-fields">
-          <span><b>code</b>: Mã luật viết hoa (3–31 ký tự).</span>
-          <span><b>name</b>: Tên luật.</span>
-          <span><b>phase</b>: BEFORE_ELECTION_OPEN hoặc BEFORE_RESULT_PUBLICATION.</span>
-          <span><b>field</b>: Trường dữ liệu, ví dụ election.candidateCount.</span>
-          <span><b>operator</b>: &gt;=, &gt;, &lt;=, &lt;, = hoặc !=.</span>
-          <span><b>value</b>: Giá trị số.</span>
-          <span><b>failureMessage</b>: Thông báo khi không đạt.</span>
-          <span><b>description</b>: Mô tả (có thể để trống).</span>
+          <p><strong>Cách nhập:</strong> Tải file mẫu, mở bằng Excel, thay dữ liệu ví dụ, giữ nguyên tên và thứ tự cột, sau đó lưu thành CSV UTF-8.</p>
+          <span><b>Mã quy tắc</b>: Mã riêng của quy tắc, viết liền, không dấu; ví dụ RULE02.</span>
+          <span><b>Tên quy tắc</b>: Tên ngắn gọn để quản trị viên dễ nhận biết.</span>
+          <span><b>Giai đoạn áp dụng</b>: Chọn "Trước khi mở cuộc bầu cử" hoặc "Trước khi công bố kết quả".</span>
+          <span><b>Dữ liệu cần kiểm tra</b>: Chọn một nội dung như "Số lượng ứng viên", "Số cử tri đủ điều kiện", "Thời lượng cuộc bầu cử (giờ)", "Số người đã tham gia", "Tổng số lá phiếu" hoặc "Tỷ lệ tham gia (%)".</span>
+          <span><b>Điều kiện so sánh</b>: Dùng một trong các ký hiệu &gt;=, &gt;, &lt;=, &lt;, = hoặc !=.</span>
+          <span><b>Giá trị so sánh</b>: Nhập một con số, ví dụ 2 hoặc 50.</span>
+          <span><b>Thông báo khi không đạt</b>: Nội dung giải thích khi quy tắc không được đáp ứng.</span>
+          <span><b>Mô tả</b>: Ghi chú thêm; có thể để trống.</span>
+          <p><strong>Ví dụ:</strong> Nếu chọn "Số lượng ứng viên", điều kiện "&gt;=" và giá trị "2", hệ thống yêu cầu cuộc bầu cử có ít nhất 2 ứng viên.</p>
+          <p><strong>Lưu ý:</strong> Có thể nhập file mẫu cũ dùng tiêu đề tiếng Anh, nhưng file mẫu mới và hướng dẫn đều sử dụng tiếng Việt.</p>
         </div>
         {importReport && <div className="rules-import-report">
           <strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>
