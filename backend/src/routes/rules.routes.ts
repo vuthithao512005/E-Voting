@@ -14,6 +14,7 @@ import {
 
 const router = Router();
 const phaseSchema = z.enum(["BEFORE_ELECTION_OPEN", "BEFORE_RESULT_PUBLICATION"]);
+const scopeSchema = z.enum(["GLOBAL", "GROUP_ONLY"]);
 const operatorSchema = z.enum(RULE_OPERATORS);
 const scalar = z.union([z.string(), z.number(), z.boolean()]);
 const conditionSchema = z.object({
@@ -80,6 +81,7 @@ router.post("/", async (req, res) => {
     name: z.string().trim().min(3).max(120),
     description: z.string().trim().max(1000).optional(),
     phase: phaseSchema,
+    scope: scopeSchema.default("GLOBAL"),
     failureMessage: z.string().trim().min(3).max(500),
     conditions: z.array(conditionSchema).min(1).max(10)
   });
@@ -97,6 +99,7 @@ router.post("/", async (req, res) => {
       name: parsed.data.name,
       description: parsed.data.description,
       phase: parsed.data.phase,
+      scope: parsed.data.scope,
       failureMessage: parsed.data.failureMessage,
       conditions: {
         create: parsed.data.conditions.map((condition, index) => ({
@@ -127,6 +130,7 @@ router.post("/bulk", async (req, res) => {
       code: z.string().trim().toUpperCase().regex(/^[A-Z][A-Z0-9_]{2,30}$/),
       name: z.string().trim().min(3).max(120),
       phase: phaseSchema,
+      scope: scopeSchema.default("GROUP_ONLY"),
       field: z.string().min(1),
       operator: operatorSchema,
       value: z.number().finite(),
@@ -155,7 +159,7 @@ router.post("/bulk", async (req, res) => {
       await prisma.rule.create({
         data: {
           code: item.code, name: item.name, description: item.description || undefined,
-          phase: item.phase, failureMessage: item.failureMessage,
+          phase: item.phase, scope: item.scope, failureMessage: item.failureMessage,
           conditions: { create: [{ field: item.field, operator: item.operator, value: item.value as any, conditionOrder: 0 }] }
         }
       });
@@ -176,7 +180,8 @@ router.patch("/:id", async (req, res) => {
     name: z.string().trim().min(3).max(120).optional(),
     description: z.string().trim().max(1000).nullable().optional(),
     failureMessage: z.string().trim().min(3).max(500).optional(),
-    isActive: z.boolean().optional()
+    isActive: z.boolean().optional(),
+    scope: scopeSchema.optional()
   }).refine(value => Object.keys(value).length > 0);
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Dữ liệu cập nhật không hợp lệ." });
@@ -217,7 +222,7 @@ router.get("/groups", async (_req, res) => {
       items: {
         orderBy: { executionOrder: "asc" },
         include: {
-          rule: { select: { id: true, code: true, name: true, phase: true, isActive: true } },
+          rule: { select: { id: true, code: true, name: true, phase: true, isActive: true, scope: true, deletedAt: true } },
           childGroup: { select: { id: true, name: true, phase: true, operator: true } }
         }
       }
@@ -256,8 +261,8 @@ router.put("/groups/:id/items", async (req, res) => {
 
   for (const item of parsed.data.items) {
     if (item.ruleId) {
-      const rule = await prisma.rule.findUnique({ where: { id: item.ruleId }, select: { phase: true, deletedAt: true } });
-      if (!rule || rule.deletedAt || rule.phase !== group.phase) return res.status(400).json({ message: "Luật không tồn tại, đã xóa hoặc khác giai đoạn với nhóm." });
+      const rule = await prisma.rule.findUnique({ where: { id: item.ruleId }, select: { phase: true, deletedAt: true, scope: true } });
+      if (!rule || rule.deletedAt || rule.scope !== "GROUP_ONLY" || rule.phase !== group.phase) return res.status(400).json({ message: "Chỉ được thêm luật GROUP_ONLY chưa xóa và đúng giai đoạn vào nhóm." });
     } else if (item.childGroupId) {
       const child = await prisma.ruleGroup.findUnique({ where: { id: item.childGroupId }, select: { phase: true } });
       if (!child || child.phase !== group.phase) return res.status(400).json({ message: "Nhóm con không tồn tại hoặc khác giai đoạn." });
