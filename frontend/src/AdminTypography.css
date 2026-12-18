@@ -1,0 +1,50 @@
+/* Readability pass: stronger typography and contrast across the admin workspace. */
+.dashboard-shell > .sidebar { color: #454257; }
+.dashboard-shell > .sidebar .sidebar-brand { color: #403b52; font-size: 19px; font-weight: 800; }
+.dashboard-shell > .sidebar .sidebar-caption { color: #716c80; font-size: 12px; font-weight: 750; letter-spacing: .9px; }
+.dashboard-shell > .sidebar .side-link { min-height: 46px; padding: 12px 14px; color: #514d62; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.dashboard-shell > .sidebar .side-link span { color: #777287; font-size: 19px; }
+.dashboard-shell > .sidebar .side-link:hover { color: #5e50ee; background: #f0efff; }
+.dashboard-shell > .sidebar .side-link:hover span { color: currentColor; }
+.dashboard-shell > .sidebar .side-link.active { color: #fff; font-weight: 700; background: linear-gradient(100deg, #6255e8, #8278f2); box-shadow: 0 4px 10px rgba(98,85,232,.24); }
+.dashboard-shell > .sidebar .side-link.active span { color: #fff; }
+.sidebar-user strong { color: #403b52; font-size: 14px; font-weight: 700; }
+.sidebar-user small { color: #716c80; font-size: 12px; font-weight: 500; }
+.sidebar-user .avatar { font-size: 14px; }
+.app-navbar { color: #454257; }
+.quick-search { color: #716c80; }
+.quick-search input { color: #454257; font-size: 14px; font-weight: 500; }
+.quick-search input::placeholder { color: #777287; opacity: 1; }
+.navbar-role, .navbar-actions .role-badge { color: #514b68; font-size: 13px; font-weight: 700; }
+.navbar-actions .role-badge { padding: 8px 12px; background: #eeedfd; }
+.navbar-actions .navbar-tool { color: #514d62; font-size: 19px; }
+.navbar-actions .logout-button { min-height: 36px; padding: 8px 13px; color: #b42332; background: #fff0f1; border-color: #f5c9ce; font-size: 13px; font-weight: 700; }
+.navbar-actions .logout-button:hover { color: #fff; background: #c93645; border-color: #c93645; }
+.dashboard-main { color: #514d62; font-size: 14px; }
+.page-heading .eyebrow, .breadcrumb { color: #777287; font-size: 12px; font-weight: 600; }
+.page-heading h1 { color: #403b52; font-size: 28px; font-weight: 700; }
+.page-heading p { color: #716c80; font-size: 14px; line-height: 1.6; }
+.panel-heading h3 { color: #454057; font-size: 17px; font-weight: 700; }
+.panel-heading p, .metric-card small, .election-info p, .election-info small, .muted-note, .student-list-summary, .notification-popover p { color: #716c80; font-size: 13px; line-height: 1.6; }
+.metric-label { color: #514d62; font-size: 14px; font-weight: 600; }
+.table-wrap th { color: #625d72; font-size: 12px; font-weight: 750; }
+.table-wrap td { color: #514d62; font-size: 13px; }
+.table-wrap td strong { color: #403b52; font-size: 14px; }
+.table-wrap td small { color: #716c80; font-size: 12px; }
+.election-form label, .election-form form label { color: #514d62; font-size: 13px; font-weight: 650; }
+.election-form input, .election-form textarea, .election-form select, .row-actions select { color: #454057; font-size: 14px; }
+.primary-button, .secondary-button, .danger-action, .refresh-button { font-size: 13px; font-weight: 700; }
+.empty-state, .alert-success, .alert-error { font-size: 13px; }
+.theme-dark .dashboard-shell > .sidebar .sidebar-brand, .theme-dark .sidebar-user strong { color: #f4f2ff; }
+.theme-dark .dashboard-shell > .sidebar .sidebar-caption, .theme-dark .sidebar-user small { color: #c5c1d8; }
+.theme-dark .dashboard-shell > .sidebar .side-link { color: #e0ddef; }
+.theme-dark .dashboard-shell > .sidebar .side-link span { color: #c0bbd5; }
+.theme-dark .dashboard-shell > .sidebar .side-link:hover { color: #fff; background: #414057; }
+.theme-dark .dashboard-shell > .sidebar .side-link.active { color: #fff; background: linear-gradient(100deg, #6255e8, #8278f2); }
+.theme-dark .quick-search input, .theme-dark .navbar-role, .theme-dark .navbar-actions .role-badge, .theme-dark .navbar-actions .navbar-tool { color: #f1f0f7; }
+.theme-dark .quick-search input::placeholder { color: #c5c1d8; }
+.theme-dark .page-heading .eyebrow, .theme-dark .breadcrumb, .theme-dark .page-heading p, .theme-dark .panel-heading p, .theme-dark .metric-card small, .theme-dark .metric-label, .theme-dark .muted-note, .theme-dark .table-wrap th, .theme-dark .table-wrap td, .theme-dark .table-wrap td small { color: #c5c1d8; }
+@media (max-width: 680px) {
+  .dashboard-shell > .sidebar .side-link { min-height: 42px; font-size: 14px; }
+  .dashboard-shell > .sidebar .sidebar-caption { font-size: 11px; }
+}
