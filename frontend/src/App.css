@@ -1227,3 +1227,22 @@ td small { color: #625b6d !important; }
   .election-detail-modal>.election-row { grid-template-columns:34px minmax(0,1fr); gap:10px; padding:12px; }
   .panel-card .election-form>.election-row .row-actions { grid-column:2; justify-content:flex-start; }
 }
+
+
+/* Student directory selection and inline editing */
+.student-directory-toolbar { display:grid; grid-template-columns:minmax(220px,1fr) minmax(190px,280px); gap:12px; margin:18px 0 12px; }
+.student-directory-toolbar input,.student-directory-toolbar select { width:100%; min-height:44px; border:1px solid var(--line); border-radius:10px; padding:0 13px; background:var(--surface); color:var(--ink); }
+.student-directory-table table { min-width:900px; }
+.student-directory-table th { white-space:nowrap; }
+.student-check-cell { width:42px; text-align:center !important; }
+.student-check-cell input { width:16px; height:16px; accent-color:var(--purple); cursor:pointer; }
+.student-directory-table tr.student-row-selected { background:var(--purple-soft); }
+.student-list-summary { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:12px 0; color:var(--muted); font-size:13px; }
+.student-list-summary strong { color:var(--ink); }
+.text-action { border:0; background:transparent; color:var(--purple); cursor:pointer; font-weight:600; }
+.text-action:disabled { opacity:.45; cursor:not-allowed; }
+.student-edit-panel { margin-top:20px; padding:20px; border:1px solid var(--line); border-radius:14px; background:var(--surface); display:grid; gap:14px; }
+.student-edit-panel .panel-heading { margin:0; }
+.student-edit-panel label { display:grid; gap:7px; font-weight:600; }
+.student-edit-panel input,.student-edit-panel select { width:100%; min-height:42px; border:1px solid var(--line); border-radius:9px; padding:0 12px; background:var(--surface); color:var(--ink); }
+@media(max-width:760px) { .student-directory-toolbar { grid-template-columns:1fr; } .student-edit-panel { padding:14px; } }

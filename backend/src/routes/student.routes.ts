@@ -122,6 +122,51 @@ router.post("/bulk", async (req, res) => {
   return res.status(200).json({ message: "Da xu ly file CSV.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors });
 });
 
+const updateStudentSchema = z.object({
+  studentCode: z.string().trim().min(2),
+  fullName: z.string().trim().min(2),
+  email: z.string().trim().email().transform(value => value.toLowerCase()),
+  classId: z.string().uuid().optional().nullable()
+});
+
+router.put("/:id", async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) {
+    return res.status(400).json({ message: "ID sinh vien khong hop le." });
+  }
+  const parsed = updateStudentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ message: "Thong tin cap nhat khong hop le.", errors: parsed.error.flatten() });
+  }
+  const { classId, ...data } = parsed.data;
+  const existing = await prisma.student.findFirst({ where: { id: req.params.id, role: "STUDENT" }, select: { id: true } });
+  if (!existing) return res.status(404).json({ message: "Khong tim thay tai khoan sinh vien." });
+  if (classId) {
+    const classExists = await prisma.class.findUnique({ where: { id: classId }, select: { id: true } });
+    if (!classExists) return res.status(400).json({ message: "Lop hoc khong ton tai." });
+  }
+  const duplicate = await prisma.student.findFirst({
+    where: { id: { not: req.params.id }, OR: [
+      { studentCode: { equals: data.studentCode, mode: "insensitive" } },
+      { email: { equals: data.email, mode: "insensitive" } }
+    ] },
+    select: { studentCode: true, email: true }
+  });
+  if (duplicate) return res.status(409).json({ message: "Ma sinh vien hoac email da duoc su dung." });
+  try {
+    const student = await prisma.student.update({
+      where: { id: req.params.id },
+      data: { ...data, classId: classId || null },
+      select: { id: true, studentCode: true, fullName: true, email: true, role: true, classId: true, class: { select: { id: true, code: true, name: true } } }
+    });
+    return res.json({ message: "Cap nhat thong tin sinh vien thanh cong.", data: student });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return res.status(409).json({ message: "Ma sinh vien hoac email da duoc su dung." });
+    }
+    throw error;
+  }
+});
+
 router.delete("/:id", async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) {
     return res.status(400).json({ message: "ID sinh vien khong hop le." });
