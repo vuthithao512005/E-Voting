@@ -1,5 +1,11 @@
 # Tiến độ học phần Ngôn ngữ kịch bản – E-Voting
 
+## Cập nhật form tạo Dynamic Rule – 18/12/2026
+- Xóa dòng hướng dẫn “Mỗi dòng là một quy tắc...” khỏi khu vực nhập danh sách vì nội dung này không cần hiển thị lặp tại đây.
+- Phân cấp kiểu chữ trong form: tiêu đề 16px/đậm, nhãn trường 12px/độ đậm trung bình, nội dung input/select/textarea 13px/độ đậm thường.
+- Tinh chỉnh màu chữ, placeholder và chế độ tối; chỉ thay đổi giao diện, không thay đổi API hoặc nghiệp vụ.
+- Chưa xác nhận build và kiểm tra trực quan sau cập nhật.
+
 > Cập nhật: 18/12/2026  
 > Nhánh theo dõi: `integration/latest-github`  
 > Lưu ý: trạng thái mã nguồn không đồng nghĩa đã kiểm thử thành công trên môi trường thực tế.
