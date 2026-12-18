@@ -225,3 +225,5 @@
 - Điều chỉnh độ đậm chữ các mục menu sidebar: mục thường dùng weight 450, mục đang chọn 650 để danh sách nhẹ mắt và dễ phân cấp hơn.
 
 - Giảm độ đậm chữ trong bảng danh sách sinh viên: mã sinh viên, họ tên, lớp và dữ liệu hàng về kiểu chữ thường; giữ tiêu đề cột và nhãn trạng thái rõ ràng.
+
+- Thu gọn nút chuyển đổi ngôn ngữ VI/EN trên thanh quản trị xuống 24×24px, giảm cỡ chữ để cân đối với các nút tiện ích khác.
