@@ -29,3 +29,17 @@
 .theme-dark .rules-section-title span,.theme-dark .rule-card p,.theme-dark .rule-card small { color: #b8b6c8; }
 .theme-dark .rules-form input,.theme-dark .rules-form select,.theme-dark .rules-form textarea { color: #f1f0f7; background: #393751; border-color: #55536c; }
 @media(max-width:760px) { .rules-grid,.rules-form-grid { grid-template-columns: 1fr; } .rules-section-title { align-items: flex-start; flex-direction: column; } }
+
+.rules-import-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rules-import-actions > span { color: #625b6d; font-size: 11px; flex: 1; min-width: 130px; }
+.rules-file-picker { display: inline-flex !important; align-items: center; padding: 9px 12px; border: 1px solid #e5e4e8; border-radius: 6px; color: #51495e !important; background: #fff; cursor: pointer; }
+.rules-file-picker input { display: none; }
+.rules-csv-help { margin: 0; color: #625b6d; font-size: 11px; }
+.rules-csv-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 16px; color: #625b6d; font-size: 11px; }
+.rules-csv-fields b { color: #51495e; }
+.rules-import-report { padding: 12px; border: 1px solid #e5e4e8; border-radius: 7px; background: #fff; color: #51495e; font-size: 12px; }
+.rules-import-report ul { margin: 8px 0 0; padding-left: 20px; color: #a33d3d; }
+.rules-import-report li { margin: 4px 0; }
+.theme-dark .rules-file-picker,.theme-dark .rules-import-report { color: #f1f0f7 !important; background: #393751; border-color: #55536c; }
+.theme-dark .rules-csv-fields,.theme-dark .rules-csv-help,.theme-dark .rules-import-actions > span { color: #b8b6c8; }
+@media(max-width:760px) { .rules-csv-fields { grid-template-columns: 1fr; } }
