@@ -80,50 +80,31 @@ router.post("/", async (req, res) => {
 });
 
 router.post("/bulk", async (req, res) => {
-  const schema = z.object({
-    students: z.array(createStudentSchema).min(1).max(500)
-  });
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: "Danh sach sinh vien khong hop le.", errors: parsed.error.flatten() });
-
-  const normalized = parsed.data.students.map((item) => ({
-    studentCode: item.studentCode.trim(),
-    fullName: item.fullName.trim().replace(/\s+/g, " "),
-    email: item.email.trim().toLowerCase(),
-    password: item.password
-  }));
-  const codes = normalized.map(x => x.studentCode);
-  const emails = normalized.map(x => x.email);
-  if (new Set(codes).size !== codes.length) return res.status(409).json({ message: "File co ma sinh vien bi trung." });
-  if (new Set(emails).size !== emails.length) return res.status(409).json({ message: "File co email bi trung." });
-
-  const existing = await prisma.student.findMany({
-    where: {
-      OR: [
-        ...normalized.map(item => ({ studentCode: { equals: item.studentCode } })),
-        ...emails.map(email => ({ email: { equals: email, mode: "insensitive" as const } }))
-      ]
-    },
-    select: { studentCode: true, email: true }
-  });
-  if (existing.length) return res.status(409).json({
-    message: "Co ma sinh vien hoac email da ton tai trong he thong.",
-    conflicts: existing.map(x => ({ studentCode: x.studentCode, email: x.email }))
-  });
-
-  const records = await Promise.all(normalized.map(async ({ password, ...data }) => ({
-    ...data,
-    passwordHash: await bcrypt.hash(password, 12),
-    role: "STUDENT" as const
-  })));
-  const created = await prisma.$transaction(async (tx) => {
-    await tx.student.createMany({ data: records });
-    return tx.student.findMany({
-      where: { studentCode: { in: normalized.map(x => x.studentCode) } },
-      select: { id: true, studentCode: true, fullName: true, email: true, role: true }
-    });
-  });
-  return res.status(201).json({ message: `Da nhap ${created.length} sinh vien.`, data: created });
+  const rows = z.array(z.unknown()).max(500).safeParse(req.body?.rows);
+  if (!rows.success || rows.data.length === 0) return res.status(400).json({ message: "File CSV phai co tu 1 den 500 dong du lieu." });
+  const errors: Array<{ row: number; message: string }> = [];
+  const created: Array<{ studentCode: string; fullName: string }> = [];
+  const seenCodes = new Set<string>();
+  const seenEmails = new Set<string>();
+  for (let index = 0; index < rows.data.length; index++) {
+    const parsed = createStudentSchema.safeParse(rows.data[index]);
+    if (!parsed.success) { errors.push({ row: index + 2, message: "Thieu hoac sai ma sinh vien, ho ten, email hoac mat khau (toi thieu 8 ky tu)." }); continue; }
+    const item = { ...parsed.data, studentCode: parsed.data.studentCode.trim(), fullName: parsed.data.fullName.trim(), email: parsed.data.email.trim().toLowerCase() };
+    const codeKey = item.studentCode.toLowerCase();
+    if (seenCodes.has(codeKey) || seenEmails.has(item.email)) { errors.push({ row: index + 2, message: "Ma sinh vien hoac email bi trung trong file CSV." }); continue; }
+    seenCodes.add(codeKey); seenEmails.add(item.email);
+    const duplicate = await prisma.student.findFirst({ where: { OR: [{ studentCode: { equals: item.studentCode, mode: "insensitive" } }, { email: { equals: item.email, mode: "insensitive" } }] }, select: { id: true } });
+    if (duplicate) { errors.push({ row: index + 2, message: "Ma sinh vien hoac email da ton tai trong he thong." }); continue; }
+    try {
+      const passwordHash = await bcrypt.hash(item.password, 12);
+      const student = await prisma.student.create({ data: { studentCode: item.studentCode, fullName: item.fullName, email: item.email, passwordHash }, select: { studentCode: true, fullName: true } });
+      created.push(student);
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2002") errors.push({ row: index + 2, message: "Ma sinh vien hoac email da duoc tao boi mot yeu cau khac." });
+      else throw error;
+    }
+  }
+  return res.status(200).json({ message: "Da xu ly file CSV.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors });
 });
 
 router.delete("/:id", async (req, res) => {
