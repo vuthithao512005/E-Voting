@@ -1,3 +1,9 @@
+## [Unreleased] – Chuẩn hóa tài liệu tiến độ và chi tiết nhiệm vụ
+- Tạo `CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md` mô tả mục tiêu, chức năng đã triển khai, cách hoạt động, cách thực thi/kiểm tra và phần còn thiếu cho từng nhiệm vụ.
+- Cập nhật `TIEN_DO_NGON_NGU_KICH_BAN.md` với tổng kết trạng thái hiện tại, cập nhật đúng nhánh theo dõi, thêm cột liên kết tới mục chi tiết tương ứng và bổ sung hạng mục giao diện quản trị.
+- Làm rõ các giới hạn nghiệm thu: CI/build không thay thế kiểm thử API trên PostgreSQL, kiểm tra trực quan và E2E; ghi nhận file CSV cuộc bầu cử chưa tạo thành công.
+- Không thay đổi mã nguồn ứng dụng, API, schema hoặc nghiệp vụ.
+
 ## [Unreleased] – Hoàn thiện tiếng Việt trên trang quản trị
 - Sửa lời chào dành riêng cho quản trị viên thành “Quản trị viên E-Voting”, không lấy tên tài khoản thiếu dấu để hiển thị.
 - Bổ sung bản dịch theo ngôn ngữ đang chọn cho nhãn nền tảng, thống kê, thẻ số liệu, nút thao tác, trạng thái và bảng cuộc bầu cử ở trang tổng quan.
