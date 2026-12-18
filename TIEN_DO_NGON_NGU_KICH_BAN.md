@@ -98,3 +98,8 @@
 1. Mỗi thay đổi mã nguồn phải cập nhật tài liệu này và `CHANGELOG.md`.
 2. Chỉ tăng tỷ lệ khi có bằng chứng từ test, build, API hoặc demo.
 3. Không ghi mật khẩu, JWT secret, private key hoặc chuỗi kết nối thật vào tài liệu.
+
+## Sửa lời chào Dashboard – 18/12/2026
+- Lời chào hiện lấy tên từ `user.fullName` của tài khoản đang đăng nhập cho cả Admin và sinh viên; không gán cứng tên Quản trị viên E-Voting.
+- Câu chào thay đổi theo ngôn ngữ giao diện Việt/Anh.
+- Đã cập nhật mã nguồn và tài liệu trên nhánh `integration/rules-engine-enforcement`; cần đồng bộ về máy và kiểm tra hiển thị thực tế.
