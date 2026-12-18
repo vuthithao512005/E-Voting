@@ -12,7 +12,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
-    "db:backup": "tsx scripts/backup-database.ts"
+    "db:backup": "tsx scripts/backup-database.ts",
+    "test": "tsx --test tests/rule-engine.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.0.0",
