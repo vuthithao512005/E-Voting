@@ -15,6 +15,12 @@
 | 7 | Blockchain, Smart Contract | Mới có bộ khung | 10% | Viết và kiểm thử nghiệp vụ hợp đồng, sau đó tích hợp backend. |
 | 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | Kiểm thử end-to-end, hoàn thiện API docs, báo cáo và video demo. |
 
+## Cập nhật giao diện Dynamic Rules – 18/12/2026
+- Tái thiết kế bảng quản lý theo hướng gọn, phân cấp thông tin rõ ràng: quy tắc, giai đoạn, điều kiện, phạm vi, trạng thái và thao tác.
+- Hiển thị tên trường bằng tiếng Việt và toán tử bằng ký hiệu (≥, >, ≤, <, =, ≠), không đưa chuỗi biểu thức kỹ thuật lên cột điều kiện.
+- Giữ nguyên API và logic nghiệp vụ; thay đổi chỉ nằm ở cách trình bày Frontend.
+- Đã cập nhật mã nguồn trên nhánh `integration/rules-engine-enforcement`; cần chạy lại frontend build và kiểm tra giao diện thực tế sau khi đồng bộ về máy.
+
 ## Cập nhật Rules Engine – 18/12/2026
 - Phân loại Dynamic Rules thành `GLOBAL` (tự động áp dụng cho mọi cuộc bầu cử ở đúng giai đoạn) và `GROUP_ONLY` (chỉ chạy khi thuộc nhóm được gắn vào cuộc bầu cử). Luật cũ được mặc định `GROUP_ONLY` để không làm thay đổi hành vi hiện tại.
 - Snapshot khóa cả danh sách luật toàn cục và cây nhóm luật; khi đánh giá, hai loại được kết hợp theo AND. Nếu không đạt luật toàn cục, cuộc bầu cử vẫn bị chặn.
