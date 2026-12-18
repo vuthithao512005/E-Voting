@@ -1,3 +1,8 @@
+## [Unreleased] – Làm rõ thao tác tải file mẫu Dynamic Rules
+- Làm nổi bật nút tải file mẫu Excel bằng biểu tượng tải xuống, màu sắc, trạng thái hover/focus và nhãn rõ ràng.
+- Khi bấm, hiển thị thông báo hướng dẫn kiểm tra thư mục Tải xuống.
+- Tạo và tải file bằng liên kết tạm gắn vào DOM; trì hoãn thu hồi Blob URL để tăng độ ổn định trên trình duyệt.
+
 ## [Unreleased] – Sửa ký tự xuống dòng và rút gọn nhập Dynamic Rules
 - Loại bỏ hai chuỗi xuống dòng bị hiển thị nguyên văn `\\n` trong trang tạo Dynamic Rule.
 - Gom tải file mẫu, chọn file, tên file/số quy tắc và nút nhập vào một thanh thao tác gọn; trên màn hình nhỏ tự bố trí lại.
