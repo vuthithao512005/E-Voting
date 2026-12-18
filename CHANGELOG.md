@@ -19,3 +19,10 @@
 - Giao diện hiển thị kết quả tổng hợp và lỗi theo từng dòng sau khi nhập.
 
 > Trạng thái kiểm thử: thay đổi backend/frontend đã được đẩy lên `main`; GitHub Actions run #52 đã xác nhận frontend build, Prisma Client generate và backend TypeScript build đều thành công.
+
+
+## [Unreleased] – Cải thiện trải nghiệm nhập dữ liệu
+- Chuyển tiêu đề cột và ví dụ trong file mẫu CSV của sinh viên, cuộc bầu cử, ứng viên và quy tắc sang tiếng Việt dễ hiểu.
+- Viết lại hướng dẫn nhập theo từng bước, giải thích ý nghĩa từng cột, định dạng ngày giờ và giới hạn số dòng.
+- Bổ sung file mẫu CSV tải xuống cho các trang nhập sinh viên, cuộc bầu cử và ứng viên.
+- Tiếp tục hỗ trợ tiêu đề tiếng Anh cũ để tương thích với các file CSV đã chuẩn bị trước đó.
