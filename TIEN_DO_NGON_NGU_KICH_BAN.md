@@ -1,3 +1,10 @@
+## Cập nhật form tạo Dynamic Rule – Giá trị so sánh theo chỉ tiêu – 18/12/2026
+- Thay nhãn “Giá trị” chung bằng nhãn ngưỡng cụ thể theo trường dữ liệu đang chọn.
+- Hiển thị đơn vị và ví dụ ngay dưới ô nhập để phân biệt số lượng, thời lượng (giờ) và tỷ lệ (%).
+- Số lượng ứng viên/cử tri/người tham gia/lá phiếu chỉ nhận số nguyên không âm; thời lượng cho phép số thập phân; tỷ lệ tham gia giới hạn 0–100%.
+- Giữ nguyên một điều kiện số cho mỗi Dynamic Rule và không thay đổi API/backend.
+- Chưa xác nhận frontend build và kiểm tra trực quan sau cập nhật.
+
 ## Cập nhật giao diện Dynamic Rules – Tách trang và phân trang – 18/12/2026
 - Tách biểu mẫu tạo Dynamic Rule khỏi trang danh sách; nút “Tạo luật mới” luôn nằm ở khu vực đầu trang danh sách.
 - Bổ sung trang tạo luật riêng với thao tác quay lại danh sách; sau khi tạo thành công tự quay về danh sách.
