@@ -38,6 +38,18 @@ const operators = [
   ["NOT_EQUALS", "Khác (≠)"]
 ];
 
+const fieldLabels: Record<string, string> = Object.fromEntries(
+  Object.values(fields).flat().map(item => [item.value, item.label])
+);
+const operatorSymbols: Record<string, string> = {
+  GREATER_THAN_OR_EQUAL: "≥",
+  GREATER_THAN: ">",
+  LESS_THAN_OR_EQUAL: "≤",
+  LESS_THAN: "<",
+  EQUALS: "=",
+  NOT_EQUALS: "≠"
+};
+
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -399,22 +411,48 @@ export default function RulesManagement({ token, elections }: Props) {
       </div>
       <div className="rules-section-title"><h4>Dynamic Rules</h4><span>Admin cấu hình trong danh sách trường và toán tử được cho phép.</span></div>
       <div className="rules-list-controls"><input aria-label="Tìm kiếm luật" placeholder="Tìm theo mã, tên hoặc điều kiện..." value={ruleSearch} onChange={event => setRuleSearch(event.target.value)} /><select aria-label="Lọc trạng thái luật" value={ruleStatusFilter} onChange={event => setRuleStatusFilter(event.target.value as typeof ruleStatusFilter)}><option value="ALL">Tất cả trạng thái</option><option value="ACTIVE">Đang bật</option><option value="INACTIVE">Đã tắt</option><option value="DELETED">Đã xóa mềm</option></select><select aria-label="Sắp xếp luật" value={ruleSort} onChange={event => setRuleSort(event.target.value as typeof ruleSort)}><option value="NEWEST">Mới nhất trước</option><option value="OLDEST">Cũ nhất trước</option></select></div>
-      <div className="table-wrap"><table><thead><tr><th>MÃ LUẬT</th><th>TÊN LUẬT</th><th>PHẠM VI</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
-        <tbody>{visibleRules.map(rule => <tr key={rule.id}>
-          <td><strong>{rule.code}</strong></td><td>{rule.name}<small>{rule.description}</small></td>
-          <td><select aria-label={`Phạm vi của ${rule.code}`} value={rule.scope} disabled={busy || Boolean(rule.deletedAt)} onChange={async event => {
-            const nextScope = event.target.value as "GLOBAL" | "GROUP_ONLY";
-            try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ scope: nextScope }) }); setMessage("Đã cập nhật phạm vi áp dụng."); await refresh(); }
-            catch (err) { setError(err instanceof Error ? err.message : "Không thể đổi phạm vi luật."); }
-          }}><option value="GLOBAL">Toàn cục</option><option value="GROUP_ONLY">Theo nhóm</option></select></td>
-          <td>{phaseLabels[rule.phase]}<small>{rule.deletedAt ? "Đã xóa mềm" : "Luật động"}</small></td>
-          <td>{rule.conditions.map((condition, index) => <span key={index}>{condition.field} {condition.operator} {JSON.stringify(condition.value)}</span>)}</td>
-          <td><span className={`status-pill ${rule.deletedAt ? "closed" : rule.isActive ? "open" : "closed"}`}>{rule.deletedAt ? "Đã xóa mềm" : rule.isActive ? "Đang bật" : "Đã tắt"}</span></td>
-          <td>{rule.deletedAt ? <button className="secondary-button" disabled={busy} onClick={async () => { try { await request(`/api/rules/${rule.id}/restore`, { method: "POST" }); setMessage("Đã khôi phục luật ở trạng thái tắt."); await refresh(); } catch (err) { setError(err instanceof Error ? err.message : "Không thể khôi phục luật."); } }}>Khôi phục</button> : <><button className="secondary-button" disabled={busy} onClick={async () => {
-            try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ isActive: !rule.isActive }) }); await refresh(); }
-            catch (err) { setError(err instanceof Error ? err.message : "Không thể cập nhật luật."); }
-          }}>{rule.isActive ? "Tắt luật" : "Bật luật"}</button> <button className="secondary-button" disabled={busy} onClick={async () => { if (!window.confirm(`Xóa mềm luật ${rule.code}? Luật sẽ ngừng áp dụng nhưng lịch sử vẫn được giữ.`)) return; try { await request(`/api/rules/${rule.id}`, { method: "DELETE" }); setMessage("Đã xóa mềm luật. Lịch sử thực thi vẫn được giữ."); await refresh(); } catch (err) { setError(err instanceof Error ? err.message : "Không thể xóa luật."); } }}>Xóa</button></>}</td>
-        </tr>)}</tbody></table>
+      <div className="rules-table-summary">
+        <span>Danh sách quy tắc</span>
+        <strong>{visibleRules.length} / {rules.length} luật</strong>
+      </div>
+      <div className="table-wrap rules-table-wrap">
+        <table className="rules-data-table" aria-label="Danh sách Dynamic Rules">
+          <thead><tr><th>QUY TẮC</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN ÁP DỤNG</th><th>PHẠM VI</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+          <tbody>{visibleRules.map(rule => <tr key={rule.id} className={rule.deletedAt ? "rule-row-deleted" : ""}>
+            <td className="rule-main-cell">
+              <span className="rule-code">{rule.code}</span>
+              <strong>{rule.name}</strong>
+              {rule.description && <small>{rule.description}</small>}
+            </td>
+            <td><span className="rule-phase">{phaseLabels[rule.phase]}</span></td>
+            <td>
+              <div className="rule-condition-list">
+                {rule.conditions.map((condition, index) => <div className="rule-condition" key={index}>
+                  <span>{fieldLabels[condition.field] || condition.field}</span>
+                  <b>{operatorSymbols[condition.operator] || condition.operator}</b>
+                  <strong>{String(condition.value)}</strong>
+                </div>)}
+              </div>
+            </td>
+            <td><select className="rule-scope-select" aria-label={`Phạm vi của ${rule.code}`} value={rule.scope} disabled={busy || Boolean(rule.deletedAt)} onChange={async event => {
+              const nextScope = event.target.value as "GLOBAL" | "GROUP_ONLY";
+              try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ scope: nextScope }) }); setMessage("Đã cập nhật phạm vi áp dụng."); await refresh(); }
+              catch (err) { setError(err instanceof Error ? err.message : "Không thể đổi phạm vi luật."); }
+            }}><option value="GLOBAL">Toàn hệ thống</option><option value="GROUP_ONLY">Theo nhóm</option></select></td>
+            <td><span className={`rule-status ${rule.deletedAt ? "deleted" : rule.isActive ? "active" : "inactive"}`}><i />{rule.deletedAt ? "Đã xóa" : rule.isActive ? "Đang bật" : "Đã tắt"}</span></td>
+            <td>
+              <div className="rule-actions">
+                {rule.deletedAt ? <button className="rule-action-button restore" disabled={busy} onClick={async () => { try { await request(`/api/rules/${rule.id}/restore`, { method: "POST" }); setMessage("Đã khôi phục luật ở trạng thái tắt."); await refresh(); } catch (err) { setError(err instanceof Error ? err.message : "Không thể khôi phục luật."); } }}>Khôi phục</button> : <>
+                  <button className="rule-action-button toggle" disabled={busy} onClick={async () => {
+                    try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ isActive: !rule.isActive }) }); await refresh(); }
+                    catch (err) { setError(err instanceof Error ? err.message : "Không thể cập nhật luật."); }
+                  }}>{rule.isActive ? "Tắt" : "Bật"}</button>
+                  <button className="rule-action-button delete" disabled={busy} onClick={async () => { if (!window.confirm(`Xóa mềm luật ${rule.code}? Luật sẽ ngừng áp dụng nhưng lịch sử vẫn được giữ.`)) return; try { await request(`/api/rules/${rule.id}`, { method: "DELETE" }); setMessage("Đã xóa mềm luật. Lịch sử thực thi vẫn được giữ."); await refresh(); } catch (err) { setError(err instanceof Error ? err.message : "Không thể xóa luật."); } }}>Xóa</button>
+                </>}
+              </div>
+            </td>
+          </tr>)}</tbody>
+        </table>
         {visibleRules.length === 0 && <div className="empty-state">{rules.length === 0 ? "Chưa có luật động. Hãy tạo luật đầu tiên bên dưới." : "Không có luật phù hợp với bộ lọc hiện tại."}</div>}
       </div>
 
