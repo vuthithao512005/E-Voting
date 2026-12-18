@@ -84,7 +84,7 @@ const RULE_FIELD_MAP: Record<string, string> = {
   "election.ballotCount": "election.ballotCount",
   "election.turnoutPercentage": "election.turnoutPercentage"
 };
-const CSV_OPERATOR_MAP: Record<string, string> = {
+function generateRuleCode() {\n  return `RULE_${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;\n}\n\nconst CSV_OPERATOR_MAP: Record<string, string> = {
   ">=": "GREATER_THAN_OR_EQUAL", ">": "GREATER_THAN",
   "<=": "LESS_THAN_OR_EQUAL", "<": "LESS_THAN",
   "=": "EQUALS", "!=": "NOT_EQUALS"
@@ -205,7 +205,7 @@ export default function RulesManagement({ token, elections }: Props) {
       await request("/api/rules", {
         method: "POST",
         body: JSON.stringify({
-          code: code.trim().toUpperCase(),
+          code: code.trim() ? code.trim().toUpperCase() : generateRuleCode(),
           name: name.trim(),
           description: description.trim(),
           phase,
@@ -246,7 +246,7 @@ export default function RulesManagement({ token, elections }: Props) {
         if (!RULE_FIELD_MAP[fieldValue]) throw new Error(`Dòng ${index + 2}: dữ liệu cần kiểm tra không hợp lệ. Hãy chọn một giá trị trong hướng dẫn.`);
         if (!CSV_OPERATOR_MAP[operatorValue]) throw new Error(`Dòng ${index + 2}: điều kiện so sánh phải là >=, >, <=, <, = hoặc !=.`);
         if (!String(item.value || "").trim() || !Number.isFinite(Number(item.value))) throw new Error(`Dòng ${index + 2}: giá trị so sánh phải là số.`);
-        return { ...item, phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
+        return { ...item, code: String(item.code || "").trim() ? String(item.code).trim().toUpperCase() : generateRuleCode(), phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
       });
       if (dataRows.length > 500) throw new Error("Mỗi lần chỉ được nhập tối đa 500 luật.");
       setImportRows(dataRows);
@@ -409,7 +409,7 @@ export default function RulesManagement({ token, elections }: Props) {
       <form className="rules-form" onSubmit={createRule}>
         <h4>Tạo Dynamic Rule</h4>
         <div className="rules-form-grid">
-          <label>Mã luật<input required value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="VD: D_MIN_CANDIDATES" /></label>
+          <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
           <label>Tên luật<input required minLength={3} value={name} onChange={event => setName(event.target.value)} placeholder="Số ứng viên tối thiểu" /></label>
           <label>Giai đoạn áp dụng<select value={phase} onChange={event => { const next = event.target.value as Phase; setPhase(next); setField(fields[next][0].value); }}><option value="BEFORE_ELECTION_OPEN">Trước khi mở bầu cử</option><option value="BEFORE_RESULT_PUBLICATION">Trước khi công bố kết quả</option></select></label>
           <label>Trường dữ liệu<select value={field} onChange={event => setField(event.target.value)}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
