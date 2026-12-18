@@ -39,6 +39,9 @@ function App() {
   const [electionDescription, setElectionDescription] = useState("");
   const [electionStart, setElectionStart] = useState("");
   const [electionEnd, setElectionEnd] = useState("");
+  const [newCandidates, setNewCandidates] = useState([{ candidateCode: "", fullName: "", manifesto: "" }]);
+  const [eligibleStudentSearch, setEligibleStudentSearch] = useState("");
+  const [newEligibleStudentIds, setNewEligibleStudentIds] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState("Tổng quan");
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
@@ -117,7 +120,13 @@ function App() {
           title: electionTitle.trim(),
           description: electionDescription.trim(),
           startAt: new Date(electionStart).toISOString(),
-          endAt: new Date(electionEnd).toISOString()
+          endAt: new Date(electionEnd).toISOString(),
+          candidates: newCandidates.filter(item => item.candidateCode.trim() || item.fullName.trim()).map(item => ({
+            candidateCode: item.candidateCode.trim(),
+            fullName: item.fullName.trim(),
+            manifesto: item.manifesto.trim()
+          })),
+          eligibleStudentIds: newEligibleStudentIds
         })
       });
       const data = await response.json();
@@ -126,6 +135,9 @@ function App() {
       setElectionDescription("");
       setElectionStart("");
       setElectionEnd("");
+      setNewCandidates([{ candidateCode: "", fullName: "", manifesto: "" }]);
+      setEligibleStudentSearch("");
+      setNewEligibleStudentIds([]);
       setShowElectionForm(false);
       setActionMessage("Đã tạo cuộc bầu cử mới.");
       await loadElections(token);
@@ -270,7 +282,14 @@ function App() {
     const headers = kind === "students" ? "studentCode,fullName,email,password" : kind === "elections" ? "title,description,startAt,endAt" : "candidateCode,fullName,manifesto";
     return <div className="bulk-import-panel">
       {kind === "candidates" && <label>Cuộc bầu cử<select value={selectedElectionId} onChange={e=>{setSelectedElectionId(e.target.value);setBulkRows([]);setBulkErrors([]);setBulkFileName("");}}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
-      <p className="muted-note">Chỉ hỗ trợ CSV UTF-8. Thứ tự cột: <code>{headers}</code>. {kind === "students" ? "Mật khẩu cần tối thiểu 8 ký tự. " : ""}{kind === "elections" ? "Ngày giờ dùng ISO 8601 có múi giờ, ví dụ 2026-12-15T08:00:00.000Z. " : ""}File phải có dòng tiêu đề.</p>
+      <div className="muted-note">
+        <p><strong>Hướng dẫn chuẩn bị file CSV</strong></p>
+        <p>File cần được lưu ở định dạng CSV mã hóa UTF-8 và có một dòng tiêu đề ở đầu file. Hãy đặt tên các cột đúng như mẫu bên dưới, theo đúng thứ tự.</p>
+        {kind === "elections" ? <><div className="table-wrap"><table><thead><tr><th>Tên cột trong file</th><th>Nội dung cần nhập</th></tr></thead><tbody><tr><td><code>title</code></td><td>Tên cuộc bầu cử</td></tr><tr><td><code>description</code></td><td>Mô tả cuộc bầu cử</td></tr><tr><td><code>startAt</code></td><td>Thời gian bắt đầu</td></tr><tr><td><code>endAt</code></td><td>Thời gian kết thúc</td></tr></tbody></table></div><p>Thời gian bắt đầu và kết thúc phải theo định dạng ISO 8601, có ghi rõ múi giờ. Ví dụ: <code>2026-12-15T08:00:00.000Z</code>. Thời gian kết thúc phải sau thời gian bắt đầu.</p></> : kind === "students" ? <><div className="table-wrap"><table><thead><tr><th>Tên cột trong file</th><th>Nội dung cần nhập</th></tr></thead><tbody><tr><td><code>studentCode</code></td><td>Mã sinh viên</td></tr><tr><td><code>fullName</code></td><td>Họ và tên</td></tr><tr><td><code>email</code></td><td>Địa chỉ email</td></tr><tr><td><code>password</code></td><td>Mật khẩu (ít nhất 8 ký tự)</td></tr></tbody></table></div></> : <><div className="table-wrap"><table><thead><tr><th>Tên cột trong file</th><th>Nội dung cần nhập</th></tr></thead><tbody><tr><td><code>candidateCode</code></td><td>Mã ứng viên</td></tr><tr><td><code>fullName</code></td><td>Họ và tên ứng viên</td></tr><tr><td><code>manifesto</code></td><td>Chương trình hành động (có thể để trống)</td></tr></tbody></table></div></>}
+        <p>Dòng tiêu đề bắt buộc: <code>{headers}</code></p>
+        <p>Ví dụ dòng tiêu đề và dữ liệu:</p>
+        <pre className="csv-example">{kind === "elections" ? "title,description,startAt,endAt\nBầu ban cán sự lớp,Bầu ban cán sự học kỳ 2,2026-12-15T08:00:00.000Z,2026-12-16T08:00:00.000Z" : kind === "students" ? "studentCode,fullName,email,password\nSV001,Nguyen Van A,sv001@example.com,Matkhau123" : "candidateCode,fullName,manifesto\nUV001,Nguyen Van A,Phấn đấu vì tập thể"}</pre>
+      </div>
       <input type="file" accept=".csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=parseImportCsv(await file.text());const expectedHeaders=headers.split(",");const actualHeaders=(all[0]||[]).map(value=>value.trim());const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors([...(expectedHeaders.join("|")===actualHeaders.join("|")?[]:[`Dòng tiêu đề phải đúng: ${expectedHeaders.join(",")}`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file CSV."]);}}} />
       {bulkFileName && <p className="muted-note">File: {bulkFileName} · {bulkRows.length} dòng dữ liệu</p>}
       {bulkErrors.length>0 && <div className="alert-error"><strong>Phát hiện lỗi:</strong>{bulkErrors.map((err,i)=><p key={i}>{err}</p>)}</div>}
@@ -834,7 +853,24 @@ function App() {
                     {selectedElectionId && (elections.find((item) => item.id === selectedElectionId)?.status === "CLOSED" || (elections.find((item) => item.id === selectedElectionId)?._count?.ballots || 0) > 0 || (elections.find((item) => item.id === selectedElectionId)?._count?.participations || 0) > 0) && <p className="muted-note">Danh sách cử tri đã khóa vì cuộc bầu cử đã đóng hoặc đã phát sinh lượt bỏ phiếu.</p>}
                   </div>
                 </div>}
-                {showElectionForm && <form className="election-form" onSubmit={createElection}><label>Tên cuộc bầu cử<input required minLength={3} value={electionTitle} onChange={(e) => setElectionTitle(e.target.value)} placeholder="Ví dụ: Bầu ban cán sự lớp D18CNPM4"/></label><label>Mô tả<textarea value={electionDescription} onChange={(e) => setElectionDescription(e.target.value)} placeholder="Thông tin và mục đích cuộc bầu cử"/></label><div className="form-dates"><label>Thời gian bắt đầu<input required type="datetime-local" value={electionStart} onChange={(e) => setElectionStart(e.target.value)}/></label><label>Thời gian kết thúc<input required type="datetime-local" value={electionEnd} onChange={(e) => setElectionEnd(e.target.value)}/></label></div><div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowElectionForm(false)}>Hủy</button><button className="primary-button" type="submit">Lưu cuộc bầu cử</button></div></form>}
+                {showElectionForm && <form className="election-form" onSubmit={createElection}>
+                  <div className="panel-heading"><div><h3>1. Thông tin cuộc bầu cử</h3><p>Cuộc bầu cử mới sẽ được tạo ở trạng thái Bản nháp.</p></div></div>
+                  <label>Tên cuộc bầu cử<input required minLength={3} value={electionTitle} onChange={(e) => setElectionTitle(e.target.value)} placeholder="Ví dụ: Bầu ban cán sự lớp D18CNPM4"/></label>
+                  <label>Mô tả<textarea value={electionDescription} onChange={(e) => setElectionDescription(e.target.value)} placeholder="Thông tin và mục đích cuộc bầu cử"/></label>
+                  <div className="form-dates"><label>Thời gian bắt đầu<input required type="datetime-local" value={electionStart} onChange={(e) => setElectionStart(e.target.value)}/></label><label>Thời gian kết thúc<input required type="datetime-local" value={electionEnd} onChange={(e) => setElectionEnd(e.target.value)}/></label></div>
+                  <div className="panel-heading"><div><h3>2. Danh sách ứng viên</h3><p>Thêm các ứng viên ngay khi tạo cuộc bầu cử.</p></div><button type="button" className="secondary-button" onClick={() => setNewCandidates(items => [...items,{candidateCode:"",fullName:"",manifesto:""}])}>＋ Thêm ứng viên</button></div>
+                  {newCandidates.map((candidate,index)=><div className="election-form" key={index}>
+                    <div className="form-dates"><label>Mã ứng viên<input value={candidate.candidateCode} maxLength={30} onChange={e=>setNewCandidates(items=>items.map((item,i)=>i===index?{...item,candidateCode:e.target.value}:item))} placeholder="VD: UV01"/></label><label>Họ và tên<input value={candidate.fullName} minLength={2} maxLength={120} onChange={e=>setNewCandidates(items=>items.map((item,i)=>i===index?{...item,fullName:e.target.value}:item))} placeholder="Nhập họ tên ứng viên"/></label></div>
+                    <label>Chương trình hành động<textarea value={candidate.manifesto} maxLength={2000} onChange={e=>setNewCandidates(items=>items.map((item,i)=>i===index?{...item,manifesto:e.target.value}:item))} placeholder="Giới thiệu và chương trình hành động (không bắt buộc)"/></label>
+                    {newCandidates.length>1 && <button type="button" className="danger-action" onClick={()=>setNewCandidates(items=>items.filter((_,i)=>i!==index))}>Xóa ứng viên này</button>}
+                  </div>)}
+                  <div className="panel-heading"><div><h3>3. Danh sách sinh viên được bỏ phiếu</h3><p>Đã chọn {newEligibleStudentIds.length}/{students.length} sinh viên. Chỉ tài khoản được chọn mới có quyền tham gia.</p></div><button type="button" className="secondary-button" onClick={()=>setNewEligibleStudentIds(current=>current.length===students.length?[]:students.map(s=>s.id))}>{newEligibleStudentIds.length===students.length && students.length ? "Bỏ chọn tất cả" : "Chọn tất cả"}</button></div>
+                  <input value={eligibleStudentSearch} onChange={e=>setEligibleStudentSearch(e.target.value)} placeholder="Tìm theo mã sinh viên, họ tên hoặc email..."/>
+                  <div className="eligible-roster">{students.filter(s=>`${s.studentCode} ${s.fullName} ${s.email}`.toLowerCase().includes(eligibleStudentSearch.trim().toLowerCase())).map(student=><label className="election-row" key={student.id}><input type="checkbox" checked={newEligibleStudentIds.includes(student.id)} onChange={e=>setNewEligibleStudentIds(current=>e.target.checked?[...current,student.id]:current.filter(id=>id!==student.id))}/><div className="election-info"><strong>{student.fullName}</strong><p>{student.studentCode}</p><small>{student.email}</small></div></label>)}
+                    {students.length===0 && <div className="empty-state">Chưa có tài khoản sinh viên. Hãy thêm sinh viên trước khi tạo danh sách cử tri.</div>}
+                  </div>
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowElectionForm(false)}>Hủy</button><button className="primary-button" type="submit" disabled={newCandidates.some(item=>Boolean(item.candidateCode.trim())!==Boolean(item.fullName.trim())) || newCandidates.some(item=>item.candidateCode.trim().length>0&&item.fullName.trim().length<2)}>Tạo cuộc bầu cử và lưu danh sách</button></div>
+                </form>}
                 {isAdmin && <div className="list-toolbar"><input placeholder="Tìm theo tên hoặc mô tả cuộc bầu cử..." value={electionSearch} onChange={e=>setElectionSearch(e.target.value)} /><select value={electionStatusFilter} onChange={e=>setElectionStatusFilter(e.target.value)}><option value="ALL">Tất cả trạng thái</option><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Sắp diễn ra</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></select></div>}{electionLoading ? <div className="empty-state">Đang tải dữ liệu...</div> : elections.length === 0 ? <div className="empty-state">Chưa có cuộc bầu cử nào được tạo.</div> : <div className="election-list">{elections.filter(item=>(electionStatusFilter==="ALL"||item.status===electionStatusFilter)&&`${item.title} ${item.description||""}`.toLowerCase().includes(electionSearch.trim().toLowerCase())).map((item) => <article className="election-row" key={item.id}><div className="election-symbol">◉</div><div className="election-info"><strong>{item.title}</strong><p>{item.description || "Chưa có mô tả"}</p><small>{new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")} · {item.candidates?.length || 0} ứng viên · {item._count?.eligibilities || 0} cử tri đủ điều kiện</small></div><span className={`status-pill ${String(item.status).toLowerCase()}`}>{({DRAFT:"Bản nháp",SCHEDULED:"Sắp diễn ra",OPEN:"Đang diễn ra",CLOSED:"Đã kết thúc"} as Record<string,string>)[item.status] || item.status}</span><button type="button" className="secondary-button" onClick={()=>setDetailElectionId(item.id)}>Chi tiết</button>{isAdmin && <div className="row-actions">{(() => { const locked = item.status === "CLOSED" || (item._count?.ballots || 0) > 0 || (item._count?.participations || 0) > 0; return <><select aria-label="Trạng thái" value={item.status} disabled={locked} title={locked ? "Cuộc bầu cử đã khóa do đóng hoặc đã phát sinh phiếu." : "Thay đổi trạng thái"} onChange={(e) => updateElectionStatus(item.id,e.target.value)}><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Đã lên lịch</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></select><button className="danger-action" disabled={(item._count?.ballots || 0) > 0 || (item._count?.participations || 0) > 0} title={(item._count?.ballots || 0) > 0 || (item._count?.participations || 0) > 0 ? "Không thể xóa cuộc bầu cử đã có lượt bỏ phiếu." : "Xóa cuộc bầu cử"} onClick={() => deleteElection(item.id)}>Xóa</button></>; })()}</div>}</article>)}</div>}
               </section>}
 

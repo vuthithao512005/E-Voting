@@ -15,7 +15,13 @@ const electionSchema = z.object({
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(5000).optional(),
   startAt: z.string().datetime({ offset: true }),
-  endAt: z.string().datetime({ offset: true })
+  endAt: z.string().datetime({ offset: true }),
+  candidates: z.array(z.object({
+    candidateCode: z.string().trim().min(1).max(30),
+    fullName: z.string().trim().min(2).max(120),
+    manifesto: z.string().trim().max(2000).optional()
+  })).max(500).optional(),
+  eligibleStudentIds: z.array(z.string().uuid()).max(10000).optional()
 });
 
 router.get("/", authenticate, async (req, res) => {
@@ -61,20 +67,68 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
     return res.status(400).json({ message: "Thoi gian ket thuc phai sau thoi gian bat dau." });
   }
 
-  const election = await prisma.election.create({
-    data: {
-      ...parsed.data,
-      startAt,
-      endAt,
-      createdById: req.user!.id
+  const { candidates = [], eligibleStudentIds = [], ...electionData } = parsed.data;
+  const candidateCodes = candidates.map(item => item.candidateCode);
+  if (new Set(candidateCodes).size !== candidateCodes.length) {
+    return res.status(409).json({ message: "Ma ung vien bi trung trong danh sach." });
+  }
+  if (new Set(eligibleStudentIds).size !== eligibleStudentIds.length) {
+    return res.status(409).json({ message: "Danh sach sinh vien duoc phep bo phieu co ID bi trung." });
+  }
+
+  const created = await prisma.$transaction(async (tx) => {
+    if (eligibleStudentIds.length) {
+      const validStudents = await tx.student.count({
+        where: { id: { in: eligibleStudentIds }, role: "STUDENT" }
+      });
+      if (validStudents !== eligibleStudentIds.length) {
+        throw new Error("ELIGIBLE_STUDENT_INVALID");
+      }
     }
+    const election = await tx.election.create({
+      data: {
+        title: electionData.title,
+        description: electionData.description,
+        startAt,
+        endAt,
+        createdById: req.user!.id
+      }
+    });
+    if (candidates.length) {
+      await tx.candidate.createMany({
+        data: candidates.map(item => ({ ...item, electionId: election.id }))
+      });
+    }
+    if (eligibleStudentIds.length) {
+      await tx.eligibility.createMany({
+        data: eligibleStudentIds.map(studentId => ({ electionId: election.id, studentId }))
+      });
+    }
+    return tx.election.findUnique({
+      where: { id: election.id },
+      include: { candidates: true, _count: { select: { eligibilities: true } } }
+    });
+  }).catch((error: unknown) => {
+    if (error instanceof Error && error.message === "ELIGIBLE_STUDENT_INVALID") {
+      return null;
+    }
+    throw error;
   });
 
-  res.status(201).json({ message: "Tao cuoc bau cu thanh cong.", data: election });
+  if (!created) {
+    return res.status(400).json({ message: "Danh sach co sinh vien khong ton tai hoac khong phai tai khoan sinh vien." });
+  }
+  res.status(201).json({ message: "Tao cuoc bau cu, ung vien va danh sach cu tri thanh cong.", data: created });
 });
 
 router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
-  const schema = z.object({ elections: z.array(electionSchema).min(1).max(200) });
+  const bulkElectionSchema = z.object({
+    title: z.string().trim().min(3).max(200),
+    description: z.string().trim().max(5000).optional(),
+    startAt: z.string().datetime({ offset: true }),
+    endAt: z.string().datetime({ offset: true })
+  });
+  const schema = z.object({ elections: z.array(bulkElectionSchema).min(1).max(200) });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Danh sach cuoc bau cu khong hop le.", errors: parsed.error.flatten() });
   const rows = parsed.data.elections.map(row => ({ ...row, title: row.title.trim(), description: row.description?.trim(), startAt: new Date(row.startAt), endAt: new Date(row.endAt) }));
