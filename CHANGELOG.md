@@ -3,6 +3,7 @@
 - Bổ sung API quản lý lớp học (xem, thêm, sửa, xóa); khi xóa lớp, sinh viên được chuyển về trạng thái chưa phân lớp.
 - Bổ sung trang quản lý lớp học, hiển thị số sinh viên từng lớp và thông tin lớp trong danh sách sinh viên.
 - Cho phép gán lớp khi tạo tài khoản sinh viên, lọc danh sách sinh viên và lọc cử tri theo lớp khi tạo cuộc bầu cử.
+- Bổ sung cột Mã lớp trong mẫu Excel/CSV nhập sinh viên; hệ thống tự gán theo mã lớp đã tạo, có thể để trống nếu chưa phân lớp.
 - Bổ sung migration PostgreSQL để tạo bảng lớp và liên kết khóa ngoại; không xóa dữ liệu hiện có.
 
 ## [Unreleased] – Hỗ trợ nhập Excel và làm mới hướng dẫn
