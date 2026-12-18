@@ -1,3 +1,7 @@
+## [Unreleased] – Sửa lỗi build frontend cho quản lý lớp học
+- Loại bỏ biến headers không được sử dụng trong giao diện nhập dữ liệu.
+- Chuẩn hóa các phần dữ liệu Uint8Array thành ArrayBuffer khi tạo Blob để tương thích kiểu dữ liệu TypeScript.
+
 ## [Unreleased] – Quản lý lớp học và phân lớp sinh viên
 - Bổ sung mô hình lớp học, mã lớp duy nhất và quan hệ lớp–sinh viên; sinh viên chưa phân lớp vẫn được giữ nguyên.
 - Bổ sung API quản lý lớp học (xem, thêm, sửa, xóa); khi xóa lớp, sinh viên được chuyển về trạng thái chưa phân lớp.
