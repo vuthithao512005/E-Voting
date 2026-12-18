@@ -1,3 +1,8 @@
+## [Unreleased] – Sắp xếp lại trang quản lý cuộc bầu cử
+- Đưa danh sách cuộc bầu cử, tìm kiếm và lọc trạng thái lên ngay sau khu vực nhập dữ liệu để quản trị viên dễ theo dõi.
+- Tách rõ trình tự giao diện: theo dõi cuộc bầu cử, tạo cuộc bầu cử và quản lý quyền cử tri; giữ nguyên API, kiểm tra dữ liệu và quy tắc khóa hiện có.
+- Bổ sung hướng dẫn quy trình và tinh chỉnh hiển thị trên màn hình nhỏ.
+
 ## [Unreleased] – Sửa lỗi ô tiêu đề Excel dạng sparse
 - Chuẩn hóa hàng tiêu đề bằng Array.from để chuyển cả các ô trống dạng sparse (lỗ mảng) thành chuỗi rỗng trước khi loại bỏ cột trống ở cuối.
 - Giữ nguyên kiểm tra chính xác tên và thứ tự các cột bắt buộc; không bỏ qua ô trống nằm giữa các cột.
