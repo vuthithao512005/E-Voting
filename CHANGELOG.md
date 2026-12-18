@@ -1,3 +1,8 @@
+## [Unreleased] – Chỉnh sửa sinh viên bằng cửa sổ modal
+- Khi bấm Sửa tại một dòng sinh viên, nút tương ứng đổi màu để nhận biết bản ghi đang chỉnh sửa.
+- Mở cửa sổ modal ở giữa màn hình với các trường mã sinh viên, họ tên, email và lớp; hỗ trợ lưu, hủy, nút đóng và bấm vùng nền để thoát.
+- Giữ nguyên API cập nhật và các chức năng danh sách sinh viên.
+
 ## [Unreleased] – Đưa biểu mẫu sửa sinh viên lên đầu danh sách
 - Khi chọn Sửa, biểu mẫu chỉnh sửa xuất hiện ngay phía trên thanh tìm kiếm và bảng sinh viên, không còn nằm cuối danh sách.
 - Giữ nguyên các trường chỉnh sửa, thao tác lưu/hủy và chức năng tìm kiếm, lọc, chọn, thêm, xóa sinh viên.
