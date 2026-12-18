@@ -869,7 +869,7 @@ function App() {
             </header>
 
             <main className="dashboard-content">
-              <div className="page-heading"><div><span className="eyebrow">{translate("NỀN TẢNG E-VOTING","E-VOTING PLATFORM")}</span><h1>{activeSection === "Tổng quan" ? (isAdmin ? "Trung tâm quản trị" : "Không gian bầu cử") : activeSection}</h1><p>{isAdmin ? "Xin chào Quản trị viên E-Voting, chúc bạn một ngày làm việc hiệu quả." : `Xin chào ${user.fullName}, chúc bạn một ngày làm việc hiệu quả.`}</p></div><div className="heading-tools">{activeSection === "Tổng quan" && isAdmin && <button className="refresh-button" onClick={loadDashboardData} disabled={dashboardRefreshing}>{dashboardRefreshing ? "Đang cập nhật..." : "↻ Làm mới dữ liệu"}</button>}<div className="breadcrumb">Trang chủ <span>/</span> {activeSection}</div></div></div>
+              <div className="page-heading"><div><span className="eyebrow">{translate("NỀN TẢNG E-VOTING","E-VOTING PLATFORM")}</span><h1>{activeSection === "Tổng quan" ? (isAdmin ? "Trung tâm quản trị" : "Không gian bầu cử") : activeSection}</h1><p>{englishMode ? `Hello ${user.fullName}, have a productive day.` : `Xin chào ${user.fullName}, chúc bạn một ngày làm việc hiệu quả.`}</p></div><div className="heading-tools">{activeSection === "Tổng quan" && isAdmin && <button className="refresh-button" onClick={loadDashboardData} disabled={dashboardRefreshing}>{dashboardRefreshing ? "Đang cập nhật..." : "↻ Làm mới dữ liệu"}</button>}<div className="breadcrumb">Trang chủ <span>/</span> {activeSection}</div></div></div>
 
               {actionMessage && <div className="alert-success">{actionMessage}</div>}
               {actionError && <div className="alert-error">{actionError}</div>}
