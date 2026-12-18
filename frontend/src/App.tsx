@@ -984,6 +984,16 @@ function App() {
               {activeSection === "Sinh viên" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{translate("Quản lý sinh viên","Student Management")}</h3><p>{translate("Tạo tài khoản và quản lý danh sách sinh viên trong hệ thống.","Create accounts and manage the student directory.")}</p></div><button className="primary-button" onClick={()=>setShowStudentForm(!showStudentForm)}>＋ Thêm sinh viên</button></div>{renderBulkImport("students")}
                 {showStudentForm && <form className="election-form" onSubmit={createStudent}><div className="form-dates"><label>Mã sinh viên<input required minLength={2} value={studentForm.studentCode} onChange={e=>setStudentForm({...studentForm,studentCode:e.target.value})}/></label><label>Họ và tên<input required minLength={2} value={studentForm.fullName} onChange={e=>setStudentForm({...studentForm,fullName:e.target.value})}/></label></div><label>Email<input required type="email" value={studentForm.email} onChange={e=>setStudentForm({...studentForm,email:e.target.value})}/></label><label>Lớp học<select value={studentForm.classId} onChange={e=>setStudentForm({...studentForm,classId:e.target.value})}><option value="">-- Chưa phân lớp --</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></label><label>Mật khẩu tạm thời<input required minLength={8} type="password" value={studentForm.password} onChange={e=>setStudentForm({...studentForm,password:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setShowStudentForm(false)}>Hủy</button><button className="primary-button">Tạo tài khoản</button></div></form>}
+                {editingStudentId && <form className="student-edit-panel" onSubmit={updateStudent}>
+                  <div className="panel-heading"><div><h3>Chỉnh sửa thông tin sinh viên</h3><p>Cập nhật thông tin tài khoản đang chọn.</p></div></div>
+                  <div className="form-dates">
+                    <label>Mã sinh viên<input required minLength={2} value={editingStudentForm.studentCode} onChange={e=>setEditingStudentForm({...editingStudentForm,studentCode:e.target.value})}/></label>
+                    <label>Họ và tên<input required minLength={2} value={editingStudentForm.fullName} onChange={e=>setEditingStudentForm({...editingStudentForm,fullName:e.target.value})}/></label>
+                  </div>
+                  <label>Email<input required type="email" value={editingStudentForm.email} onChange={e=>setEditingStudentForm({...editingStudentForm,email:e.target.value})}/></label>
+                  <label>Lớp học<select value={editingStudentForm.classId} onChange={e=>setEditingStudentForm({...editingStudentForm,classId:e.target.value})}><option value="">-- Chưa phân lớp --</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></label>
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setEditingStudentId("")}>Hủy</button><button className="primary-button">Lưu thay đổi</button></div>
+                </form>}
                 <div className="student-directory-toolbar">
                   <input aria-label="Tìm sinh viên" placeholder="Tìm theo mã, họ tên hoặc email..." value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} />
                   <select aria-label="Lọc theo lớp" value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select>
@@ -1020,16 +1030,7 @@ function App() {
                     {filteredStudents.length===0 && <div className="empty-state">{students.length===0?"Chưa có sinh viên hoặc chưa tải được dữ liệu.":"Không tìm thấy sinh viên phù hợp."}</div>}
                   </>;
                 })()}
-                {editingStudentId && <form className="student-edit-panel" onSubmit={updateStudent}>
-                  <div className="panel-heading"><div><h3>Chỉnh sửa thông tin sinh viên</h3><p>Cập nhật thông tin tài khoản đang chọn.</p></div></div>
-                  <div className="form-dates">
-                    <label>Mã sinh viên<input required minLength={2} value={editingStudentForm.studentCode} onChange={e=>setEditingStudentForm({...editingStudentForm,studentCode:e.target.value})}/></label>
-                    <label>Họ và tên<input required minLength={2} value={editingStudentForm.fullName} onChange={e=>setEditingStudentForm({...editingStudentForm,fullName:e.target.value})}/></label>
-                  </div>
-                  <label>Email<input required type="email" value={editingStudentForm.email} onChange={e=>setEditingStudentForm({...editingStudentForm,email:e.target.value})}/></label>
-                  <label>Lớp học<select value={editingStudentForm.classId} onChange={e=>setEditingStudentForm({...editingStudentForm,classId:e.target.value})}><option value="">-- Chưa phân lớp --</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></label>
-                  <div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setEditingStudentId("")}>Hủy</button><button className="primary-button">Lưu thay đổi</button></div>
-                </form>}
+
               </section>}
 
               {activeSection === "Lớp học" && isAdmin && <ClassesManagement token={sessionStorage.getItem("evoting_token") || ""} />}
