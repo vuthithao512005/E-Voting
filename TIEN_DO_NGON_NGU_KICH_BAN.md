@@ -103,3 +103,9 @@
 - Lời chào hiện lấy tên từ `user.fullName` của tài khoản đang đăng nhập cho cả Admin và sinh viên; không gán cứng tên Quản trị viên E-Voting.
 - Câu chào thay đổi theo ngôn ngữ giao diện Việt/Anh.
 - Đã cập nhật mã nguồn và tài liệu trên nhánh `integration/rules-engine-enforcement`; cần đồng bộ về máy và kiểm tra hiển thị thực tế.
+
+## Tinh chỉnh sidebar và nút ngôn ngữ – 18/12/2026
+- Giảm kích thước nút VI/EN để không lấn át các tiện ích trên thanh điều hướng.
+- Làm mới sidebar theo phong cách quản trị hiện đại: logo/nhãn thương hiệu, tiêu đề nhóm, biểu tượng menu, trạng thái active/hover và thẻ tài khoản.
+- Bổ sung trạng thái màu cho giao diện sáng/tối và responsive cho màn hình nhỏ.
+- Chỉ thay đổi CSS; giữ nguyên các mục menu, điều hướng và nghiệp vụ. Chưa xác nhận build hoặc kiểm tra trực quan trên trình duyệt.
