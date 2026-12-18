@@ -1,3 +1,8 @@
+## [Unreleased] – Gắn liên kết vào bảng tổng quan 8 giai đoạn
+- Thay bảng theo dõi 9 nhiệm vụ bằng bảng tổng quan 8 giai đoạn theo cấu trúc: trạng thái, tiến độ, nội dung đã có, việc còn cần làm và chi tiết nhiệm vụ.
+- Gắn link trực tiếp từ từng giai đoạn đến file Markdown riêng trong `docs/tien-do/`; giai đoạn 8 liên kết tới cả tài liệu giao diện quản trị và kiểm thử/triển khai.
+- Ghi rõ giai đoạn 8 gộp hai mảng theo dõi nhưng vẫn giữ hai tài liệu chi tiết độc lập.
+
 ## [Unreleased] – Tách tài liệu chi tiết theo từng nhiệm vụ
 - Tạo 9 file Markdown độc lập trong `docs/tien-do/`, mỗi file mô tả riêng mục tiêu, chức năng, cách hoạt động, cách thực thi/kiểm tra và phần còn phải hoàn thiện của một nhiệm vụ.
 - Sửa cột “Chi tiết nhiệm vụ” trong bảng tiến độ để mỗi dòng dẫn trực tiếp tới đúng file riêng tương ứng; không còn dẫn tất cả nhiệm vụ vào chung một tài liệu.
