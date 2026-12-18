@@ -111,3 +111,5 @@
 - Chỉ thay đổi CSS; giữ nguyên các mục menu, điều hướng và nghiệp vụ. Chưa xác nhận build hoặc kiểm tra trực quan trên trình duyệt.
 
 - Tinh chỉnh lại độ đậm chữ menu sidebar: mục thông thường giảm xuống 450, mục đang chọn 650; giữ nguyên kích thước, màu sắc và chức năng.
+
+- Điều chỉnh bảng danh sách sinh viên: giảm độ đậm của mã sinh viên, họ tên, lớp và dữ liệu trong các hàng; giữ nguyên cấu trúc bảng, thao tác và tiêu đề cột.
