@@ -1,3 +1,8 @@
+## [Unreleased] – Tách tài liệu chi tiết theo từng nhiệm vụ
+- Tạo 9 file Markdown độc lập trong `docs/tien-do/`, mỗi file mô tả riêng mục tiêu, chức năng, cách hoạt động, cách thực thi/kiểm tra và phần còn phải hoàn thiện của một nhiệm vụ.
+- Sửa cột “Chi tiết nhiệm vụ” trong bảng tiến độ để mỗi dòng dẫn trực tiếp tới đúng file riêng tương ứng; không còn dẫn tất cả nhiệm vụ vào chung một tài liệu.
+- Giữ tài liệu tổng hợp hiện có làm bản tham khảo chung; không thay đổi mã nguồn ứng dụng hoặc nghiệp vụ.
+
 ## [Unreleased] – Chuẩn hóa tài liệu tiến độ và chi tiết nhiệm vụ
 - Tạo `CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md` mô tả mục tiêu, chức năng đã triển khai, cách hoạt động, cách thực thi/kiểm tra và phần còn thiếu cho từng nhiệm vụ.
 - Cập nhật `TIEN_DO_NGON_NGU_KICH_BAN.md` với tổng kết trạng thái hiện tại, cập nhật đúng nhánh theo dõi, thêm cột liên kết tới mục chi tiết tương ứng và bổ sung hạng mục giao diện quản trị.
