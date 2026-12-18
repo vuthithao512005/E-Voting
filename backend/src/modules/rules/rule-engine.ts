@@ -146,7 +146,7 @@ export async function loadRuleGroupTree(db: any, groupId: string, ancestors: str
       ? await loadRuleGroupTree(db, item.childGroupId, nextAncestors)
       : null
   })));
-  const usableItems = items.filter((item: any) => !item.rule || (item.rule.isActive && !item.rule.deletedAt));
+  const usableItems = items.filter((item: any) => !item.rule || (item.rule.scope === "GROUP_ONLY" && item.rule.isActive && !item.rule.deletedAt));
   return { ...group, items: usableItems };
 }
 
