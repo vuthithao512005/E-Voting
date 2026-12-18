@@ -15,6 +15,13 @@
 | 7 | Blockchain, Smart Contract | Mới có bộ khung | 10% | Viết và kiểm thử nghiệp vụ hợp đồng, sau đó tích hợp backend. |
 | 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | Kiểm thử end-to-end, hoàn thiện API docs, báo cáo và video demo. |
 
+## Cập nhật giao diện Dynamic Rules – 18/12/2026 (bổ sung)
+- Tách Mã luật thành cột độc lập, căn giữa và dùng kiểu chữ đơn cách để dễ nhận diện, đối chiếu.
+- Chuẩn hóa phân cấp typography: tên luật và giá trị điều kiện đậm; mã luật nổi bật; tiêu đề cột, mô tả và dữ liệu phụ nhẹ hơn; giai đoạn và điều kiện dùng độ đậm trung bình.
+- Điều chỉnh độ rộng cột, màu nền cột mã luật và tương thích chế độ sáng/tối.
+- Chỉ cập nhật giao diện frontend; không thay đổi API, dữ liệu hoặc quy tắc xử lý.
+- Chưa xác nhận build và kiểm tra giao diện trên máy cục bộ; cần đồng bộ nhánh và kiểm thử sau cập nhật.
+
 ## Cập nhật giao diện Dynamic Rules – 18/12/2026
 - Tái thiết kế bảng quản lý theo hướng gọn, phân cấp thông tin rõ ràng: quy tắc, giai đoạn, điều kiện, phạm vi, trạng thái và thao tác.
 - Hiển thị tên trường bằng tiếng Việt và toán tử bằng ký hiệu (≥, >, ≤, <, =, ≠), không đưa chuỗi biểu thức kỹ thuật lên cột điều kiện.
