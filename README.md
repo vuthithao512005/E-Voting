@@ -176,3 +176,58 @@ Các lệnh trên là hướng dẫn kiểm tra; kết quả cần được ch�
 - Chỉ cấp quyền bỏ phiếu cho sinh viên đủ điều kiện.
 - Không sửa/xóa ứng viên đã có phiếu; không xóa cuộc bầu cử đã phát sinh lượt bỏ phiếu để bảo toàn lịch sử.
 - Sao lưu PostgreSQL định kỳ trước khi triển khai hoặc nâng cấp schema.
+
+
+## 12. Module Rules – Hybrid Rule Engine
+
+Module Rules được tích hợp trong Backend TypeScript hiện tại, không tạo một dự án Node.js riêng.
+
+### Fixed Rules
+Các luật cố định F01–F07 được định nghĩa trong `backend/src/modules/rules/rule-engine.ts`. Chúng không có API chỉnh sửa từ giao diện quản trị. Các kiểm tra hiện tại gồm xác thực, phân quyền, quyền tham gia, thời gian bầu cử, chống bỏ phiếu trùng, bảo toàn phiếu và kiểm tra tính toàn vẹn kết quả.
+
+### Dynamic Rules
+Admin có thể tạo luật động theo hai giai đoạn:
+- `BEFORE_ELECTION_OPEN`: số ứng viên, số cử tri đủ điều kiện, thời lượng cuộc bầu cử.
+- `BEFORE_RESULT_PUBLICATION`: số người tham gia, số cử tri đủ điều kiện, số lá phiếu và tỷ lệ tham gia.
+
+Các trường dữ liệu và toán tử được whitelist; không thực thi JavaScript tùy ý và không sử dụng `eval()`.
+
+### Nhóm luật
+Hỗ trợ AND, OR, NOT và SEQUENCE. SEQUENCE là thứ tự đánh giá các mục. Nhóm NOT chỉ được chứa đúng một mục. API từ chối liên kết tạo vòng lặp và Database có CHECK constraint bảo đảm mỗi mục tham chiếu đúng một luật hoặc nhóm con.
+
+### Gắn bộ luật vào cuộc bầu cử
+Admin gắn nhóm luật trước khi mở và nhóm luật trước khi công bố kết quả. Khi cuộc bầu cử chuyển sang OPEN, hệ thống đánh giá nhóm luật mở cuộc bầu cử, lưu snapshot phiên bản và khóa bộ luật của cuộc bầu cử đó. Snapshot được dùng lại khi kiểm tra điều kiện công bố kết quả.
+
+### Cập nhật Database sau khi tải source
+Chạy trong PowerShell:
+
+```powershell
+cd backend
+npm install
+npm run prisma:generate
+npm run db:deploy
+npm run build
+```
+
+Sau đó chạy Frontend:
+
+```powershell
+cd frontend
+npm install
+npm run build
+npm run dev
+```
+
+### API Rules
+- `GET /api/rules/catalog`
+- `GET/POST /api/rules`
+- `PATCH/DELETE /api/rules/:id` (DELETE là ngừng kích hoạt, không xóa lịch sử)
+- `GET/POST /api/rules/groups`
+- `PUT /api/rules/groups/:id/items`
+- `GET/PUT /api/rules/elections/:id`
+- `POST /api/rules/test`
+- `GET /api/rules/executions?electionId=<uuid>`
+
+Tất cả API Rules yêu cầu đăng nhập Admin.
+
+**Phạm vi Blockchain:** repository hiện mới có bộ khung Hardhat/Solidity; hợp đồng E-Voting chưa có logic bỏ phiếu thực tế. Module Rules hiện được thực thi và ghi lịch sử ở Backend/PostgreSQL, chưa được xác nhận bởi Smart Contract.

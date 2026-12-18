@@ -19,6 +19,29 @@ enum ElectionStatus {
   CLOSED
 }
 
+enum RulePhase {
+  BEFORE_ELECTION_OPEN
+  BEFORE_RESULT_PUBLICATION
+}
+
+enum RuleOperator {
+  EQUALS
+  NOT_EQUALS
+  GREATER_THAN
+  GREATER_THAN_OR_EQUAL
+  LESS_THAN
+  LESS_THAN_OR_EQUAL
+  IN
+  NOT_IN
+}
+
+enum RuleGroupOperator {
+  AND
+  OR
+  NOT
+  SEQUENCE
+}
+
 model Student {
   id             String              @id @default(uuid()) @db.Uuid
   studentCode    String              @unique
@@ -46,6 +69,8 @@ model Election {
   eligibilities  Eligibility[]
   participations VoteParticipation[]
   ballots        Ballot[]
+  ruleSet        ElectionRuleSet?
+  ruleExecutions RuleExecution[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
@@ -103,4 +128,111 @@ model Ballot {
   createdAt  DateTime  @default(now())
 
   @@index([electionId, candidateId])
+}
+
+
+model Rule {
+  id             String          @id @default(uuid()) @db.Uuid
+  code           String          @unique
+  name           String
+  description    String?
+  phase          RulePhase
+  failureMessage String
+  isActive       Boolean         @default(true)
+  conditions     RuleCondition[]
+  groupItems     RuleGroupItem[]
+  executions     RuleExecution[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([phase, isActive])
+}
+
+model RuleCondition {
+  id             String       @id @default(uuid()) @db.Uuid
+  ruleId         String       @db.Uuid
+  field          String
+  operator       RuleOperator
+  value          Json
+  conditionOrder Int          @default(0)
+  rule           Rule         @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([ruleId, conditionOrder])
+}
+
+model RuleGroup {
+  id               String            @id @default(uuid()) @db.Uuid
+  name             String
+  phase            RulePhase
+  operator         RuleGroupOperator
+  items            RuleGroupItem[]   @relation("RuleGroupItems")
+  childItems       RuleGroupItem[]   @relation("NestedRuleGroups")
+  openRuleSets     ElectionRuleSet[] @relation("ElectionOpenRuleGroup")
+  resultRuleSets   ElectionRuleSet[] @relation("ElectionResultRuleGroup")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([phase])
+}
+
+model RuleGroupItem {
+  id             String    @id @default(uuid()) @db.Uuid
+  groupId        String    @db.Uuid
+  ruleId         String?   @db.Uuid
+  childGroupId   String?   @db.Uuid
+  executionOrder Int       @default(0)
+  group          RuleGroup @relation("RuleGroupItems", fields: [groupId], references: [id], onDelete: Cascade)
+  rule           Rule?     @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  childGroup     RuleGroup? @relation("NestedRuleGroups", fields: [childGroupId], references: [id], onDelete: Restrict)
+
+  @@unique([groupId, executionOrder])
+  @@index([ruleId])
+  @@index([childGroupId])
+}
+
+model ElectionRuleSet {
+  id             String        @id @default(uuid()) @db.Uuid
+  electionId     String        @unique @db.Uuid
+  openGroupId    String?       @db.Uuid
+  resultGroupId  String?       @db.Uuid
+  isLocked       Boolean       @default(false)
+  lockedAt       DateTime?
+  version        Int           @default(1)
+  election       Election      @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  openGroup      RuleGroup?    @relation("ElectionOpenRuleGroup", fields: [openGroupId], references: [id], onDelete: SetNull)
+  resultGroup    RuleGroup?    @relation("ElectionResultRuleGroup", fields: [resultGroupId], references: [id], onDelete: SetNull)
+  versions       RuleVersion[]
+  executions     RuleExecution[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model RuleVersion {
+  id         String           @id @default(uuid()) @db.Uuid
+  ruleSetId  String           @db.Uuid
+  version    Int
+  snapshot   Json
+  createdAt  DateTime         @default(now())
+  ruleSet    ElectionRuleSet  @relation(fields: [ruleSetId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleSetId, version])
+}
+
+model RuleExecution {
+  id         String           @id @default(uuid()) @db.Uuid
+  electionId String           @db.Uuid
+  ruleSetId  String?          @db.Uuid
+  ruleId     String?          @db.Uuid
+  phase      RulePhase
+  passed     Boolean
+  message    String
+  context    Json
+  createdAt  DateTime         @default(now())
+  election   Election         @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  ruleSet    ElectionRuleSet? @relation(fields: [ruleSetId], references: [id], onDelete: SetNull)
+  rule       Rule?            @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+
+  @@index([electionId, createdAt])
+  @@index([ruleSetId, phase])
+  @@index([ruleId])
 }

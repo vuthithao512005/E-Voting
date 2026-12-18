@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../config/database.js";
 import { authenticate, requireAdmin } from "../middleware/auth.middleware.js";
+import { evaluateElectionRules, lockElectionRules } from "../modules/rules/rule-engine.js";
 
 const router = Router();
 
@@ -100,7 +101,7 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
     const current = await tx.election.findUnique({
       where: { id: electionId },
-      select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
+      select: { id: true, status: true, startAt: true, endAt: true, _count: { select: { ballots: true, participations: true } } }
     });
     if (!current) return { error: "NOT_FOUND" as const };
     if (current.status === "CLOSED" && parsed.data.status !== "CLOSED") {
@@ -109,6 +110,21 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     if ((current._count.ballots > 0 || current._count.participations > 0) &&
         parsed.data.status !== current.status && parsed.data.status !== "CLOSED") {
       return { error: "HAS_VOTES" as const };
+    }
+    if (parsed.data.status === "OPEN" && current.status !== "OPEN") {
+      const [candidateCount, eligibleVoterCount] = await Promise.all([
+        tx.candidate.count({ where: { electionId } }),
+        tx.eligibility.count({ where: { electionId } })
+      ]);
+      const ruleCheck = await evaluateElectionRules(tx, electionId, "BEFORE_ELECTION_OPEN", {
+        election: {
+          candidateCount,
+          eligibleVoterCount,
+          durationHours: (current.endAt.getTime() - current.startAt.getTime()) / 3600000
+        }
+      });
+      if (!ruleCheck.passed) return { error: "RULES_BLOCKED" as const, message: ruleCheck.message, ruleResults: ruleCheck.evaluations };
+      await lockElectionRules(tx, electionId);
     }
     const updated = await tx.election.update({
       where: { id: electionId },
@@ -119,6 +135,7 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
   if ("error" in election) {
     if (election.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
     if (election.error === "CLOSED_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai." });
+    if (election.error === "RULES_BLOCKED") return res.status(409).json({ message: election.message, ruleResults: election.ruleResults });
     return res.status(409).json({ message: "Cuoc bau cu da co phieu, khong the thay doi trang thai theo cach nay." });
   }
 
@@ -499,6 +516,18 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
     return res.status(409).json({
       message: "Du lieu tham gia va so phieu bau khong khop. Ket qua tam thoi bi khoa de kiem tra tinh toan ven."
     });
+  }
+
+  const ruleCheck = await evaluateElectionRules(prisma, electionId, "BEFORE_RESULT_PUBLICATION", {
+    election: {
+      participationCount,
+      eligibleVoterCount: eligibleCount,
+      ballotCount,
+      turnoutPercentage: eligibleCount > 0 ? (participationCount / eligibleCount) * 100 : 0
+    }
+  });
+  if (!ruleCheck.passed) {
+    return res.status(403).json({ message: ruleCheck.message, ruleResults: ruleCheck.evaluations });
   }
 
   const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));

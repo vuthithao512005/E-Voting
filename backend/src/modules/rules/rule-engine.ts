@@ -1,0 +1,212 @@
+export type RulePhase = "BEFORE_ELECTION_OPEN" | "BEFORE_RESULT_PUBLICATION";
+
+export const RULE_PHASES: RulePhase[] = [
+  "BEFORE_ELECTION_OPEN",
+  "BEFORE_RESULT_PUBLICATION"
+];
+
+export const RULE_OPERATORS = [
+  "EQUALS",
+  "NOT_EQUALS",
+  "GREATER_THAN",
+  "GREATER_THAN_OR_EQUAL",
+  "LESS_THAN",
+  "LESS_THAN_OR_EQUAL",
+  "IN",
+  "NOT_IN"
+] as const;
+
+export const RULE_FIELDS: Record<RulePhase, Record<string, { label: string; type: "number" }>> = {
+  BEFORE_ELECTION_OPEN: {
+    "election.candidateCount": { label: "Số lượng ứng viên", type: "number" },
+    "election.eligibleVoterCount": { label: "Số cử tri đủ điều kiện", type: "number" },
+    "election.durationHours": { label: "Thời lượng cuộc bầu cử (giờ)", type: "number" }
+  },
+  BEFORE_RESULT_PUBLICATION: {
+    "election.participationCount": { label: "Số người đã tham gia", type: "number" },
+    "election.eligibleVoterCount": { label: "Số cử tri đủ điều kiện", type: "number" },
+    "election.ballotCount": { label: "Tổng số lá phiếu", type: "number" },
+    "election.turnoutPercentage": { label: "Tỷ lệ tham gia (%)", type: "number" }
+  }
+};
+
+export const FIXED_RULES = [
+  { code: "F01", name: "Xác thực tài khoản", description: "Yêu cầu phiên đăng nhập hợp lệ.", enforcement: "Backend" },
+  { code: "F02", name: "Phân quyền thao tác", description: "Chỉ đúng vai trò mới được thực hiện thao tác tương ứng.", enforcement: "Backend" },
+  { code: "F03", name: "Mỗi người một phiếu", description: "Kiểm tra quyền tham gia và ngăn bỏ phiếu trùng bằng transaction và unique constraint.", enforcement: "Backend + PostgreSQL" },
+  { code: "F04", name: "Hiệu lực cuộc bầu cử", description: "Chỉ nhận phiếu khi cuộc bầu cử đang mở và nằm trong thời gian cho phép.", enforcement: "Backend" },
+  { code: "F05", name: "Không sửa phiếu đã ghi nhận", description: "API không cung cấp thao tác sửa lá phiếu; lịch sử được bảo toàn.", enforcement: "Backend + PostgreSQL" },
+  { code: "F06", name: "Toàn vẹn kết quả", description: "Kết quả chỉ hiển thị sau khi đóng và kiểm tra số lượt tham gia khớp số lá phiếu.", enforcement: "Backend + PostgreSQL" },
+  { code: "F07", name: "Ứng viên hợp lệ", description: "Ứng viên được chọn phải thuộc đúng cuộc bầu cử.", enforcement: "Backend + PostgreSQL" }
+] as const;
+
+export type RuleConditionInput = {
+  field: string;
+  operator: (typeof RULE_OPERATORS)[number];
+  value: unknown;
+};
+
+export type RuleEvaluation = {
+  ruleId: string;
+  code: string;
+  name: string;
+  passed: boolean;
+  message: string;
+};
+
+function readContextValue(context: Record<string, unknown>, path: string): unknown {
+  return path.split(".").reduce<unknown>((current, part) => {
+    if (current === null || typeof current !== "object" || !Object.prototype.hasOwnProperty.call(current, part)) {
+      return undefined;
+    }
+    return (current as Record<string, unknown>)[part];
+  }, context);
+}
+
+function compareCondition(left: unknown, operator: string, right: unknown): boolean {
+  // Fail closed: missing context must never satisfy NOT_EQUALS or NOT_IN.
+  if (left === undefined || left === null) return false;
+  switch (operator) {
+    case "EQUALS": return left === right;
+    case "NOT_EQUALS": return left !== right;
+    case "IN": return Array.isArray(right) && right.includes(left);
+    case "NOT_IN": return Array.isArray(right) && !right.includes(left);
+    case "GREATER_THAN":
+      return typeof left === "number" && typeof right === "number" && Number.isFinite(left) && Number.isFinite(right) && left > right;
+    case "GREATER_THAN_OR_EQUAL":
+      return typeof left === "number" && typeof right === "number" && Number.isFinite(left) && Number.isFinite(right) && left >= right;
+    case "LESS_THAN":
+      return typeof left === "number" && typeof right === "number" && Number.isFinite(left) && Number.isFinite(right) && left < right;
+    case "LESS_THAN_OR_EQUAL":
+      return typeof left === "number" && typeof right === "number" && Number.isFinite(left) && Number.isFinite(right) && left <= right;
+    default: return false;
+  }
+}
+
+export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
+  const evaluations: RuleEvaluation[] = [];
+
+  const evaluateItem = (item: any): boolean => {
+    if (item.rule) {
+      const rule = item.rule;
+      if (!rule.isActive) return true;
+      const conditions = [...(rule.conditions || [])].sort((a, b) => a.conditionOrder - b.conditionOrder);
+      const passed = conditions.length > 0 && conditions.every((condition: any) =>
+        compareCondition(readContextValue(context, condition.field), condition.operator, condition.value)
+      );
+      evaluations.push({
+        ruleId: rule.id,
+        code: rule.code,
+        name: rule.name,
+        passed,
+        message: passed ? "Điều kiện được đáp ứng." : rule.failureMessage
+      });
+      return passed;
+    }
+    return item.childGroup ? evaluateGroup(item.childGroup) : false;
+  };
+
+  const evaluateGroup = (current: any): boolean => {
+    const items = [...(current.items || [])].sort((a, b) => a.executionOrder - b.executionOrder);
+    if (items.length === 0) return false;
+    if (current.operator === "NOT") return items.length === 1 ? !evaluateItem(items[0]) : false;
+    if (current.operator === "OR") return items.some(evaluateItem);
+    if (current.operator === "SEQUENCE") {
+      for (const item of items) if (!evaluateItem(item)) return false;
+      return true;
+    }
+    return items.every(evaluateItem);
+  };
+
+  const passed = evaluateGroup(group);
+  return {
+    passed,
+    evaluations,
+    message: passed ? "Tất cả điều kiện của nhóm luật đã được đáp ứng." : "Có điều kiện luật không được đáp ứng."
+  };
+}
+
+export async function loadRuleGroupTree(db: any, groupId: string, ancestors: string[] = []): Promise<any> {
+  if (ancestors.includes(groupId)) throw new Error("Phát hiện vòng lặp trong liên kết nhóm luật.");
+  const group = await db.ruleGroup.findUnique({
+    where: { id: groupId },
+    include: {
+      items: {
+        orderBy: { executionOrder: "asc" },
+        include: { rule: { include: { conditions: { orderBy: { conditionOrder: "asc" } } } } }
+      }
+    }
+  });
+  if (!group) return null;
+  const nextAncestors = [...ancestors, groupId];
+  const items = await Promise.all(group.items.map(async (item: any) => ({
+    ...item,
+    childGroup: item.childGroupId
+      ? await loadRuleGroupTree(db, item.childGroupId, nextAncestors)
+      : null
+  })));
+  return { ...group, items };
+}
+
+export async function evaluateElectionRules(
+  db: any,
+  electionId: string,
+  phase: RulePhase,
+  context: Record<string, unknown>
+) {
+  const ruleSet = await db.electionRuleSet.findUnique({
+    where: { electionId },
+    include: { versions: { orderBy: { version: "desc" }, take: 1 } }
+  });
+  if (!ruleSet) return { passed: true, message: "Cuộc bầu cử chưa cấu hình luật động.", evaluations: [] as RuleEvaluation[] };
+
+  let group: any = null;
+  if (ruleSet.isLocked && ruleSet.versions?.[0]) {
+    const snapshot = ruleSet.versions[0].snapshot as Record<string, unknown>;
+    group = snapshot[phase] || null;
+  } else {
+    const groupId = phase === "BEFORE_ELECTION_OPEN" ? ruleSet.openGroupId : ruleSet.resultGroupId;
+    if (groupId) group = await loadRuleGroupTree(db, groupId);
+  }
+  if (!group) return { passed: true, message: "Không có nhóm luật động áp dụng cho bước này.", evaluations: [] as RuleEvaluation[] };
+
+  const result = evaluateRuleTree(group, context);
+  if (result.evaluations.length > 0) {
+    await db.ruleExecution.createMany({
+      data: result.evaluations.map(item => ({
+        electionId,
+        ruleSetId: ruleSet.id,
+        ruleId: item.ruleId,
+        phase,
+        passed: item.passed,
+        message: item.message,
+        context: JSON.parse(JSON.stringify(context))
+      }))
+    });
+  }
+  return result;
+}
+
+export async function lockElectionRules(db: any, electionId: string) {
+  const ruleSet = await db.electionRuleSet.findUnique({ where: { electionId } });
+  if (!ruleSet || ruleSet.isLocked) return;
+
+  const openGroup = ruleSet.openGroupId ? await loadRuleGroupTree(db, ruleSet.openGroupId) : null;
+  const resultGroup = ruleSet.resultGroupId ? await loadRuleGroupTree(db, ruleSet.resultGroupId) : null;
+  const snapshot = JSON.parse(JSON.stringify({
+    BEFORE_ELECTION_OPEN: openGroup,
+    BEFORE_RESULT_PUBLICATION: resultGroup
+  }));
+
+  await db.ruleVersion.create({
+    data: {
+      ruleSetId: ruleSet.id,
+      version: ruleSet.version,
+      snapshot
+    }
+  });
+  await db.electionRuleSet.update({
+    where: { id: ruleSet.id },
+    data: { isLocked: true, lockedAt: new Date() }
+  });
+}
