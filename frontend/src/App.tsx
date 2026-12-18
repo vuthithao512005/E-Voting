@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
 import RulesManagement from "./components/RulesManagement";
+import ClassesManagement from "./components/ClassesManagement";
 import { downloadXlsxTemplate, parseXlsx } from "./utils/spreadsheet";
 
 const API_URL = "http://localhost:3000";
@@ -30,6 +31,8 @@ function App() {
   const [apiStatus, setApiStatus] = useState("Đang kiểm tra...");
   const [elections, setElections] = useState<any[]>([]);
   const [students, setStudents] = useState<any[]>([]);
+  const [schoolClasses, setSchoolClasses] = useState<any[]>([]);
+  const [studentClassFilter, setStudentClassFilter] = useState("");
   const [dashboardRefreshing, setDashboardRefreshing] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
   const [sessionOnline, setSessionOnline] = useState(false);
@@ -55,7 +58,7 @@ function App() {
   const [candidateName, setCandidateName] = useState("");
   const [candidateManifesto, setCandidateManifesto] = useState("");
   const [editingCandidateId, setEditingCandidateId] = useState("");
-  const [studentForm, setStudentForm] = useState({ studentCode: "", fullName: "", email: "", password: "" });
+  const [studentForm, setStudentForm] = useState({ studentCode: "", fullName: "", email: "", password: "", classId: "" });
   const [showStudentForm, setShowStudentForm] = useState(false);
   const [quickSearch, setQuickSearch] = useState("");
   const [darkMode, setDarkMode] = useState(false);
@@ -233,7 +236,7 @@ function App() {
 
   function validateBulkRows(kind: ImportKind, rows: string[][]) {
     const errors: string[] = [];
-    const expected = kind === "students" ? 4 : kind === "elections" ? 4 : 3;
+    const expected = kind === "students" ? 5 : kind === "elections" ? 4 : 3;
     const maxRows = kind === "elections" ? 200 : 500;
     if (rows.length > maxRows) errors.push(`File vượt quá giới hạn ${maxRows} dòng.`);
     const seen = new Set<string>();
@@ -242,7 +245,7 @@ function App() {
       if (row.length !== expected) errors.push(`Dòng ${line}: cần đúng ${expected} cột, hiện có ${row.length}.`);
       const requiredIndexes = kind === "students" ? [0,1,2,3] : kind === "elections" ? [0,2,3] : [0,1];
       if (requiredIndexes.some(column => !row[column]?.trim())) errors.push(`Dòng ${line}: thiếu trường bắt buộc.`);
-      if (kind === "students" && row.length === 4) {
+      if (kind === "students" && row.length === 5) {
         if (row[2] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row[2])) errors.push(`Dòng ${line}: email không hợp lệ.`);
         if (row[3] && row[3].length < 8) errors.push(`Dòng ${line}: mật khẩu phải có ít nhất 8 ký tự.`);
       }
@@ -271,7 +274,7 @@ function App() {
     const token = sessionStorage.getItem("evoting_token");
     if (!token || bulkErrors.length || !bulkRows.length) return;
     if (kind === "candidates" && !selectedElectionId) { setActionError("Hãy chọn cuộc bầu cử trước khi nhập ứng viên."); return; }
-    const keys = kind === "students" ? ["studentCode","fullName","email","password"] : kind === "elections" ? ["title","description","startAt","endAt"] : ["candidateCode","fullName","manifesto"];
+    const keys = kind === "students" ? ["studentCode","fullName","email","password","classCode"] : kind === "elections" ? ["title","description","startAt","endAt"] : ["candidateCode","fullName","manifesto"];
     const rows = bulkRows.map(row => Object.fromEntries(keys.map((key,index)=>[key,row[index]])));
     const endpoint = kind === "students" ? "/api/students/bulk" : kind === "elections" ? "/api/elections/bulk" : `/api/elections/${selectedElectionId}/candidates/bulk`;
     setBulkBusy(true); setActionError(""); setActionMessage("");
@@ -295,7 +298,7 @@ function App() {
 
   function downloadBulkTemplate(kind: ImportKind) {
     const templates: Record<ImportKind,{headers:string[];sample:string[];fileName:string}> = {
-      students:{headers:["Mã sinh viên","Họ và tên","Email","Mật khẩu"],sample:["SV001","Nguyễn Văn A","sv001@example.com","Matkhau123"],fileName:"mau-nhap-sinh-vien.xlsx"},
+      students:{headers:["Mã sinh viên","Họ và tên","Email","Mật khẩu","Mã lớp"],sample:["SV001","Nguyễn Văn A","sv001@example.com","Matkhau123","D18CNPM4"],fileName:"mau-nhap-sinh-vien.xlsx"},
       elections:{headers:["Tên cuộc bầu cử","Mô tả","Thời gian bắt đầu","Thời gian kết thúc"],sample:["Bầu ban cán sự lớp","Bầu ban cán sự học kỳ 2","2026-12-15T08:00:00.000Z","2026-12-16T08:00:00.000Z"],fileName:"mau-nhap-cuoc-bau-cu.xlsx"},
       candidates:{headers:["Mã ứng viên","Họ và tên ứng viên","Chương trình hành động"],sample:["UV001","Nguyễn Văn A","Phấn đấu vì tập thể"],fileName:"mau-nhap-ung-vien.xlsx"}
     };
@@ -304,10 +307,10 @@ function App() {
 
   function renderBulkImport(kind: ImportKind) {
     const config = kind === "students" ? {
-      headers: ["Mã sinh viên", "Họ và tên", "Email", "Mật khẩu"],
-      keys: ["studentCode", "fullName", "email", "password"],
-      descriptions: ["Mã định danh của sinh viên; không được trùng.", "Họ tên đầy đủ của sinh viên.", "Địa chỉ email hợp lệ.", "Mật khẩu ban đầu, tối thiểu 8 ký tự."],
-      sample: "SV001,Nguyễn Văn A,sv001@example.com,Matkhau123",
+      headers: ["Mã sinh viên", "Họ và tên", "Email", "Mật khẩu", "Mã lớp"],
+      keys: ["studentCode", "fullName", "email", "password", "classCode"],
+      descriptions: ["Mã định danh của sinh viên; không được trùng.", "Họ tên đầy đủ của sinh viên.", "Địa chỉ email hợp lệ.", "Mật khẩu ban đầu, tối thiểu 8 ký tự.", "Mã lớp đã tạo trong mục Lớp học; để trống nếu chưa phân lớp."],
+      sample: "SV001,Nguyễn Văn A,sv001@example.com,Matkhau123,D18CNPM4",
       limit: "Tối đa 500 sinh viên mỗi lần nhập."
     } : kind === "elections" ? {
       headers: ["Tên cuộc bầu cử", "Mô tả", "Thời gian bắt đầu", "Thời gian kết thúc"],
@@ -322,13 +325,12 @@ function App() {
       sample: "UV001,Nguyễn Văn A,Phấn đấu vì tập thể",
       limit: "Tối đa 500 ứng viên mỗi lần nhập."
     };
-    const headers = config.headers.join(",");
     return <div className="bulk-import-panel">
       {kind === "candidates" && <label>Cuộc bầu cử<select value={selectedElectionId} onChange={e=>{setSelectedElectionId(e.target.value);setBulkRows([]);setBulkErrors([]);setBulkFileName("");}}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
       <div className="bulk-import-guide"><strong>Hướng dẫn chuẩn bị dữ liệu</strong><small>Điền đúng thứ tự các cột trước khi tải tệp lên.</small><div className="bulk-guide-fields">{config.headers.map((header,index)=><div className="bulk-guide-field" key={header}><span>{index+1}</span><div><b>{header}</b><small>{config.descriptions[index]}</small></div></div>)}</div><footer>{config.limit} · Hỗ trợ Excel (.xlsx) và CSV UTF-8</footer></div>
       <div className="bulk-import-actions">
         <button type="button" className="secondary-button" onClick={() => downloadBulkTemplate(kind)}>Tải file mẫu Excel</button>
-        <label>Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=await readBulkRows(file,kind);const expectedHeaders=config.headers;const actualHeaders=(all[0]||[]).map(value=>value.trim());const legacyHeaders=config.keys;const isVietnamese=expectedHeaders.join("|")===actualHeaders.join("|");const isLegacy=legacyHeaders.join("|")===actualHeaders.join("|");const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Hãy tải file mẫu để sử dụng đúng tên và thứ tự cột: ${expectedHeaders.join(", ")}.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file Excel/CSV."]);}}} /></label>
+        <label>Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=await readBulkRows(file,kind);const expectedHeaders=config.headers;const actualHeaders=(all[0]||[]).map(value=>value.trim());const legacyHeaders=kind==="students"?["studentCode","fullName","email","password"]:config.keys;const isVietnamese=expectedHeaders.join("|")===actualHeaders.join("|");const isLegacy=legacyHeaders.join("|")===actualHeaders.join("|");const dataRows=all.slice(1).map(row=>kind==="students"&&row.length===4?[...row,""]:row);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Hãy tải file mẫu để sử dụng đúng tên và thứ tự cột: ${expectedHeaders.join(", ")}.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file Excel/CSV."]);}}} /></label>
         <span>{bulkFileName || "Chưa chọn file"}</span>
       </div>
       {bulkFileName && <p className="muted-note">File: {bulkFileName} · {bulkRows.length} dòng dữ liệu</p>}
@@ -351,7 +353,7 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể tạo sinh viên.");
-      setStudentForm({ studentCode: "", fullName: "", email: "", password: "" });
+      setStudentForm({ studentCode: "", fullName: "", email: "", password: "", classId: "" });
       setShowStudentForm(false);
       setActionMessage("Đã tạo tài khoản sinh viên.");
       await loadStudents();
@@ -595,9 +597,10 @@ function App() {
         setDatabaseOnline(false);
       });
     try {
-      const [electionResponse, studentResponse] = await Promise.all([
+      const [electionResponse, studentResponse, classResponse] = await Promise.all([
         fetch(`${API_URL}/api/elections`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } })
+        fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_URL}/api/classes`, { headers: { Authorization: `Bearer ${token}` } })
       ]);
       const electionData = await electionResponse.json();
       if (!electionResponse.ok) throw new Error(electionData.message || "Không tải được dữ liệu bầu cử.");
@@ -606,6 +609,7 @@ function App() {
         const studentData = await studentResponse.json();
         setStudents(studentData.data || []);
       }
+      if (classResponse.ok) { const classData = await classResponse.json(); setSchoolClasses(classData.data || []); }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu tổng quan.");
     } finally {
@@ -786,6 +790,7 @@ function App() {
               <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> {englishMode ? "Elections" : "Cuộc bầu cử"}</button>
               <button className={`side-link ${activeSection === "Ứng viên" ? "active" : ""}`} onClick={() => setActiveSection("Ứng viên")}><span>♙</span> {englishMode ? "Candidates" : "Ứng viên"}</button>
               <button className={`side-link ${activeSection === "Sinh viên" ? "active" : ""}`} onClick={() => setActiveSection("Sinh viên")}><span>♧</span> {englishMode ? "Students" : "Sinh viên"}</button>
+              <button className={`side-link ${activeSection === "Lớp học" ? "active" : ""}`} onClick={() => setActiveSection("Lớp học")}><span>▦</span> Lớp học</button>
               <button className={`side-link ${activeSection === "Báo cáo" ? "active" : ""}`} onClick={() => setActiveSection("Báo cáo")}><span>▤</span> {englishMode ? "Reports & analytics" : "Báo cáo & thống kê"}</button>
               <button className={`side-link ${activeSection === "Quản lý Rules" ? "active" : ""}`} onClick={() => setActiveSection("Quản lý Rules")}><span>⚙</span> Quản lý Rules</button>
             </> : <>
@@ -797,7 +802,7 @@ function App() {
 
           <div className="dashboard-main">
             <header className="app-navbar">
-              <div className="quick-search"><span>⌕</span><input placeholder={isAdmin ? "Tìm trang, cuộc bầu cử, ứng viên, sinh viên..." : "Tìm cuộc bầu cử..."} value={quickSearch} onChange={(e) => { setQuickSearch(e.target.value); if (actionError === "Không tìm thấy kết quả phù hợp.") setActionError(""); }} onKeyDown={(e) => { if (e.key !== "Enter") return; const query = quickSearch.trim().toLocaleLowerCase("vi"); if (!query) return; const pages = isAdmin ? ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Báo cáo", "Quản lý Rules"] : ["Tổng quan", "Cuộc bầu cử", "Lá phiếu"]; const page = pages.find((item) => item.toLocaleLowerCase("vi").includes(query)); if (page) { setActiveSection(page); setActionError(""); return; } const election = elections.find((item) => String(item.title || "").toLocaleLowerCase("vi").includes(query)); if (election) { setActiveSection("Cuộc bầu cử"); setSelectedElectionId(election.id); setActionError(""); return; } if (isAdmin) { const candidateElection = elections.find((item) => item.candidates?.some((candidate:any) => [candidate.fullName,candidate.candidateCode].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query)))); if (candidateElection) { setActiveSection("Ứng viên"); setSelectedElectionId(candidateElection.id); setActionError(""); return; } const student = students.find((item) => [item.fullName,item.studentCode,item.email].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query))); if (student) { setActiveSection("Sinh viên"); setActionError(""); return; } } setActionError("Không tìm thấy kết quả phù hợp."); }} /></div>
+              <div className="quick-search"><span>⌕</span><input placeholder={isAdmin ? "Tìm trang, cuộc bầu cử, ứng viên, sinh viên..." : "Tìm cuộc bầu cử..."} value={quickSearch} onChange={(e) => { setQuickSearch(e.target.value); if (actionError === "Không tìm thấy kết quả phù hợp.") setActionError(""); }} onKeyDown={(e) => { if (e.key !== "Enter") return; const query = quickSearch.trim().toLocaleLowerCase("vi"); if (!query) return; const pages = isAdmin ? ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Lớp học", "Báo cáo", "Quản lý Rules"] : ["Tổng quan", "Cuộc bầu cử", "Lá phiếu"]; const page = pages.find((item) => item.toLocaleLowerCase("vi").includes(query)); if (page) { setActiveSection(page); setActionError(""); return; } const election = elections.find((item) => String(item.title || "").toLocaleLowerCase("vi").includes(query)); if (election) { setActiveSection("Cuộc bầu cử"); setSelectedElectionId(election.id); setActionError(""); return; } if (isAdmin) { const candidateElection = elections.find((item) => item.candidates?.some((candidate:any) => [candidate.fullName,candidate.candidateCode].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query)))); if (candidateElection) { setActiveSection("Ứng viên"); setSelectedElectionId(candidateElection.id); setActionError(""); return; } const student = students.find((item) => [item.fullName,item.studentCode,item.email].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query))); if (student) { setActiveSection("Sinh viên"); setActionError(""); return; } } setActionError("Không tìm thấy kết quả phù hợp."); }} /></div>
               <div className="navbar-actions">
                 <button className="navbar-tool" type="button" aria-label="Thông báo" title="Thông báo" onClick={() => setShowNotifications(!showNotifications)}>🔔<span className="notification-dot" /></button>
                 <button className="navbar-tool language-tool" type="button" onClick={() => setEnglishMode(!englishMode)} title={englishMode ? "Switch to Vietnamese" : "Switch to English"}>{englishMode ? "EN" : "VI"}</button>
@@ -904,9 +909,9 @@ function App() {
                     <label>Chương trình hành động<textarea value={candidate.manifesto} maxLength={2000} onChange={e=>setNewCandidates(items=>items.map((item,i)=>i===index?{...item,manifesto:e.target.value}:item))} placeholder="Giới thiệu và chương trình hành động (không bắt buộc)"/></label>
                     {newCandidates.length>1 && <button type="button" className="danger-action" onClick={()=>setNewCandidates(items=>items.filter((_,i)=>i!==index))}>Xóa ứng viên này</button>}
                   </div>)}
-                  <div className="panel-heading"><div><h3>3. Danh sách sinh viên được bỏ phiếu</h3><p>Đã chọn {newEligibleStudentIds.length}/{students.length} sinh viên. Chỉ tài khoản được chọn mới có quyền tham gia.</p></div><button type="button" className="secondary-button" onClick={()=>setNewEligibleStudentIds(current=>current.length===students.length?[]:students.map(s=>s.id))}>{newEligibleStudentIds.length===students.length && students.length ? "Bỏ chọn tất cả" : "Chọn tất cả"}</button></div>
-                  <input value={eligibleStudentSearch} onChange={e=>setEligibleStudentSearch(e.target.value)} placeholder="Tìm theo mã sinh viên, họ tên hoặc email..."/>
-                  <div className="eligible-roster">{students.filter(s=>`${s.studentCode} ${s.fullName} ${s.email}`.toLowerCase().includes(eligibleStudentSearch.trim().toLowerCase())).map(student=><label className="election-row" key={student.id}><input type="checkbox" checked={newEligibleStudentIds.includes(student.id)} onChange={e=>setNewEligibleStudentIds(current=>e.target.checked?[...current,student.id]:current.filter(id=>id!==student.id))}/><div className="election-info"><strong>{student.fullName}</strong><p>{student.studentCode}</p><small>{student.email}</small></div></label>)}
+                  <div className="panel-heading"><div><h3>3. Danh sách sinh viên được bỏ phiếu</h3><p>Đã chọn {newEligibleStudentIds.length}/{students.length} sinh viên. Chỉ tài khoản được chọn mới có quyền tham gia.</p></div><button type="button" className="secondary-button" onClick={()=>{const visible=students.filter(s=>`${s.studentCode} ${s.fullName} ${s.email}`.toLowerCase().includes(eligibleStudentSearch.trim().toLowerCase()));setNewEligibleStudentIds(current=>visible.every(s=>current.includes(s.id))?current.filter(id=>!visible.some(s=>s.id===id)):[...new Set([...current,...visible.map(s=>s.id)])]);}}>{students.length && students.every(s=>newEligibleStudentIds.includes(s.id)) ? "Bỏ chọn tất cả" : "Chọn tất cả"}</button></div>
+                  <select value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select><input value={eligibleStudentSearch} onChange={e=>setEligibleStudentSearch(e.target.value)} placeholder="Tìm theo mã sinh viên, họ tên hoặc email..."/>
+                  <div className="eligible-roster">{students.filter(s=>(!studentClassFilter ? true : studentClassFilter === "UNASSIGNED" ? !s.classId : s.classId === studentClassFilter) && `${s.studentCode} ${s.fullName} ${s.email}`.toLowerCase().includes(eligibleStudentSearch.trim().toLowerCase())).map(student=><label className="election-row" key={student.id}><input type="checkbox" checked={newEligibleStudentIds.includes(student.id)} onChange={e=>setNewEligibleStudentIds(current=>e.target.checked?[...current,student.id]:current.filter(id=>id!==student.id))}/><div className="election-info"><strong>{student.fullName}</strong><p>{student.studentCode}</p><small>{student.email} · {student.class?.code || "Chưa phân lớp"}</small></div></label>)}
                     {students.length===0 && <div className="empty-state">Chưa có tài khoản sinh viên. Hãy thêm sinh viên trước khi tạo danh sách cử tri.</div>}
                   </div>
                   <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowElectionForm(false)}>Hủy</button><button className="primary-button" type="submit" disabled={newCandidates.some(item=>Boolean(item.candidateCode.trim())!==Boolean(item.fullName.trim())) || newCandidates.some(item=>item.candidateCode.trim().length>0&&item.fullName.trim().length<2)}>Tạo cuộc bầu cử và lưu danh sách</button></div>
@@ -926,10 +931,12 @@ function App() {
 
               {activeSection === "Sinh viên" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{translate("Quản lý sinh viên","Student Management")}</h3><p>{translate("Tạo tài khoản và quản lý danh sách sinh viên trong hệ thống.","Create accounts and manage the student directory.")}</p></div><button className="primary-button" onClick={()=>setShowStudentForm(!showStudentForm)}>＋ Thêm sinh viên</button></div>{renderBulkImport("students")}
-                {showStudentForm && <form className="election-form" onSubmit={createStudent}><div className="form-dates"><label>Mã sinh viên<input required minLength={2} value={studentForm.studentCode} onChange={e=>setStudentForm({...studentForm,studentCode:e.target.value})}/></label><label>Họ và tên<input required minLength={2} value={studentForm.fullName} onChange={e=>setStudentForm({...studentForm,fullName:e.target.value})}/></label></div><label>Email<input required type="email" value={studentForm.email} onChange={e=>setStudentForm({...studentForm,email:e.target.value})}/></label><label>Mật khẩu tạm thời<input required minLength={8} type="password" value={studentForm.password} onChange={e=>setStudentForm({...studentForm,password:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setShowStudentForm(false)}>Hủy</button><button className="primary-button">Tạo tài khoản</button></div></form>}
-                <div className="student-list-summary"><span><strong>{students.length}</strong> tài khoản sinh viên</span><span>Chỉ hiển thị tài khoản có vai trò Sinh viên</span></div><div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td><span className="status-pill student-role">Sinh viên</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s)}>Xóa</button></td></tr>)}</tbody></table></div>
+                {showStudentForm && <form className="election-form" onSubmit={createStudent}><div className="form-dates"><label>Mã sinh viên<input required minLength={2} value={studentForm.studentCode} onChange={e=>setStudentForm({...studentForm,studentCode:e.target.value})}/></label><label>Họ và tên<input required minLength={2} value={studentForm.fullName} onChange={e=>setStudentForm({...studentForm,fullName:e.target.value})}/></label></div><label>Email<input required type="email" value={studentForm.email} onChange={e=>setStudentForm({...studentForm,email:e.target.value})}/></label><label>Lớp học<select value={studentForm.classId} onChange={e=>setStudentForm({...studentForm,classId:e.target.value})}><option value="">-- Chưa phân lớp --</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></label><label>Mật khẩu tạm thời<input required minLength={8} type="password" value={studentForm.password} onChange={e=>setStudentForm({...studentForm,password:e.target.value})}/></label><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setShowStudentForm(false)}>Hủy</button><button className="primary-button">Tạo tài khoản</button></div></form>}
+                <div className="list-toolbar"><select value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></div><div className="student-list-summary"><span><strong>{students.filter((item:any)=>!studentClassFilter ? true : studentClassFilter === "UNASSIGNED" ? !item.classId : item.classId === studentClassFilter).length}</strong> tài khoản sinh viên</span><span>Chỉ hiển thị tài khoản có vai trò Sinh viên</span></div><div className="table-wrap"><table><thead><tr><th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>LỚP</th><th>VAI TRÒ</th><th>THAO TÁC</th></tr></thead><tbody>{students.filter((item:any)=>!studentClassFilter ? true : studentClassFilter === "UNASSIGNED" ? !item.classId : item.classId === studentClassFilter).map((s:any)=><tr key={s.id}><td>{s.studentCode}</td><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td>{s.class ? <><strong>{s.class.code}</strong><small>{s.class.name}</small></> : <span className="muted-note">Chưa phân lớp</span>}</td><td><span className="status-pill student-role">Sinh viên</span></td><td><button className="danger-action" onClick={()=>deleteStudent(s)}>Xóa</button></td></tr>)}</tbody></table></div>
                 {students.length===0 && <div className="empty-state">Chưa có sinh viên hoặc chưa tải được dữ liệu.</div>}
               </section>}
+
+              {activeSection === "Lớp học" && isAdmin && <ClassesManagement token={sessionStorage.getItem("evoting_token") || ""} />}
 
               {activeSection === "Quản lý Rules" && isAdmin && <RulesManagement token={sessionStorage.getItem("evoting_token") || ""} elections={elections.map(item => ({ id: item.id, title: item.title, status: item.status }))} />}
 

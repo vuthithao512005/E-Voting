@@ -1,3 +1,15 @@
+## [Unreleased] – Sửa lỗi build frontend cho quản lý lớp học
+- Loại bỏ biến headers không được sử dụng trong giao diện nhập dữ liệu.
+- Chuẩn hóa các phần dữ liệu Uint8Array thành ArrayBuffer khi tạo Blob để tương thích kiểu dữ liệu TypeScript.
+
+## [Unreleased] – Quản lý lớp học và phân lớp sinh viên
+- Bổ sung mô hình lớp học, mã lớp duy nhất và quan hệ lớp–sinh viên; sinh viên chưa phân lớp vẫn được giữ nguyên.
+- Bổ sung API quản lý lớp học (xem, thêm, sửa, xóa); khi xóa lớp, sinh viên được chuyển về trạng thái chưa phân lớp.
+- Bổ sung trang quản lý lớp học, hiển thị số sinh viên từng lớp và thông tin lớp trong danh sách sinh viên.
+- Cho phép gán lớp khi tạo tài khoản sinh viên, lọc danh sách sinh viên và lọc cử tri theo lớp khi tạo cuộc bầu cử.
+- Bổ sung cột Mã lớp trong mẫu Excel/CSV nhập sinh viên; hệ thống tự gán theo mã lớp đã tạo, có thể để trống nếu chưa phân lớp.
+- Bổ sung migration PostgreSQL để tạo bảng lớp và liên kết khóa ngoại; không xóa dữ liệu hiện có.
+
 ## [Unreleased] – Hỗ trợ nhập Excel và làm mới hướng dẫn
 - Bổ sung nhập trực tiếp tệp Excel .xlsx cho sinh viên, cuộc bầu cử, ứng viên và Dynamic Rules; tiếp tục hỗ trợ CSV UTF-8.
 - Bổ sung file mẫu Excel tiếng Việt cho cả bốn loại dữ liệu.
