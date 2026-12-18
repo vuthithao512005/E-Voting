@@ -103,7 +103,11 @@ export default function RulesManagement({ token, elections }: Props) {
   const [importReport, setImportReport] = useState<{ summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> } | null>(null);
   const [activeTab, setActiveTab] = useState<"rules" | "groups" | "test" | "history">("rules");
 
-  useEffect(() => {\n    if (!message && !error) return;\n    const timeout = window.setTimeout(() => { setMessage(""); setError(""); }, 10000);\n    return () => window.clearTimeout(timeout);\n  }, [message, error]);
+  useEffect(() => {
+    if (!message && !error) return;
+    const timeout = window.setTimeout(() => { setMessage(""); setError(""); }, 10000);
+    return () => window.clearTimeout(timeout);
+  }, [message, error]);
 
   async function request(path: string, init: RequestInit = {}) {
     const response = await fetch(`${API_URL}${path}`, {
@@ -232,7 +236,8 @@ export default function RulesManagement({ token, elections }: Props) {
       const result = await request("/api/rules/bulk", { method: "POST", body: JSON.stringify({ rows: importRows }) });
       const report = result as { summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> };
       setImportReport(report);
-      setMessage(`Nhập danh sách hoàn tất: thành công ${report.summary.imported}/${report.summary.total}, thất bại ${report.summary.failed}.`);
+      if (report.summary.failed > 0) setError(`Đã nhập ${report.summary.imported} luật, có ${report.summary.failed} dòng thất bại. Xem chi tiết bên dưới.`);
+      else setMessage(`Nhập thành công ${report.summary.imported} luật.`);
       setImportRows([]); setImportFileName("");
       await refresh();
     } catch (err) {
