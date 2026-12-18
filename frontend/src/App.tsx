@@ -232,6 +232,17 @@ function App() {
     return rows;
   }
 
+  function normalizeSearchText(value: unknown) {
+    return String(value ?? "")
+      .normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .toLocaleLowerCase("vi-VN")
+      .trim()
+      .replace(/\\s+/g, " ");
+  }
+
   function normalizeImportHeader(value: string) {
     return value
       .normalize("NFKC")
@@ -416,6 +427,8 @@ function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể xóa sinh viên.");
       setActionMessage(data.message || "Đã xóa tài khoản sinh viên.");
+      setSelectedStudentIds(current => current.filter(studentId => studentId !== id));
+      if (editingStudentId === id) setEditingStudentId("");
       await loadStudents();
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
   }
@@ -978,8 +991,11 @@ function App() {
                 {(() => {
                   const filteredStudents = students.filter((item:any) => {
                     const matchesClass = !studentClassFilter ? true : studentClassFilter === "UNASSIGNED" ? !item.classId : item.classId === studentClassFilter;
-                    const query = studentSearch.trim().toLowerCase();
-                    const matchesSearch = !query || `${item.studentCode} ${item.fullName} ${item.email}`.toLowerCase().includes(query);
+                    const query = normalizeSearchText(studentSearch);
+                    const searchableText = normalizeSearchText([
+                      item.studentCode, item.fullName, item.email, item.class?.code, item.class?.name
+                    ].filter(Boolean).join(" "));
+                    const matchesSearch = !query || searchableText.includes(query);
                     return matchesClass && matchesSearch;
                   });
                   const allVisibleSelected = filteredStudents.length > 0 && filteredStudents.every((item:any)=>selectedStudentIds.includes(item.id));
