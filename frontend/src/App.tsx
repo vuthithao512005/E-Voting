@@ -307,10 +307,10 @@ function App() {
 
   function renderBulkImport(kind: ImportKind) {
     const config = kind === "students" ? {
-      headers: ["Mã sinh viên", "Họ và tên", "Email", "Mật khẩu"],
-      keys: ["studentCode", "fullName", "email", "password"],
-      descriptions: ["Mã định danh của sinh viên; không được trùng.", "Họ tên đầy đủ của sinh viên.", "Địa chỉ email hợp lệ.", "Mật khẩu ban đầu, tối thiểu 8 ký tự."],
-      sample: "SV001,Nguyễn Văn A,sv001@example.com,Matkhau123",
+      headers: ["Mã sinh viên", "Họ và tên", "Email", "Mật khẩu", "Mã lớp"],
+      keys: ["studentCode", "fullName", "email", "password", "classCode"],
+      descriptions: ["Mã định danh của sinh viên; không được trùng.", "Họ tên đầy đủ của sinh viên.", "Địa chỉ email hợp lệ.", "Mật khẩu ban đầu, tối thiểu 8 ký tự.", "Mã lớp đã tạo trong mục Lớp học; để trống nếu chưa phân lớp."],
+      sample: "SV001,Nguyễn Văn A,sv001@example.com,Matkhau123,D18CNPM4",
       limit: "Tối đa 500 sinh viên mỗi lần nhập."
     } : kind === "elections" ? {
       headers: ["Tên cuộc bầu cử", "Mô tả", "Thời gian bắt đầu", "Thời gian kết thúc"],
@@ -331,7 +331,7 @@ function App() {
       <div className="bulk-import-guide"><strong>Hướng dẫn chuẩn bị dữ liệu</strong><small>Điền đúng thứ tự các cột trước khi tải tệp lên.</small><div className="bulk-guide-fields">{config.headers.map((header,index)=><div className="bulk-guide-field" key={header}><span>{index+1}</span><div><b>{header}</b><small>{config.descriptions[index]}</small></div></div>)}</div><footer>{config.limit} · Hỗ trợ Excel (.xlsx) và CSV UTF-8</footer></div>
       <div className="bulk-import-actions">
         <button type="button" className="secondary-button" onClick={() => downloadBulkTemplate(kind)}>Tải file mẫu Excel</button>
-        <label>Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=await readBulkRows(file,kind);const expectedHeaders=config.headers;const actualHeaders=(all[0]||[]).map(value=>value.trim());const legacyHeaders=config.keys;const isVietnamese=expectedHeaders.join("|")===actualHeaders.join("|");const isLegacy=legacyHeaders.join("|")===actualHeaders.join("|");const dataRows=all.slice(1);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Hãy tải file mẫu để sử dụng đúng tên và thứ tự cột: ${expectedHeaders.join(", ")}.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file Excel/CSV."]);}}} /></label>
+        <label>Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=await readBulkRows(file,kind);const expectedHeaders=config.headers;const actualHeaders=(all[0]||[]).map(value=>value.trim());const legacyHeaders=config.keys;const isVietnamese=expectedHeaders.join("|")===actualHeaders.join("|");const isLegacy=legacyHeaders.join("|")===actualHeaders.join("|");const dataRows=all.slice(1).map(row=>kind==="students"&&row.length===4?[...row,""]:row);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Hãy tải file mẫu để sử dụng đúng tên và thứ tự cột: ${expectedHeaders.join(", ")}.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file Excel/CSV."]);}}} /></label>
         <span>{bulkFileName || "Chưa chọn file"}</span>
       </div>
       {bulkFileName && <p className="muted-note">File: {bulkFileName} · {bulkRows.length} dòng dữ liệu</p>}
@@ -600,7 +600,8 @@ function App() {
     try {
       const [electionResponse, studentResponse, classResponse] = await Promise.all([
         fetch(`${API_URL}/api/elections`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } })
+        fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_URL}/api/classes`, { headers: { Authorization: `Bearer ${token}` } })
       ]);
       const electionData = await electionResponse.json();
       if (!electionResponse.ok) throw new Error(electionData.message || "Không tải được dữ liệu bầu cử.");
@@ -609,6 +610,7 @@ function App() {
         const studentData = await studentResponse.json();
         setStudents(studentData.data || []);
       }
+      if (classResponse.ok) { const classData = await classResponse.json(); setSchoolClasses(classData.data || []); }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu tổng quan.");
     } finally {
