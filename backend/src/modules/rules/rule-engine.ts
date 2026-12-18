@@ -145,7 +145,8 @@ export async function loadRuleGroupTree(db: any, groupId: string, ancestors: str
       ? await loadRuleGroupTree(db, item.childGroupId, nextAncestors)
       : null
   })));
-  return { ...group, items };
+  const usableItems = items.filter((item: any) => !item.rule || (item.rule.isActive && !item.rule.deletedAt));
+  return { ...group, items: usableItems };
 }
 
 export async function evaluateElectionRules(
