@@ -41,7 +41,7 @@ const operators = [
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = "", quoted = false;
-  const source = text.replace(/^\\uFEFF/, "");
+  const source = text.replace(/^\uFEFF/, "");
   for (let i = 0; i < source.length; i++) {
     const char = source[i];
     if (quoted) {
@@ -97,8 +97,13 @@ export default function RulesManagement({ token, elections }: Props) {
   const [executions, setExecutions] = useState<any[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);\n  const [importRows, setImportRows] = useState<Array<Record<string, unknown>>>([]);\n  const [importFileName, setImportFileName] = useState("");\n  const [importReport, setImportReport] = useState<{ summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> } | null>(null);
-  const [activeTab, setActiveTab] = useState<"rules" | "groups" | "test" | "history">("rules");\n\n  useEffect(() => {\n    if (!message && !error) return;\n    const timeout = window.setTimeout(() => { setMessage(""); setError(""); }, 10000);\n    return () => window.clearTimeout(timeout);\n  }, [message, error]);
+  const [busy, setBusy] = useState(false);
+  const [importRows, setImportRows] = useState<Array<Record<string, unknown>>>([]);
+  const [importFileName, setImportFileName] = useState("");
+  const [importReport, setImportReport] = useState<{ summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> } | null>(null);
+  const [activeTab, setActiveTab] = useState<"rules" | "groups" | "test" | "history">("rules");
+
+  useEffect(() => {\n    if (!message && !error) return;\n    const timeout = window.setTimeout(() => { setMessage(""); setError(""); }, 10000);\n    return () => window.clearTimeout(timeout);\n  }, [message, error]);
 
   async function request(path: string, init: RequestInit = {}) {
     const response = await fetch(`${API_URL}${path}`, {
@@ -239,8 +244,8 @@ export default function RulesManagement({ token, elections }: Props) {
     const sample = [
       RULE_CSV_HEADERS.join(","),
       'RULE02,"Tối thiểu 2 ứng viên",BEFORE_ELECTION_OPEN,election.candidateCount,>=,2,"Cuộc bầu cử phải có ít nhất 2 ứng viên.","Kiểm tra số ứng viên trước khi mở bầu cử."'
-    ].join("\\r\\n");
-    const blob = new Blob(["\\uFEFF", sample], { type: "text/csv;charset=utf-8;" });
+    ].join("\r\n");
+    const blob = new Blob(["\uFEFF", sample], { type: "text/csv;charset=utf-8;" });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url; link.download = "mau-danh-sach-luat.csv"; link.click();
