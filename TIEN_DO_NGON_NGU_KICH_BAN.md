@@ -109,3 +109,5 @@
 - Làm mới sidebar theo phong cách quản trị hiện đại: logo/nhãn thương hiệu, tiêu đề nhóm, biểu tượng menu, trạng thái active/hover và thẻ tài khoản.
 - Bổ sung trạng thái màu cho giao diện sáng/tối và responsive cho màn hình nhỏ.
 - Chỉ thay đổi CSS; giữ nguyên các mục menu, điều hướng và nghiệp vụ. Chưa xác nhận build hoặc kiểm tra trực quan trên trình duyệt.
+
+- Tinh chỉnh lại độ đậm chữ menu sidebar: mục thông thường giảm xuống 450, mục đang chọn 650; giữ nguyên kích thước, màu sắc và chức năng.
