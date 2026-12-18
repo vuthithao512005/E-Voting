@@ -7,7 +7,7 @@ type ElectionOption = { id: string; title: string; status: string };
 type Phase = "BEFORE_ELECTION_OPEN" | "BEFORE_RESULT_PUBLICATION";
 type RuleItem = {
   id: string; code: string; name: string; description?: string | null; phase: Phase;
-  failureMessage: string; isActive: boolean; deletedAt?: string | null;
+  failureMessage: string; isActive: boolean; deletedAt?: string | null; createdAt?: string;
   conditions: Array<{ field: string; operator: string; value: unknown }>;
 };
 type GroupItem = { id: string; name: string; phase: Phase; operator: string; items: Array<{ rule?: { id: string; code: string; name: string } | null }> };
@@ -209,18 +209,20 @@ export default function RulesManagement({ token, elections }: Props) {
 
   const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.isActive && !rule.deletedAt), [rules, groupPhase]);
   const visibleRules = useMemo(() => {
-    const normalized = ruleSearch.trim().toLocaleLowerCase("vi");
+    const normalize = (value: string) => value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/đ/g, "d");
+    const normalized = normalize(ruleSearch.trim());
     return rules.filter(rule => {
       const deleted = Boolean(rule.deletedAt);
       if (ruleStatusFilter === "DELETED" && !deleted) return false;
       if (ruleStatusFilter === "ACTIVE" && (!rule.isActive || deleted)) return false;
       if (ruleStatusFilter === "INACTIVE" && (rule.isActive || deleted)) return false;
       if (normalized) {
-        const searchable = [rule.code, rule.name, rule.description || "", ...rule.conditions.map(condition => `${condition.field} ${condition.operator} ${JSON.stringify(condition.value)}`)].join(" ").toLocaleLowerCase("vi");
-        if (!searchable.includes(normalized)) return false;
+        const searchable = [rule.code, rule.name, rule.description || "", ...rule.conditions.map(condition => `${condition.field} ${condition.operator} ${JSON.stringify(condition.value)}`)].join(" ");
+        const normalizedSearchable = normalize(searchable);
+        if (!normalizedSearchable.includes(normalized)) return false;
       }
       return true;
-    }).sort((a, b) => ruleSort === "NEWEST" ? (b as any).createdAt?.localeCompare?.((a as any).createdAt || "") || 0 : (a as any).createdAt?.localeCompare?.((b as any).createdAt || "") || 0);
+    }).sort((a, b) => ruleSort === "NEWEST" ? (b.createdAt || "").localeCompare(a.createdAt || "") : (a.createdAt || "").localeCompare(b.createdAt || ""));
   }, [rules, ruleSearch, ruleStatusFilter, ruleSort]);
 
   async function createRule(event: FormEvent<HTMLFormElement>) {
