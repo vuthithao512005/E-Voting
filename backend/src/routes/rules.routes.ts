@@ -256,8 +256,8 @@ router.put("/groups/:id/items", async (req, res) => {
 
   for (const item of parsed.data.items) {
     if (item.ruleId) {
-      const rule = await prisma.rule.findUnique({ where: { id: item.ruleId }, select: { phase: true } });
-      if (!rule || rule.phase !== group.phase) return res.status(400).json({ message: "Luật không tồn tại hoặc khác giai đoạn với nhóm." });
+      const rule = await prisma.rule.findUnique({ where: { id: item.ruleId }, select: { phase: true, deletedAt: true } });
+      if (!rule || rule.deletedAt || rule.phase !== group.phase) return res.status(400).json({ message: "Luật không tồn tại, đã xóa hoặc khác giai đoạn với nhóm." });
     } else if (item.childGroupId) {
       const child = await prisma.ruleGroup.findUnique({ where: { id: item.childGroupId }, select: { phase: true } });
       if (!child || child.phase !== group.phase) return res.status(400).json({ message: "Nhóm con không tồn tại hoặc khác giai đoạn." });
