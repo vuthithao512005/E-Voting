@@ -1,3 +1,8 @@
+## [Unreleased] – Khắc phục kiểm tra tiêu đề khi nhập sinh viên
+- Chuẩn hóa tiêu đề Excel/CSV trước khi đối chiếu: Unicode NFKC, BOM/ký tự zero-width và khoảng trắng đặc biệt.
+- Vẫn yêu cầu đúng tên cột và đúng thứ tự; giữ tương thích tiêu đề tiếng Anh cũ.
+- Không thay đổi dữ liệu từng dòng, quy tắc kiểm tra email/mật khẩu hoặc API nhập sinh viên.
+
 ## [Unreleased] – Nhập hàng loạt danh sách lớp bằng Excel
 - Bổ sung tải file mẫu Excel (.xlsx), xem trước và kiểm tra dữ liệu lớp học trước khi nhập.
 - Bổ sung API nhập tối đa 500 lớp mỗi lần; phát hiện mã lớp trùng và trả lỗi theo số dòng.
