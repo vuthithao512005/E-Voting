@@ -10,7 +10,7 @@
 | 2 | RESTful API | Đã triển khai nghiệp vụ chính | 80% | Hoàn thiện ma trận endpoint và kiểm thử dữ liệu biên. |
 | 3 | Middleware, JWT, phân quyền | Đã triển khai một phần | 55% | Bổ sung/kiểm thử xử lý lỗi tập trung và logging. |
 | 4 | PostgreSQL, Prisma, transaction | Đã triển khai | 85% | Kiểm thử rollback, đồng thời và backup/restore. |
-| 5 | Dynamic Rules Engine | Đã có mã trong nhánh tích hợp | 80% | Chạy unit test, kiểm thử API mở bầu cử và xác minh rollback snapshot trên PostgreSQL. |
+| 5 | Dynamic Rules Engine | Đã triển khai, CI đạt | 85% | Chạy migration và kiểm thử API mở bầu cử/công bố kết quả trên PostgreSQL thực tế. |
 | 6 | File System và Automation | Đã triển khai một phần | 40% | Kiểm thử backup/restore, báo cáo và lịch tự động. |
 | 7 | Blockchain, Smart Contract | Mới có bộ khung | 10% | Viết và kiểm thử nghiệp vụ hợp đồng, sau đó tích hợp backend. |
 | 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | Kiểm thử end-to-end, hoàn thiện API docs, báo cáo và video demo. |
@@ -25,7 +25,7 @@
 - Nếu luật không đạt, API trả HTTP 409 kèm kết quả từng luật; cuộc bầu cử không được mở. Snapshot mới tạo được gỡ khóa để Admin có thể chỉnh sửa và thử lại; lịch sử thực thi luật được giữ lại.
 - Giai đoạn `BEFORE_RESULT_PUBLICATION` tiếp tục sử dụng snapshot đã khóa.
 - Unit test bao phủ AND, OR, NOT, SEQUENCE, dữ liệu thiếu, nhóm rỗng, snapshot và lịch sử thực thi.
-- **Chưa xác nhận hoàn thành kiểm thử thực tế:** cần chạy test trên máy và kiểm thử luồng API với PostgreSQL trước khi tăng trạng thái.
+- GitHub Actions run #50305591151 đã chạy thành công: backend Prisma Client generate, unit test và TypeScript build; frontend TypeScript/Vite build đều đạt. Vẫn cần chạy migration và kiểm thử API thực tế với PostgreSQL trên máy triển khai.
 
 ## Quy ước cập nhật
 1. Mỗi thay đổi mã nguồn phải cập nhật tài liệu này và `CHANGELOG.md`.
