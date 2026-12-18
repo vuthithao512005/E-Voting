@@ -1,4 +1,4 @@
-## [Unreleased] – Cải thiện độ rõ giao diện Dynamic Rules
+## [Unreleased] – Đưa nhập Dynamic Rules từ file lên đầu trang tạo luật\n- Chuyển khu vực nhập hàng loạt từ file lên phía trên biểu mẫu tạo luật thủ công.\n- Rút gọn giao diện nhập file: tải file mẫu, chọn file, nhập quy tắc và xem kết quả; bỏ bảng hướng dẫn dài khỏi giao diện.\n- Giữ nguyên định dạng file mẫu, kiểm tra dữ liệu, giới hạn 500 quy tắc và API nhập hàng loạt.\n\n## [Unreleased] – Cải thiện độ rõ giao diện Dynamic Rules
 - Tăng cỡ chữ và độ tương phản cho tiêu đề phụ, nhãn form, trường nhập, nội dung bảng, hướng dẫn file và phân trang.
 - Làm nổi bật nút “Quay lại danh sách” bằng nền tím nhạt, viền rõ, chữ đậm và trạng thái hover/focus.
 - Bổ sung màu chữ tương phản phù hợp cho cả giao diện sáng và tối.
