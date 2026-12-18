@@ -1,3 +1,10 @@
+## [Unreleased] – Sắp xếp lại trang tạo và nhập Dynamic Rules
+- Đưa chức năng nhập hàng loạt từ Excel/CSV vào trang “Tạo luật mới”, đặt ngay dưới form tạo một luật; loại bỏ khối nhập bị đặt cuối danh sách luật.
+- Bổ sung bảng hướng dẫn đủ 8 cột, trạng thái bắt buộc, cách điền, ví dụ một dòng và lưu ý định dạng file.
+- Đổi nhãn phân trang thành “Đang xem ... / ... quy tắc phù hợp” để tránh hiểu nhầm “1–1 trong 1 luật”.
+- Đổi tên cột thao tác thành “Quản lý”, căn giữa và chuẩn hóa kích thước nút bật/tắt, xóa/khôi phục.
+- Không thay đổi API nhập hoặc nghiệp vụ Rules Engine.
+
 ## [Unreleased] – Làm rõ giá trị so sánh trong form Dynamic Rules
 - Thay nhãn “Giá trị” chung bằng nhãn và đơn vị thay đổi theo chỉ tiêu: ứng viên, cử tri, giờ, người tham gia, lá phiếu hoặc phần trăm.
 - Bổ sung hướng dẫn ví dụ ngay dưới ô nhập; số lượng yêu cầu số nguyên, thời lượng cho phép số thập phân, tỷ lệ tham gia giới hạn từ 0 đến 100%.
