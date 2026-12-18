@@ -417,10 +417,10 @@ export default function RulesManagement({ token, elections }: Props) {
       </div>
       <div className="table-wrap rules-table-wrap">
         <table className="rules-data-table" aria-label="Danh sách Dynamic Rules">
-          <thead><tr><th>QUY TẮC</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN ÁP DỤNG</th><th>PHẠM VI</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+          <thead><tr><th className="rule-code-heading">MÃ LUẬT</th><th>TÊN QUY TẮC</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN ÁP DỤNG</th><th>PHẠM VI</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
           <tbody>{visibleRules.map(rule => <tr key={rule.id} className={rule.deletedAt ? "rule-row-deleted" : ""}>
+            <td className="rule-code-cell"><span className="rule-code">{rule.code}</span></td>
             <td className="rule-main-cell">
-              <span className="rule-code">{rule.code}</span>
               <strong>{rule.name}</strong>
               {rule.description && <small>{rule.description}</small>}
             </td>
