@@ -1,3 +1,8 @@
+## [Unreleased] – Tinh chỉnh form tạo Dynamic Rule
+- Xóa dòng hướng dẫn thừa dưới phần thứ tự cột khi nhập danh sách luật.
+- Tách rõ kiểu chữ trong form tạo luật: tiêu đề đậm, nhãn trường vừa phải, nội dung nhập/chọn bình thường; tăng cỡ chữ trường nhập lên 13px.
+- Điều chỉnh màu chữ và placeholder cho chế độ sáng/tối; không thay đổi dữ liệu, API hoặc logic tạo luật.
+
 ## [Unreleased] – Bổ sung cột mã luật và chuẩn hóa kiểu chữ Dynamic Rules
 - Tách mã luật thành cột riêng, luôn hiển thị rõ dạng RULE001, RULE002... thay vì đặt chung với tên quy tắc.
 - Chuẩn hóa phân cấp chữ: tiêu đề cột nhỏ, viết hoa và nhạt; tên quy tắc đậm; mã luật dùng kiểu chữ đơn cách; mô tả và thông tin phụ giảm độ đậm/màu sắc.
