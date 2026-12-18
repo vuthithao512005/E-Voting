@@ -8,21 +8,25 @@
 
 **Tiến độ tổng thể ước tính: khoảng 58%** (trung bình tỷ lệ ước tính của 8 giai đoạn). Đây là con số đánh giá theo phạm vi công việc đã có và còn thiếu, không phải kết quả đo tự động hoặc tỷ lệ test pass.
 
-| STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm |
+| STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm | Chi tiết nhiệm vụ |
 |---|---|---|---:|---|---|
-| 1 | Nền tảng Node.js | Đã triển khai | 🟩 **85%** | Node.js, NPM, ES Modules, TypeScript, Express 5, cấu hình `.env`, kết nối PostgreSQL qua Prisma Adapter. | Rà soát tài liệu phiên bản môi trường và xác minh quy trình khởi động trên máy triển khai. |
-| 2 | RESTful API | Đã triển khai phần nghiệp vụ chính | 🟩 **80%** | API cho đăng nhập, sinh viên, lớp học, cuộc bầu cử, ứng viên, quyền tham gia, bỏ phiếu và Rules; có Routing, kiểm tra dữ liệu bằng Zod, JSON request/response và HTTP status phù hợp ở nhiều luồng. | Rà soát ma trận endpoint, phương thức HTTP, validation, lỗi biên và tính nhất quán response. |
-| 3 | Middleware và xác thực | Đã triển khai một phần | 🟨 **55%** | JWT Authentication, middleware `authenticate`, `requireAdmin`, phân quyền ADMIN/STUDENT, bcryptjs. | Kiểm tra/hoàn thiện Error Middleware, Not Found Middleware, Logging Middleware; kiểm thử token hết hạn, sai quyền và lỗi không xử lý. |
-| 4 | Tích hợp cơ sở dữ liệu | Đã triển khai | 🟩 **85%** | PostgreSQL, Prisma ORM, schema/migrations, CRUD, quan hệ dữ liệu, transaction, unique constraint và xử lý một số lỗi DB. | Kiểm thử transaction đồng thời, rollback, dữ liệu biên, phục hồi và backup/restore. Tiếp tục sử dụng database hiện tại, không tạo DB mới nếu không cần. |
-| 5 | Rules Engine bằng JavaScript/TypeScript | Đã triển khai phần cốt lõi | 🟩 **85%** | Fixed Rules F01–F07; Dynamic Rules; nhóm AND/OR/NOT/SEQUENCE; Rule Evaluator; whitelist trường/toán tử; kiểm tra luật; snapshot phiên bản; Rule Execution Logger lưu PostgreSQL. | Bổ sung test tự động cho cây luật lồng nhau, NOT, SEQUENCE, dữ liệu thiếu, nhóm rỗng, snapshot và lỗi DB; rà soát giới hạn độ sâu/kích thước nhóm luật. |
-| 6 | File System và Automation | Đã triển khai một phần | 🟨 **40%** | Có chức năng nhập Excel/CSV; Backend có middleware ghi request log JSON Lines, chia file theo ngày/giới hạn kích thước, dùng `fs`, `path`, `os`, `events`; có lệnh chủ động sao lưu PostgreSQL bằng `pg_dump`. | Kiểm thử chạy backup/restore trên database thử nghiệm; bổ sung xuất báo cáo tự động, lịch chạy backup và chính sách lưu trữ/xóa backup cũ. |
-| 7 | Tích hợp Blockchain | Mới có bộ khung | 🟥 **10%** | Có cấu hình Hardhat, mạng mô phỏng và cấu hình Sepolia; có file Solidity `contracts/EVoting.sol`. | Hợp đồng hiện chưa có logic bỏ phiếu thực tế. Cần thiết kế/viết/test/deploy Smart Contract; tích hợp Backend bằng ethers.js; gửi giao dịch, lưu transaction hash, theo dõi trạng thái, xử lý RPC lỗi và đồng bộ trạng thái. |
-| 8 | Kiểm thử, triển khai và tài liệu | Đã triển khai một phần | 🟨 **35%** | Có README hướng dẫn cài đặt, cấu hình, chạy Backend/Frontend, API chính và Rules. Một số lần CI trước đây đã build thành công. | Hoàn thiện test API, middleware, Rules Engine, bỏ phiếu đồng thời/trùng và Blockchain; kiểm thử UI end-to-end; hướng dẫn triển khai; tài liệu API/báo cáo và video demo. |
+| 1 | Nền tảng Node.js | Đã triển khai | 🟩 **85%** | Node.js, NPM, ES Modules, TypeScript, Express 5, cấu hình `.env`, kết nối PostgreSQL qua Prisma Adapter. | Rà soát tài liệu phiên bản môi trường và xác minh quy trình khởi động trên máy triển khai. | [Xem chi tiết](docs/tien-do/01_NODEJS_TYPESCRIPT_EXPRESS.md) |
+| 2 | RESTful API | Đã triển khai phần nghiệp vụ chính | 🟩 **80%** | API cho đăng nhập, sinh viên, lớp học, cuộc bầu cử, ứng viên, quyền tham gia, bỏ phiếu và Rules; có Routing, kiểm tra dữ liệu bằng Zod, JSON request/response và HTTP status phù hợp ở nhiều luồng. | Rà soát ma trận endpoint, phương thức HTTP, validation, lỗi biên và tính nhất quán response. | [Xem chi tiết](docs/tien-do/02_RESTFUL_API.md) |
+| 3 | Middleware và xác thực | Đã triển khai một phần | 🟨 **55%** | JWT Authentication, middleware `authenticate`, `requireAdmin`, phân quyền ADMIN/STUDENT, bcryptjs. | Kiểm tra/hoàn thiện Error Middleware, Not Found Middleware, Logging Middleware; kiểm thử token hết hạn, sai quyền và lỗi không xử lý. | [Xem chi tiết](docs/tien-do/03_MIDDLEWARE_JWT_PHAN_QUYEN.md) |
+| 4 | Tích hợp cơ sở dữ liệu | Đã triển khai | 🟩 **85%** | PostgreSQL, Prisma ORM, schema/migrations, CRUD, quan hệ dữ liệu, transaction, unique constraint và xử lý một số lỗi DB. | Kiểm thử transaction đồng thời, rollback, dữ liệu biên, phục hồi và backup/restore. Tiếp tục sử dụng database hiện tại, không tạo DB mới nếu không cần. | [Xem chi tiết](docs/tien-do/04_POSTGRESQL_PRISMA_TRANSACTION.md) |
+| 5 | Rules Engine bằng JavaScript/TypeScript | Đã triển khai phần cốt lõi | 🟩 **85%** | Fixed Rules F01–F07; Dynamic Rules; nhóm AND/OR/NOT/SEQUENCE; Rule Evaluator; whitelist trường/toán tử; kiểm tra luật; snapshot phiên bản; Rule Execution Logger lưu PostgreSQL. | Bổ sung test tự động cho cây luật lồng nhau, NOT, SEQUENCE, dữ liệu thiếu, nhóm rỗng, snapshot và lỗi DB; rà soát giới hạn độ sâu/kích thước nhóm luật. | [Xem chi tiết](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
+| 6 | File System và Automation | Đã triển khai một phần | 🟨 **40%** | Có chức năng nhập Excel/CSV; Backend có middleware ghi request log JSON Lines, chia file theo ngày/giới hạn kích thước, dùng `fs`, `path`, `os`, `events`; có lệnh chủ động sao lưu PostgreSQL bằng `pg_dump`. | Kiểm thử chạy backup/restore trên database thử nghiệm; bổ sung xuất báo cáo tự động, lịch chạy backup và chính sách lưu trữ/xóa backup cũ. | [Xem chi tiết](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
+| 7 | Tích hợp Blockchain | Mới có bộ khung | 🟥 **10%** | Có cấu hình Hardhat, mạng mô phỏng và cấu hình Sepolia; có file Solidity `contracts/EVoting.sol`. | Hợp đồng hiện chưa có logic bỏ phiếu thực tế. Cần thiết kế/viết/test/deploy Smart Contract; tích hợp Backend bằng ethers.js; gửi giao dịch, lưu transaction hash, theo dõi trạng thái, xử lý RPC lỗi và đồng bộ trạng thái. | [Xem chi tiết](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
+| 8 | Kiểm thử, triển khai và tài liệu | Đã triển khai một phần | 🟨 **35%** | Có README hướng dẫn cài đặt, cấu hình, chạy Backend/Frontend, API chính và Rules. Một số lần CI trước đây đã build thành công. | Hoàn thiện test API, middleware, Rules Engine, bỏ phiếu đồng thời/trùng và Blockchain; kiểm thử UI end-to-end; hướng dẫn triển khai; tài liệu API/báo cáo và video demo. | [Kiểm thử & triển khai](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) · [Giao diện quản trị](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) |
 
 > **Chú giải màu:** 🟩 Từ 70% trở lên · 🟨 Từ 20% đến dưới 70% · 🟥 Dưới 20%.  
 > **Cách hiểu phần trăm:** Đây là ước lượng tiến độ theo khối lượng chức năng đã được ghi nhận so với phạm vi cần hoàn thiện của từng giai đoạn. Không nên hiểu 85% là đã kiểm thử đạt 85% hay 85% số API đã pass. Tỷ lệ sẽ được điều chỉnh khi có thêm mã nguồn, test và bằng chứng triển khai.
 
-## 2. Chi tiết các chức năng nghiệp vụ đã có
+## 2. Tài liệu chi tiết theo từng giai đoạn
+
+Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm vụ tương ứng. Giai đoạn 8 gồm hai tài liệu riêng để tách phần kiểm thử/triển khai khỏi phần hoàn thiện giao diện quản trị.
+
+## 3. Chi tiết các chức năng nghiệp vụ đã có
 
 ### Backend và API
 - Đăng nhập, lấy thông tin tài khoản và xác thực JWT.
@@ -49,7 +53,7 @@
 - Có kiểm tra liên kết nhóm luật, phát hiện vòng lặp và lưu snapshot khi khóa bộ luật.
 - Lưu lịch sử đánh giá luật và ngữ cảnh thực thi.
 
-## 3. Các đầu việc tiếp theo theo thứ tự ưu tiên
+## 4. Các đầu việc tiếp theo theo thứ tự ưu tiên
 
 | Ưu tiên | Đầu việc | Kết quả cần đạt |
 |---|---|---|
@@ -61,7 +65,7 @@
 | P2 | Tích hợp ethers.js | Backend gửi giao dịch, nhận transaction hash, theo dõi receipt/trạng thái và xử lý lỗi RPC. |
 | P2 | Kiểm thử và tài liệu cuối kỳ | API docs, báo cáo học phần, hướng dẫn demo và video demo. |
 
-## 4. Tiêu chí xác nhận hoàn thành
+## 5. Tiêu chí xác nhận hoàn thành
 
 Không chuyển một giai đoạn sang "Hoàn thành" chỉ vì đã có file hoặc giao diện. Cần có bằng chứng phù hợp:
 
@@ -73,7 +77,7 @@ Không chuyển một giai đoạn sang "Hoàn thành" chỉ vì đã có file h
 - **Blockchain:** compile, test contract, deploy lên mạng thử nghiệm, gọi được từ backend và xác nhận transaction receipt.
 - **Kiểm thử/tài liệu:** có kết quả test, hướng dẫn tái lập, báo cáo và video demo.
 
-## 5. Quy ước cập nhật bảng tiến độ
+## 6. Quy ước cập nhật bảng tiến độ
 
 Mỗi khi hoàn thành một đầu việc:
 1. Cập nhật trạng thái và tỷ lệ ước tính tại bảng tương ứng.
