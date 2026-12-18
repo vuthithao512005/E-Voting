@@ -84,7 +84,14 @@ const RULE_FIELD_MAP: Record<string, string> = {
   "election.ballotCount": "election.ballotCount",
   "election.turnoutPercentage": "election.turnoutPercentage"
 };
-function generateRuleCode() {\n  return `RULE_${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;\n}\n\nconst CSV_OPERATOR_MAP: Record<string, string> = {
+function generateRuleCode(existingCodes: string[] = []) {
+  const used = new Set(existingCodes.map(code => code.toUpperCase()));
+  let number = 1;
+  while (used.has(`RULE${String(number).padStart(3, "0")}`)) number++;
+  return `RULE${String(number).padStart(3, "0")}`;
+}
+
+const CSV_OPERATOR_MAP: Record<string, string> = {
   ">=": "GREATER_THAN_OR_EQUAL", ">": "GREATER_THAN",
   "<=": "LESS_THAN_OR_EQUAL", "<": "LESS_THAN",
   "=": "EQUALS", "!=": "NOT_EQUALS"
@@ -205,7 +212,7 @@ export default function RulesManagement({ token, elections }: Props) {
       await request("/api/rules", {
         method: "POST",
         body: JSON.stringify({
-          code: code.trim() ? code.trim().toUpperCase() : generateRuleCode(),
+          code: code.trim() ? code.trim().toUpperCase() : generateRuleCode(rules.map(rule => rule.code)),
           name: name.trim(),
           description: description.trim(),
           phase,
@@ -236,6 +243,7 @@ export default function RulesManagement({ token, elections }: Props) {
       }
       if (parsedRows.length < 2) throw new Error("File CSV chưa có dòng dữ liệu.");
       const sourceKeys = isVietnameseTemplate ? RULE_CSV_KEYS : RULE_CSV_KEYS;
+      const usedCodes = new Set(rules.map(rule => rule.code.toUpperCase()));
       const dataRows = parsedRows.slice(1).map((values, index) => {
         if (values.length !== RULE_CSV_HEADERS.length) throw new Error(`Dòng ${index + 2}: cần đúng 8 cột.`);
         const item = Object.fromEntries(sourceKeys.map((key, column) => [key, values[column].trim()]));
@@ -246,7 +254,9 @@ export default function RulesManagement({ token, elections }: Props) {
         if (!RULE_FIELD_MAP[fieldValue]) throw new Error(`Dòng ${index + 2}: dữ liệu cần kiểm tra không hợp lệ. Hãy chọn một giá trị trong hướng dẫn.`);
         if (!CSV_OPERATOR_MAP[operatorValue]) throw new Error(`Dòng ${index + 2}: điều kiện so sánh phải là >=, >, <=, <, = hoặc !=.`);
         if (!String(item.value || "").trim() || !Number.isFinite(Number(item.value))) throw new Error(`Dòng ${index + 2}: giá trị so sánh phải là số.`);
-        return { ...item, code: String(item.code || "").trim() ? String(item.code).trim().toUpperCase() : generateRuleCode(), phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
+        const ruleCode = String(item.code || "").trim() ? String(item.code).trim().toUpperCase() : generateRuleCode([...usedCodes]);
+        usedCodes.add(ruleCode);
+        return { ...item, code: ruleCode, phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
       });
       if (dataRows.length > 500) throw new Error("Mỗi lần chỉ được nhập tối đa 500 luật.");
       setImportRows(dataRows);

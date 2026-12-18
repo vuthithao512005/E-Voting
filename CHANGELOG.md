@@ -1,3 +1,6 @@
+## [Unreleased] – Chuẩn hóa mã Dynamic Rule
+- Đổi mã tự động sang dạng RULE001, RULE002...; tự chọn số thứ tự tiếp theo chưa được sử dụng khi tạo thủ công hoặc nhập CSV.
+
 ## [Unreleased] – Tự động tạo mã Dynamic Rule\n- Cho phép bỏ trống mã luật khi tạo thủ công hoặc nhập CSV; hệ thống tự sinh mã duy nhất dạng RULE_XXXXXXXX.\n\n## [Unreleased] – Rút gọn hướng dẫn nhập CSV
 - Rút gọn hướng dẫn tại các trang nhập sinh viên, cuộc bầu cử, ứng viên và Dynamic Rules; chỉ giữ thứ tự cột, ví dụ dữ liệu và thông tin định dạng/giới hạn cần thiết.
 
