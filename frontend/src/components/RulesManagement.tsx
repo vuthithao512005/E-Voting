@@ -243,6 +243,7 @@ export default function RulesManagement({ token, elections }: Props) {
 
   useEffect(() => { setRuleCurrentPage(1); }, [ruleSearch, ruleStatusFilter, ruleSort, rulePageSize]);
   const rulePageCount = Math.max(1, Math.ceil(visibleRules.length / rulePageSize));
+  useEffect(() => { if (ruleCurrentPage > rulePageCount) setRuleCurrentPage(rulePageCount); }, [ruleCurrentPage, rulePageCount]);
   const paginatedRules = visibleRules.slice((ruleCurrentPage - 1) * rulePageSize, ruleCurrentPage * rulePageSize);
 
   async function createRule(event: FormEvent<HTMLFormElement>) {
