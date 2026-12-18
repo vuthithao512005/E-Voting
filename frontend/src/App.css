@@ -1018,3 +1018,180 @@ td small { color: #625b6d !important; }
 .theme-dark .student-picker-actions{background:#302f45;border-color:#55536c}
 .theme-dark .student-picker-actions span{color:#c2bfd0}
 @media(max-width:680px){.student-picker-toolbar{grid-template-columns:1fr}.student-picker-actions{align-items:stretch;flex-direction:column}.student-picker-actions button{width:100%}}
+
+
+/* Professional data-list presentation: elections, candidates, eligible voters and students */
+.election-manager .election-list,
+.election-manager .eligible-roster,
+.panel-card .eligible-roster {
+  display:grid;
+  gap:0;
+  overflow:hidden;
+  border:1px solid #e5e7ef;
+  border-radius:12px;
+  background:#fff;
+}
+.election-manager .election-list>.election-row,
+.election-manager .eligible-roster>.election-row,
+.panel-card .eligible-roster>.election-row {
+  display:grid;
+  grid-template-columns:42px minmax(180px,1fr) auto auto;
+  align-items:center;
+  gap:14px;
+  min-width:0;
+  margin:0;
+  padding:14px 16px;
+  border:0;
+  border-bottom:1px solid #edf0f5;
+  border-radius:0;
+  background:#fff;
+  transition:background .16s ease;
+}
+.election-manager .election-list>.election-row:last-child,
+.election-manager .eligible-roster>.election-row:last-child,
+.panel-card .eligible-roster>.election-row:last-child { border-bottom:0; }
+.election-manager .election-list>.election-row:hover,
+.election-manager .eligible-roster>.election-row:hover,
+.panel-card .eligible-roster>.election-row:hover { background:#f8f9fc; }
+.election-manager .election-row .election-symbol {
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  border:1px solid #e5e7f0;
+  border-radius:9px;
+  color:#6558cf;
+  background:#f5f4ff;
+  font-size:16px;
+}
+.election-manager .election-info { min-width:0; }
+.election-manager .election-info>strong {
+  display:block;
+  overflow-wrap:anywhere;
+  color:#292638;
+  font-size:13px;
+  font-weight:750;
+}
+.election-manager .election-info>p {
+  margin:4px 0;
+  color:#625b6d;
+  font-size:11px;
+  line-height:1.5;
+}
+.election-manager .election-info>small {
+  display:block;
+  color:#777184;
+  font-size:10px;
+  line-height:1.55;
+}
+.election-manager .row-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:7px;
+}
+.election-manager .row-actions select,
+.election-manager .row-actions button,
+.election-manager .election-row>.secondary-button {
+  min-height:34px;
+  white-space:nowrap;
+}
+.election-manager .list-toolbar {
+  display:grid;
+  grid-template-columns:minmax(220px,1fr) minmax(180px,240px);
+  gap:10px;
+  padding:12px;
+  border:1px solid #e5e7ef;
+  border-bottom:0;
+  border-radius:12px 12px 0 0;
+  background:#f8f9fc;
+}
+.election-manager .list-toolbar+.election-list { border-radius:0 0 12px 12px; }
+.table-wrap {
+  overflow:auto;
+  border:1px solid #e5e7ef;
+  border-radius:12px;
+  background:#fff;
+}
+.table-wrap table {
+  width:100%;
+  min-width:680px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px;
+}
+.table-wrap thead th {
+  position:sticky;
+  top:0;
+  z-index:1;
+  padding:13px 15px;
+  border-bottom:1px solid #e2e5ed;
+  color:#5c566c;
+  background:#f5f6fa;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.045em;
+  text-align:left;
+  white-space:nowrap;
+}
+.table-wrap tbody td {
+  padding:13px 15px;
+  border-bottom:1px solid #edf0f5;
+  color:#403b4d;
+  vertical-align:middle;
+}
+.table-wrap tbody tr:last-child td { border-bottom:0; }
+.table-wrap tbody tr:hover td { background:#f8f9fc; }
+.table-wrap tbody td strong { color:#292638; font-weight:750; }
+.table-wrap tbody td small { display:block; margin-top:4px; color:#777184; font-size:10px; line-height:1.5; }
+.table-wrap tbody td .status-pill { white-space:nowrap; }
+.student-list-summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin:12px 0;
+  padding:10px 13px;
+  border:1px solid #e5e7ef;
+  border-radius:9px;
+  color:#625b6d;
+  background:#f8f9fc;
+  font-size:11px;
+}
+.student-list-summary strong { color:#39334b; font-size:14px; }
+.theme-dark .election-manager .election-list,
+.theme-dark .election-manager .eligible-roster,
+.theme-dark .panel-card .eligible-roster,
+.theme-dark .table-wrap { border-color:#48465f; background:#302f45; }
+.theme-dark .election-manager .election-list>.election-row,
+.theme-dark .election-manager .eligible-roster>.election-row,
+.theme-dark .panel-card .eligible-roster>.election-row { border-bottom-color:#48465f; background:#302f45; }
+.theme-dark .election-manager .election-list>.election-row:hover,
+.theme-dark .election-manager .eligible-roster>.election-row:hover,
+.theme-dark .panel-card .eligible-roster>.election-row:hover,
+.theme-dark .table-wrap tbody tr:hover td { background:#393751; }
+.theme-dark .election-manager .election-info>strong,
+.theme-dark .table-wrap tbody td strong { color:#f1f0f7; }
+.theme-dark .election-manager .election-info>p,
+.theme-dark .election-manager .election-info>small,
+.theme-dark .table-wrap tbody td { color:#c2bfd0; }
+.theme-dark .table-wrap thead th { border-bottom-color:#48465f; color:#e0deeb; background:#393751; }
+.theme-dark .table-wrap tbody td { border-bottom-color:#48465f; }
+.theme-dark .student-list-summary { border-color:#48465f; color:#c2bfd0; background:#393751; }
+.theme-dark .student-list-summary strong { color:#f1f0f7; }
+@media(max-width:760px) {
+  .election-manager .election-list>.election-row,
+  .election-manager .eligible-roster>.election-row,
+  .panel-card .eligible-roster>.election-row {
+    grid-template-columns:34px minmax(0,1fr);
+    gap:10px;
+    padding:12px;
+  }
+  .election-manager .election-row .status-pill,
+  .election-manager .election-row>.secondary-button,
+  .election-manager .election-row .row-actions { grid-column:2; justify-self:start; }
+  .election-manager .row-actions { justify-content:flex-start; }
+  .election-manager .list-toolbar { grid-template-columns:1fr; }
+  .student-list-summary { align-items:flex-start; flex-direction:column; }
+}
