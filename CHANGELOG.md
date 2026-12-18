@@ -1,3 +1,9 @@
+## [Unreleased] – Tái thiết kế bảng Dynamic Rules
+- Rút gọn bảng quản lý luật theo các nhóm thông tin: quy tắc, giai đoạn, điều kiện, phạm vi, trạng thái và thao tác.
+- Chuyển tên trường và toán tử kỹ thuật thành nhãn tiếng Việt/ký hiệu dễ hiểu; không hiển thị trực tiếp biểu thức như `election.candidateCount GREATER_THAN_OR_EQUAL 2` trong danh sách chính.
+- Tinh chỉnh phân cấp mã luật, tên/mô tả, điều kiện dạng nhãn, trạng thái và nút thao tác; bổ sung hiển thị số luật theo bộ lọc.
+- Bổ sung kiểu hiển thị tương thích chế độ sáng/tối và cuộn ngang trên màn hình nhỏ; giữ nguyên API, dữ liệu và logic xử lý luật.
+
 ## [Unreleased] – Phạm vi áp dụng Dynamic Rules
 - Phân loại luật GLOBAL/GROUP_ONLY, kết hợp hai nhóm theo AND và lưu cả hai tập trong snapshot.
 - Luật hiện có mặc định GROUP_ONLY; luật tạo mới mặc định GLOBAL; luật nhập hàng loạt mặc định GROUP_ONLY.
