@@ -187,9 +187,9 @@ export async function evaluateElectionRules(
   return result;
 }
 
-export async function lockElectionRules(db: any, electionId: string) {
+export async function lockElectionRules(db: any, electionId: string): Promise<boolean> {
   const ruleSet = await db.electionRuleSet.findUnique({ where: { electionId } });
-  if (!ruleSet || ruleSet.isLocked) return;
+  if (!ruleSet || ruleSet.isLocked) return false;
 
   const openGroup = ruleSet.openGroupId ? await loadRuleGroupTree(db, ruleSet.openGroupId) : null;
   const resultGroup = ruleSet.resultGroupId ? await loadRuleGroupTree(db, ruleSet.resultGroupId) : null;
@@ -209,4 +209,5 @@ export async function lockElectionRules(db: any, electionId: string) {
     where: { id: ruleSet.id },
     data: { isLocked: true, lockedAt: new Date() }
   });
+  return true;
 }
