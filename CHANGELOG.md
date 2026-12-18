@@ -1,3 +1,9 @@
+## [Unreleased] – Enforce Dynamic Rules before opening elections
+- Khi Admin chuyển cuộc bầu cử sang OPEN, backend tạo snapshot và đánh giá giai đoạn BEFORE_ELECTION_OPEN trong cùng transaction Serializable.
+- Ngữ cảnh đánh giá gồm số ứng viên, số cử tri đủ điều kiện và thời lượng cuộc bầu cử.
+- Nếu có luật không đạt, API trả HTTP 409 kèm kết quả từng luật và không mở cuộc bầu cử; snapshot mới tạo được gỡ khóa để Admin chỉnh sửa và thử lại, đồng thời giữ lịch sử RuleExecution.
+- Bổ sung unit test cho AND/OR/NOT/SEQUENCE, fail-closed, snapshot và lịch sử thực thi; CI chạy test trước bước build backend.
+
 ## [Unreleased] – Chỉnh sửa lớp học bằng cửa sổ modal
 - Khi bấm Sửa tại một lớp, mở modal ở giữa màn hình với mã lớp và tên lớp; hỗ trợ lưu, hủy, nút đóng và bấm vùng nền để thoát.
 - Làm nổi bật nút Sửa của lớp đang được chỉnh sửa; giữ nguyên API cập nhật và chức năng thêm, xóa, nhập Excel.
