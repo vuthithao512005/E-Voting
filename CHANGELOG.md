@@ -1,3 +1,8 @@
+## [Unreleased] – Làm rõ giá trị so sánh trong form Dynamic Rules
+- Thay nhãn “Giá trị” chung bằng nhãn và đơn vị thay đổi theo chỉ tiêu: ứng viên, cử tri, giờ, người tham gia, lá phiếu hoặc phần trăm.
+- Bổ sung hướng dẫn ví dụ ngay dưới ô nhập; số lượng yêu cầu số nguyên, thời lượng cho phép số thập phân, tỷ lệ tham gia giới hạn từ 0 đến 100%.
+- Bổ sung kiểm tra dữ liệu ở frontend trước khi gửi API; không thay đổi cấu trúc API hoặc dữ liệu đã lưu.
+
 ## [Unreleased] – Tách trang tạo luật và danh sách Dynamic Rules
 - Tách biểu mẫu tạo luật thành trang riêng; nút “Tạo luật mới” đặt tại khu vực tiêu đề danh sách, không phụ thuộc số lượng bản ghi.
 - Bổ sung phân trang danh sách Dynamic Rules với lựa chọn 10, 20 hoặc 50 luật mỗi trang; tìm kiếm, lọc và sắp xếp vẫn áp dụng trên toàn bộ tập dữ liệu trước khi phân trang.
