@@ -1,3 +1,8 @@
+## [Unreleased] – Tách trang tạo luật và danh sách Dynamic Rules
+- Tách biểu mẫu tạo luật thành trang riêng; nút “Tạo luật mới” đặt tại khu vực tiêu đề danh sách, không phụ thuộc số lượng bản ghi.
+- Bổ sung phân trang danh sách Dynamic Rules với lựa chọn 10, 20 hoặc 50 luật mỗi trang; tìm kiếm, lọc và sắp xếp vẫn áp dụng trên toàn bộ tập dữ liệu trước khi phân trang.
+- Giữ nguyên API tạo luật, đổi trạng thái, xóa mềm, khôi phục, nhập Excel/CSV, nhóm luật, kiểm thử và lịch sử thực thi.
+
 ## [Unreleased] – Tinh chỉnh form tạo Dynamic Rule
 - Xóa dòng hướng dẫn thừa dưới phần thứ tự cột khi nhập danh sách luật.
 - Tách rõ kiểu chữ trong form tạo luật: tiêu đề đậm, nhãn trường vừa phải, nội dung nhập/chọn bình thường; tăng cỡ chữ trường nhập lên 13px.
