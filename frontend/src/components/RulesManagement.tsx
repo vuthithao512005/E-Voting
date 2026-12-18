@@ -402,7 +402,11 @@ export default function RulesManagement({ token, elections }: Props) {
       <div className="table-wrap"><table><thead><tr><th>MÃ LUẬT</th><th>TÊN LUẬT</th><th>PHẠM VI</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
         <tbody>{visibleRules.map(rule => <tr key={rule.id}>
           <td><strong>{rule.code}</strong></td><td>{rule.name}<small>{rule.description}</small></td>
-          <td>{rule.scope === "GLOBAL" ? "Toàn cục" : "Theo nhóm"}</td>
+          <td><select aria-label={`Phạm vi của ${rule.code}`} value={rule.scope} disabled={busy || Boolean(rule.deletedAt)} onChange={async event => {
+            const nextScope = event.target.value as "GLOBAL" | "GROUP_ONLY";
+            try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ scope: nextScope }) }); setMessage("Đã cập nhật phạm vi áp dụng."); await refresh(); }
+            catch (err) { setError(err instanceof Error ? err.message : "Không thể đổi phạm vi luật."); }
+          }}><option value="GLOBAL">Toàn cục</option><option value="GROUP_ONLY">Theo nhóm</option></select></td>
           <td>{phaseLabels[rule.phase]}<small>{rule.deletedAt ? "Đã xóa mềm" : "Luật động"}</small></td>
           <td>{rule.conditions.map((condition, index) => <span key={index}>{condition.field} {condition.operator} {JSON.stringify(condition.value)}</span>)}</td>
           <td><span className={`status-pill ${rule.deletedAt ? "closed" : rule.isActive ? "open" : "closed"}`}>{rule.deletedAt ? "Đã xóa mềm" : rule.isActive ? "Đang bật" : "Đã tắt"}</span></td>
