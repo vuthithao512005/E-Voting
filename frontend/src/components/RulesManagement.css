@@ -44,3 +44,7 @@
 .theme-dark .rules-csv-fields,.theme-dark .rules-csv-help,.theme-dark .rules-import-actions > span { color: #b8b6c8; }
 @media(max-width:760px) { .rules-csv-fields { grid-template-columns: 1fr; } }
 .rules-import .rules-csv-fields{padding:13px 15px;border:1px solid #e8e1f2;border-radius:10px;background:#fff;line-height:1.7}.rules-import .rules-csv-fields p{margin:3px 0;color:#51495e;font-weight:650}.rules-import .rules-csv-fields small{color:#81778f;font-size:10px}.theme-dark .rules-import .rules-csv-fields{background:#393751;border-color:#55536c}.theme-dark .rules-import .rules-csv-fields p,.theme-dark .rules-import .rules-csv-fields small{color:#c5c1d4}
+.rules-list-controls { display: grid; grid-template-columns: minmax(220px,1fr) minmax(150px,190px) minmax(150px,190px); gap: 10px; margin: 12px 0; }
+.rules-list-controls input,.rules-list-controls select { min-height: 38px; box-sizing: border-box; padding: 8px 11px; border: 1px solid #e5e4e8; border-radius: 6px; background: #fff; color: #51495e; font: inherit; font-size: 12px; }
+.theme-dark .rules-list-controls input,.theme-dark .rules-list-controls select { background: #393751; border-color: #55536c; color: #f1f0f7; }
+@media(max-width:760px) { .rules-list-controls { grid-template-columns: 1fr; } }
