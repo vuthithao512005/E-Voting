@@ -227,7 +227,7 @@ function App() {
     if (!file.name.toLowerCase().endsWith(".xlsx")) return parseImportCsv(await file.text());
     const rows = await parseXlsx(file);
     return kind === "elections" ? rows.map((row,index) => index === 0 ? row : row.map((value,column) =>
-      (column === 2 || column === 3) && /^\\d+(\\.\\d+)?$/.test(value) ? new Date(Date.UTC(1899,11,30)+Number(value)*86400000).toISOString() : value
+      (column === 2 || column === 3) && /^\d+(\.\d+)?$/.test(value) ? new Date(Date.UTC(1899,11,30)+Number(value)*86400000).toISOString() : value
     )) : rows;
   }
 
