@@ -1,3 +1,8 @@
+## [Unreleased] – Cải thiện độ rõ giao diện Dynamic Rules
+- Tăng cỡ chữ và độ tương phản cho tiêu đề phụ, nhãn form, trường nhập, nội dung bảng, hướng dẫn file và phân trang.
+- Làm nổi bật nút “Quay lại danh sách” bằng nền tím nhạt, viền rõ, chữ đậm và trạng thái hover/focus.
+- Bổ sung màu chữ tương phản phù hợp cho cả giao diện sáng và tối.
+
 ## [Unreleased] – Sắp xếp lại trang tạo và nhập Dynamic Rules
 - Đưa chức năng nhập hàng loạt từ Excel/CSV vào trang “Tạo luật mới”, đặt ngay dưới form tạo một luật; loại bỏ khối nhập bị đặt cuối danh sách luật.
 - Bổ sung bảng hướng dẫn đủ 8 cột, trạng thái bắt buộc, cách điền, ví dụ một dòng và lưu ý định dạng file.
