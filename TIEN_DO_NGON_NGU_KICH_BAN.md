@@ -1,0 +1,29 @@
+# Tiến độ học phần Ngôn ngữ kịch bản – E-Voting
+
+> Cập nhật: 18/12/2026  
+> Nhánh theo dõi: `integration/latest-github`  
+> Lưu ý: trạng thái mã nguồn không đồng nghĩa đã kiểm thử thành công trên môi trường thực tế.
+
+| STT | Nội dung | Trạng thái | Tiến độ ước tính | Việc tiếp theo |
+|---|---|---|---:|---|
+| 1 | Node.js, NPM, TypeScript, Express | Đã triển khai | 85% | Rà soát hướng dẫn cài đặt và khởi động trên máy triển khai. |
+| 2 | RESTful API | Đã triển khai nghiệp vụ chính | 80% | Hoàn thiện ma trận endpoint và kiểm thử dữ liệu biên. |
+| 3 | Middleware, JWT, phân quyền | Đã triển khai một phần | 55% | Bổ sung/kiểm thử xử lý lỗi tập trung và logging. |
+| 4 | PostgreSQL, Prisma, transaction | Đã triển khai | 85% | Kiểm thử rollback, đồng thời và backup/restore. |
+| 5 | Dynamic Rules Engine | Đã có mã trong nhánh tích hợp | 80% | Chạy unit test, kiểm thử API mở bầu cử và xác minh rollback snapshot trên PostgreSQL. |
+| 6 | File System và Automation | Đã triển khai một phần | 40% | Kiểm thử backup/restore, báo cáo và lịch tự động. |
+| 7 | Blockchain, Smart Contract | Mới có bộ khung | 10% | Viết và kiểm thử nghiệp vụ hợp đồng, sau đó tích hợp backend. |
+| 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | Kiểm thử end-to-end, hoàn thiện API docs, báo cáo và video demo. |
+
+## Cập nhật Rules Engine – 18/12/2026
+- Khi Admin chuyển cuộc bầu cử sang OPEN, backend khóa bộ luật, tạo snapshot và đánh giá giai đoạn `BEFORE_ELECTION_OPEN` trong cùng transaction Serializable.
+- Dữ liệu đánh giá gồm số ứng viên, số cử tri đủ điều kiện và thời lượng cuộc bầu cử.
+- Nếu luật không đạt, API trả HTTP 409 kèm kết quả từng luật; cuộc bầu cử không được mở. Snapshot mới tạo được gỡ khóa để Admin có thể chỉnh sửa và thử lại; lịch sử thực thi luật được giữ lại.
+- Giai đoạn `BEFORE_RESULT_PUBLICATION` tiếp tục sử dụng snapshot đã khóa.
+- Unit test bao phủ AND, OR, NOT, SEQUENCE, dữ liệu thiếu, nhóm rỗng, snapshot và lịch sử thực thi.
+- **Chưa xác nhận hoàn thành kiểm thử thực tế:** cần chạy test trên máy và kiểm thử luồng API với PostgreSQL trước khi tăng trạng thái.
+
+## Quy ước cập nhật
+1. Mỗi thay đổi mã nguồn phải cập nhật tài liệu này và `CHANGELOG.md`.
+2. Chỉ tăng tỷ lệ khi có bằng chứng từ test, build, API hoặc demo.
+3. Không ghi mật khẩu, JWT secret, private key hoặc chuỗi kết nối thật vào tài liệu.
