@@ -86,7 +86,8 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
     }
     const election = await tx.election.create({
       data: {
-        ...electionData,
+        title: electionData.title,
+        description: electionData.description,
         startAt,
         endAt,
         createdById: req.user!.id
