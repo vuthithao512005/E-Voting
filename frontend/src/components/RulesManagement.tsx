@@ -432,27 +432,23 @@ export default function RulesManagement({ token, elections }: Props) {
 
     {rulePage === "create" ? <div className="rules-create-page">\n      <section className="rules-form rules-import rules-import-create">
         <div className="rules-import-heading">
-          <div>
-            <h4>Nhập nhiều quy tắc từ file</h4>
-            <p>Điền dữ liệu vào file mẫu rồi tải lên để tạo nhiều quy tắc cùng lúc.</p>
-          </div>
+          <h4>Nhập nhiều quy tắc từ file</h4>
+          <span>Excel / CSV UTF-8 · Tối đa 500 quy tắc</span>
         </div>
         <div className="rules-import-toolbar">
-          <button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu Excel</button>
+          <button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu</button>
           <label className="rules-file-picker">
             <input type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} />
-            <span>Chọn file Excel / CSV</span>
+            <span>Chọn file</span>
           </label>
+          <div className="rules-import-selected">
+            <span>{importFileName || "Chưa chọn file"}</span>
+            {importRows.length > 0 && <strong>{importRows.length} quy tắc</strong>}
+          </div>
+          <button type="button" className="primary-button rules-import-submit" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>
+            {busy ? "Đang nhập..." : importRows.length ? `Nhập ${importRows.length} quy tắc` : "Nhập"}
+          </button>
         </div>
-        <div className="rules-import-selected">
-          <span className="rules-import-file-icon">XLS</span>
-          <span>{importFileName || "Chưa chọn file"}</span>
-          {importRows.length > 0 && <strong>{importRows.length} quy tắc đã sẵn sàng</strong>}
-        </div>
-        <button type="button" className="primary-button rules-import-submit" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>
-          {busy ? "Đang nhập..." : importRows.length ? `Nhập ${importRows.length} quy tắc` : "Nhập quy tắc"}
-        </button>
-        <p className="rules-csv-help">Hỗ trợ Excel (.xlsx) và CSV UTF-8 · Tối đa 500 quy tắc mỗi lần.</p>
         {importReport && <div className="rules-import-report"><strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>{importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}</div>}
       </section>\n      <form className="rules-form" onSubmit={createRule}>
         <h4>Tạo Dynamic Rule</h4>
