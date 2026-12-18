@@ -1,3 +1,7 @@
+## [Unreleased] – Sửa lỗi ô tiêu đề Excel dạng sparse
+- Chuẩn hóa hàng tiêu đề bằng Array.from để chuyển cả các ô trống dạng sparse (lỗ mảng) thành chuỗi rỗng trước khi loại bỏ cột trống ở cuối.
+- Giữ nguyên kiểm tra chính xác tên và thứ tự các cột bắt buộc; không bỏ qua ô trống nằm giữa các cột.
+
 ## [Unreleased] – Bỏ qua ô tiêu đề trống ở cuối file nhập sinh viên
 - Khi đối chiếu tiêu đề Excel/CSV, bỏ các ô trống liên tiếp ở cuối hàng tiêu đề; vẫn giữ nguyên kiểm tra tên và thứ tự các cột bắt buộc.
 - Hỗ trợ workbook có vùng định dạng hoặc ô trống thừa sau cột Mã lớp.
