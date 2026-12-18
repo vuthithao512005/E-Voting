@@ -50,6 +50,15 @@ const operatorSymbols: Record<string, string> = {
   NOT_EQUALS: "≠"
 };
 
+const fieldInputConfig: Record<string, { label: string; unit: string; step: string; max?: number; help: string }> = {
+  "election.candidateCount": { label: "Ngưỡng số lượng ứng viên", unit: "ứng viên", step: "1", help: "Nhập số nguyên, ví dụ 2 nghĩa là tối thiểu 2 ứng viên." },
+  "election.eligibleVoterCount": { label: "Ngưỡng số cử tri đủ điều kiện", unit: "cử tri", step: "1", help: "Nhập số nguyên, ví dụ 100 nghĩa là có ít nhất 100 cử tri đủ điều kiện." },
+  "election.durationHours": { label: "Ngưỡng thời lượng", unit: "giờ", step: "0.5", help: "Nhập thời lượng theo giờ; có thể dùng số thập phân, ví dụ 1.5 giờ." },
+  "election.participationCount": { label: "Ngưỡng số người tham gia", unit: "người", step: "1", help: "Nhập số nguyên, ví dụ 50 nghĩa là có ít nhất 50 người đã tham gia." },
+  "election.ballotCount": { label: "Ngưỡng số lá phiếu", unit: "lá phiếu", step: "1", help: "Nhập số nguyên, ví dụ 50 nghĩa là có ít nhất 50 lá phiếu." },
+  "election.turnoutPercentage": { label: "Ngưỡng tỷ lệ tham gia", unit: "%", step: "0.01", max: 100, help: "Nhập tỷ lệ từ 0 đến 100; ví dụ 60 nghĩa là 60%, không nhập 0.6." }
+};
+
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -248,6 +257,16 @@ export default function RulesManagement({ token, elections }: Props) {
 
   async function createRule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const numericValue = Number(value);
+    const isCountField = field !== "election.durationHours" && field !== "election.turnoutPercentage";
+    if (!Number.isFinite(numericValue) || numericValue < 0 || (isCountField && !Number.isInteger(numericValue))) {
+      setError(isCountField ? "Trường này yêu cầu số nguyên không âm." : "Giá trị phải là số không âm hợp lệ.");
+      return;
+    }
+    if (field === "election.turnoutPercentage" && numericValue > 100) {
+      setError("Tỷ lệ tham gia phải nằm trong khoảng từ 0 đến 100%.");
+      return;
+    }
     setBusy(true); setError(""); setMessage("");
     try {
       await request("/api/rules", {
@@ -419,9 +438,9 @@ export default function RulesManagement({ token, elections }: Props) {
           <label>Tên luật<input required minLength={3} value={name} onChange={event => setName(event.target.value)} placeholder="Số ứng viên tối thiểu" /></label>
           <label>Phạm vi áp dụng<select value={scope} onChange={event => setScope(event.target.value as typeof scope)}><option value="GLOBAL">Toàn cục – tự động áp dụng cho mọi cuộc bầu cử</option><option value="GROUP_ONLY">Theo nhóm – chỉ áp dụng khi được gắn vào nhóm luật</option></select></label>
           <label>Giai đoạn áp dụng<select value={phase} onChange={event => { const next = event.target.value as Phase; setPhase(next); setField(fields[next][0].value); }}><option value="BEFORE_ELECTION_OPEN">Trước khi mở bầu cử</option><option value="BEFORE_RESULT_PUBLICATION">Trước khi công bố kết quả</option></select></label>
-          <label>Trường dữ liệu<select value={field} onChange={event => setField(event.target.value)}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-          <label>Toán tử<select value={operator} onChange={event => setOperator(event.target.value)}>{operators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Giá trị<input required type="number" min="0" step="any" value={value} onChange={event => setValue(event.target.value)} /></label>
+          <label>Chỉ tiêu cần kiểm tra<select value={field} onChange={event => { setField(event.target.value); setValue("0"); }}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+          <label>Điều kiện so sánh<select value={operator} onChange={event => setOperator(event.target.value)}>{operators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label className="rule-value-field"><span>{fieldInputConfig[field].label}</span><div className="rule-value-input"><input required type="number" min="0" max={fieldInputConfig[field].max} step={fieldInputConfig[field].step} value={value} onChange={event => setValue(event.target.value)} /><span>{fieldInputConfig[field].unit}</span></div><small className="rule-value-help">{fieldInputConfig[field].help}</small></label>
         </div>
         <label>Thông báo khi không đạt<input required value={failureMessage} onChange={event => setFailureMessage(event.target.value)} /></label>
         <label>Mô tả (không bắt buộc)<textarea value={description} onChange={event => setDescription(event.target.value)} /></label>
