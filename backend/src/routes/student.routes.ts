@@ -97,7 +97,14 @@ router.post("/bulk", async (req, res) => {
   for (let index = 0; index < rows.data.length; index++) {
     const parsed = createStudentSchema.extend({ classCode: z.string().trim().optional().default("") }).safeParse(rows.data[index]);
     if (!parsed.success) { errors.push({ row: index + 2, message: "Thieu hoac sai ma sinh vien, ho ten, email hoac mat khau (toi thieu 8 ky tu)." }); continue; }
-    const { classCode, ...studentData } = parsed.data;\n    const item = { ...studentData, studentCode: parsed.data.studentCode.trim(), fullName: parsed.data.fullName.trim(), email: parsed.data.email.trim().toLowerCase() };\n    let classId = item.classId || null;\n    if (classCode) {\n      const schoolClass = await prisma.class.findFirst({ where: { code: { equals: classCode, mode: "insensitive" } }, select: { id: true } });\n      if (!schoolClass) { errors.push({ row: index + 2, message: `Ma lop "${classCode}" khong ton tai.` }); continue; }\n      classId = schoolClass.id;\n    }
+    const { classCode, ...studentData } = parsed.data;
+    const item = { ...studentData, studentCode: parsed.data.studentCode.trim(), fullName: parsed.data.fullName.trim(), email: parsed.data.email.trim().toLowerCase() };
+    let classId = item.classId || null;
+    if (classCode) {
+      const schoolClass = await prisma.class.findFirst({ where: { code: { equals: classCode, mode: "insensitive" } }, select: { id: true } });
+      if (!schoolClass) { errors.push({ row: index + 2, message: `Ma lop "${classCode}" khong ton tai.` }); continue; }
+      classId = schoolClass.id;
+    }
     const codeKey = item.studentCode.toLowerCase();
     if (seenCodes.has(codeKey) || seenEmails.has(item.email)) { errors.push({ row: index + 2, message: "Ma sinh vien hoac email bi trung trong file CSV." }); continue; }
     seenCodes.add(codeKey); seenEmails.add(item.email);
