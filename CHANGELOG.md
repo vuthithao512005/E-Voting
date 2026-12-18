@@ -1,3 +1,7 @@
+## [Unreleased] – Cải thiện tìm kiếm danh sách sinh viên
+- Chuẩn hóa tìm kiếm không phân biệt dấu tiếng Việt, chữ hoa/chữ thường và khoảng trắng thừa.
+- Mở rộng phạm vi tìm kiếm sang mã lớp và tên lớp; dọn lựa chọn/chế độ sửa khi xóa sinh viên.
+
 ## [Unreleased] – Hoàn thiện quản lý sinh viên
 - Bổ sung checkbox chọn từng sinh viên và chọn/bỏ chọn toàn bộ kết quả đang hiển thị; giữ lựa chọn khi thay đổi bộ lọc.
 - Bổ sung tìm kiếm theo mã sinh viên, họ tên, email và lọc theo lớp trong danh sách quản lý.
