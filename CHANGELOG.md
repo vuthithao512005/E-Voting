@@ -1,3 +1,7 @@
+## [Unreleased] – Đưa biểu mẫu sửa sinh viên lên đầu danh sách
+- Khi chọn Sửa, biểu mẫu chỉnh sửa xuất hiện ngay phía trên thanh tìm kiếm và bảng sinh viên, không còn nằm cuối danh sách.
+- Giữ nguyên các trường chỉnh sửa, thao tác lưu/hủy và chức năng tìm kiếm, lọc, chọn, thêm, xóa sinh viên.
+
 ## [Unreleased] – Cải thiện tìm kiếm danh sách sinh viên
 - Chuẩn hóa tìm kiếm không phân biệt dấu tiếng Việt, chữ hoa/chữ thường và khoảng trắng thừa.
 - Mở rộng phạm vi tìm kiếm sang mã lớp và tên lớp; dọn lựa chọn/chế độ sửa khi xóa sinh viên.
