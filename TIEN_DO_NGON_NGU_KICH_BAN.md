@@ -1,3 +1,9 @@
+## Cải thiện cỡ chữ và độ tương phản toàn bộ giao diện quản trị – 18/12/2026
+- Tăng chữ menu bên trái lên 15px, nhãn nhóm lên 12px; tăng độ đậm và độ tương phản cho trạng thái thường/đang chọn.
+- Làm rõ tên tài khoản, vai trò, thanh tìm kiếm, nút đăng xuất và biểu tượng thao tác trên thanh quản trị phía trên.
+- Tăng khả năng đọc của tiêu đề trang, mô tả, bảng, biểu mẫu và chữ phụ; bổ sung màu chữ sáng rõ cho chế độ tối.
+- Tách stylesheet typography để các quy tắc mới được nạp sau CSS hiện tại; chưa xác nhận build và kiểm tra trực quan trên trình duyệt.
+
 ## Làm rõ nút tải file mẫu Excel – 18/12/2026
 - Đổi nhãn thành “Tải file mẫu Excel”, thêm biểu tượng tải xuống và kiểu nút nổi bật.
 - Khi bấm nút, hiển thị thông báo file mẫu đã được tạo và hướng dẫn kiểm tra thư mục Tải xuống.
