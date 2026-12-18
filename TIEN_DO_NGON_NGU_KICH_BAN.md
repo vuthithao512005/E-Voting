@@ -113,3 +113,5 @@
 - Tinh chỉnh lại độ đậm chữ menu sidebar: mục thông thường giảm xuống 450, mục đang chọn 650; giữ nguyên kích thước, màu sắc và chức năng.
 
 - Điều chỉnh bảng danh sách sinh viên: giảm độ đậm của mã sinh viên, họ tên, lớp và dữ liệu trong các hàng; giữ nguyên cấu trúc bảng, thao tác và tiêu đề cột.
+
+- Thu gọn nút chuyển đổi ngôn ngữ VI/EN trên thanh quản trị; không thay đổi chức năng chuyển ngôn ngữ.
