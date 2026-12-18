@@ -396,19 +396,10 @@ export default function RulesManagement({ token, elections }: Props) {
           <span>{importFileName || "Chưa chọn file"}</span>
           <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : `Nhập danh sách ${importRows.length ? `(${importRows.length})` : ""}`}</button>
         </div>
-        <p className="rules-csv-help">File CSV UTF-8 · Tối đa 500 quy tắc · Mỗi dòng khai báo một quy tắc với một điều kiện kiểm tra.</p>
+        <p className="rules-csv-help">File CSV UTF-8 · Tối đa 500 quy tắc · Mỗi dòng là một quy tắc.</p>
         <div className="rules-csv-fields">
-          <p><strong>Cách nhập:</strong> Tải file mẫu, mở bằng Excel, thay dữ liệu ví dụ, giữ nguyên tên và thứ tự cột, sau đó lưu thành CSV UTF-8.</p>
-          <span><b>Mã quy tắc</b>: Mã riêng của quy tắc, viết liền, không dấu; ví dụ RULE02.</span>
-          <span><b>Tên quy tắc</b>: Tên ngắn gọn để quản trị viên dễ nhận biết.</span>
-          <span><b>Giai đoạn áp dụng</b>: Chọn "Trước khi mở cuộc bầu cử" hoặc "Trước khi công bố kết quả".</span>
-          <span><b>Dữ liệu cần kiểm tra</b>: Chọn một nội dung như "Số lượng ứng viên", "Số cử tri đủ điều kiện", "Thời lượng cuộc bầu cử (giờ)", "Số người đã tham gia", "Tổng số lá phiếu" hoặc "Tỷ lệ tham gia (%)".</span>
-          <span><b>Điều kiện so sánh</b>: Dùng một trong các ký hiệu &gt;=, &gt;, &lt;=, &lt;, = hoặc !=.</span>
-          <span><b>Giá trị so sánh</b>: Nhập một con số, ví dụ 2 hoặc 50.</span>
-          <span><b>Thông báo khi không đạt</b>: Nội dung giải thích khi quy tắc không được đáp ứng.</span>
-          <span><b>Mô tả</b>: Ghi chú thêm; có thể để trống.</span>
-          <p><strong>Ví dụ:</strong> Nếu chọn "Số lượng ứng viên", điều kiện "&gt;=" và giá trị "2", hệ thống yêu cầu cuộc bầu cử có ít nhất 2 ứng viên.</p>
-          <p><strong>Lưu ý:</strong> Có thể nhập file mẫu cũ dùng tiêu đề tiếng Anh, nhưng file mẫu mới và hướng dẫn đều sử dụng tiếng Việt.</p>
+          <p><strong>Thứ tự các cột cần nhập:</strong></p>
+          <p>Mã quy tắc → Tên quy tắc → Giai đoạn áp dụng → Dữ liệu cần kiểm tra → Điều kiện so sánh → Giá trị so sánh → Thông báo khi không đạt → Mô tả.</p>
         </div>
         {importReport && <div className="rules-import-report">
           <strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>
