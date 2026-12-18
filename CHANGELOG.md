@@ -1,3 +1,8 @@
+## [Unreleased] – Cải thiện bố cục tạo cuộc bầu cử và bộ lọc lớp
+- Đưa biểu mẫu tạo cuộc bầu cử lên ngay dưới khu vực nhập dữ liệu, phía trên hướng dẫn và danh sách cuộc bầu cử; nút trên cùng chuyển thành Đóng biểu mẫu khi đang mở.
+- Tách trạng thái bộ lọc lớp của ứng viên và cử tri để mỗi danh sách lọc độc lập, không ảnh hưởng lẫn nhau.
+- Giữ nguyên API tạo cuộc bầu cử, lựa chọn sinh viên, quy tắc chọn tất cả kết quả đang lọc và dữ liệu hiện có.
+
 ## [Unreleased] – Chọn ứng viên và cử tri từ danh sách sinh viên
 - Thay nhập ứng viên thủ công khi tạo cuộc bầu cử bằng danh sách sinh viên; mã ứng viên và họ tên được lấy trực tiếp từ hồ sơ sinh viên.
 - Bổ sung bộ lọc lớp và tìm kiếm độc lập cho danh sách ứng viên và danh sách cử tri.
