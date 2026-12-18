@@ -9,7 +9,7 @@ function postgresEnvironment(connectionString: string): NodeJS.ProcessEnv {
   const url = new URL(connectionString);
   if (!url.protocol.startsWith("postgres")) throw new Error("DATABASE_URL phai la ket noi PostgreSQL.");
   const sslmode = url.searchParams.get("sslmode");
-  return { ...process.env, PGHOST: url.hostname, PGPORT: url.port || "5432", PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password), PGDATABASE: decodeURIComponent(url.pathname.replace(/^\\//, "")), ...(sslmode ? { PGSSLMODE: sslmode } : {}) };
+  return { ...process.env, PGHOST: url.hostname, PGPORT: url.port || "5432", PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password), PGDATABASE: decodeURIComponent(url.pathname.slice(1)), ...(sslmode ? { PGSSLMODE: sslmode } : {}) };
 }
 
 async function main() {
