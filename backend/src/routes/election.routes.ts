@@ -121,7 +121,13 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
 });
 
 router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
-  const schema = z.object({ elections: z.array(electionSchema).min(1).max(200) });
+  const bulkElectionSchema = z.object({
+    title: z.string().trim().min(3).max(200),
+    description: z.string().trim().max(5000).optional(),
+    startAt: z.string().datetime({ offset: true }),
+    endAt: z.string().datetime({ offset: true })
+  });
+  const schema = z.object({ elections: z.array(bulkElectionSchema).min(1).max(200) });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Danh sach cuoc bau cu khong hop le.", errors: parsed.error.flatten() });
   const rows = parsed.data.elections.map(row => ({ ...row, title: row.title.trim(), description: row.description?.trim(), startAt: new Date(row.startAt), endAt: new Date(row.endAt) }));
