@@ -1,4 +1,9 @@
-# Nhật ký thay đổi\n\n## [Unreleased]\n- Bổ sung nhập hàng loạt Dynamic Rules bằng CSV, tải file mẫu, kiểm tra từng dòng và báo lỗi theo số dòng.\n- Thông báo kết quả nhập hiển thị 10 giây; hướng dẫn từng cột được rút gọn còn một dòng.\n
+# Nhật ký thay đổi
+
+## [Unreleased]
+- Bổ sung nhập hàng loạt Dynamic Rules bằng CSV, tải file mẫu, kiểm tra từng dòng và báo lỗi theo số dòng.
+- Thông báo kết quả nhập hiển thị 10 giây; hướng dẫn từng cột được rút gọn còn một dòng.
+
 
 ## [Unreleased]
 
