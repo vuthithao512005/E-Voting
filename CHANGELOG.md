@@ -1,3 +1,7 @@
+## [Unreleased] – Chỉnh sửa lớp học bằng cửa sổ modal
+- Khi bấm Sửa tại một lớp, mở modal ở giữa màn hình với mã lớp và tên lớp; hỗ trợ lưu, hủy, nút đóng và bấm vùng nền để thoát.
+- Làm nổi bật nút Sửa của lớp đang được chỉnh sửa; giữ nguyên API cập nhật và chức năng thêm, xóa, nhập Excel.
+
 ## [Unreleased] – Giảm độ đậm chữ trong form sửa sinh viên
 - Giảm độ đậm và cỡ chữ của nhãn trường trong modal sửa sinh viên; chuẩn hóa chữ nhập liệu về cỡ 13px, font-weight 400.
 - Giữ nguyên bố cục, màu sắc, kích thước trường và chức năng cập nhật.
