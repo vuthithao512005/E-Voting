@@ -1389,3 +1389,30 @@ td small { color: #625b6d !important; }
   .sidebar-brand { font-size: 14px; }
   .side-link { min-height: 40px; padding: 8px 9px; font-size: 11px; }
 }
+
+
+/* Student directory: reduce heavy typography in data rows */
+.student-directory-table tbody td {
+  color: #625d70;
+  font-size: 12px;
+  font-weight: 400;
+}
+.student-directory-table tbody td strong,
+.student-directory-table tbody td small {
+  display: block;
+  font-weight: 400;
+}
+.student-directory-table tbody td strong {
+  color: #514c60;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.student-directory-table tbody td small {
+  margin-top: 3px;
+  color: #898497;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.theme-dark .student-directory-table tbody td { color: #c2bfd0; }
+.theme-dark .student-directory-table tbody td strong { color: #e4e1ef; }
+.theme-dark .student-directory-table tbody td small { color: #aaa6bb; }
