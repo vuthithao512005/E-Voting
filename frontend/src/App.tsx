@@ -336,22 +336,10 @@ function App() {
     return <div className="bulk-import-panel">
       {kind === "candidates" && <label>Cuộc bầu cử<select value={selectedElectionId} onChange={e=>{setSelectedElectionId(e.target.value);setBulkRows([]);setBulkErrors([]);setBulkFileName("");}}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
       <div className="muted-note">
-        <p><strong>Hướng dẫn nhập dữ liệu bằng Excel</strong></p>
-        <p>1. Nhấn <strong>Tải file mẫu Excel (CSV)</strong> để lấy sẵn tên cột và ví dụ.</p>
-        <p>2. Mở file bằng Excel, thay dòng ví dụ bằng dữ liệu thật. Không đổi tên cột và không xóa dòng tiêu đề.</p>
-        <p>3. Lưu lại dưới định dạng <strong>CSV UTF-8 (Comma delimited)</strong>, sau đó chọn file để tải lên.</p>
-        <p><strong>Ý nghĩa các cột:</strong></p>
-        <div className="table-wrap"><table><thead><tr><th>Tên cột trong file</th><th>Cần nhập nội dung gì?</th></tr></thead><tbody>
-          {config.headers.map((header, index) => <tr key={header}><td><strong>{header}</strong></td><td>{config.descriptions[index]}</td></tr>)}
-        </tbody></table></div>
-        {kind === "elections" && <p>Ví dụ thời gian: <code>2026-12-15T08:00:00.000Z</code>. Ký hiệu <code>Z</code> cho biết múi giờ UTC. Thời gian kết thúc phải sau thời gian bắt đầu.</p>}
-        {kind === "students" && <p>Mật khẩu cần ít nhất 8 ký tự. Hệ thống sẽ mã hóa mật khẩu trước khi lưu.</p>}
-        <p><strong>Giới hạn:</strong> {config.limit}</p>
-        <p><strong>Dòng tiêu đề:</strong></p>
-        <pre className="csv-example">{headers}</pre>
-        <p><strong>Ví dụ một dòng dữ liệu:</strong></p>
-        <pre className="csv-example">{config.sample}</pre>
-        <p>Không tự thêm, bớt hoặc đổi thứ tự cột. Các cột trong file phải khớp với mẫu.</p>
+        <p><strong>Thứ tự các cột cần nhập:</strong> {config.headers.join(" → ")}</p>
+        <p><strong>Ví dụ:</strong></p>
+        <pre className="csv-example">{headers}{ "\n" }{config.sample}</pre>
+        <p>{config.limit} · Lưu file dưới định dạng CSV UTF-8.</p>
       </div>
       <div className="bulk-import-actions">
         <button type="button" className="secondary-button" onClick={() => downloadBulkTemplate(kind)}>Tải file mẫu Excel (CSV)</button>
