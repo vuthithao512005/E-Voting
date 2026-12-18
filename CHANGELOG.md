@@ -1,3 +1,8 @@
+## [Unreleased] – Sửa ký tự xuống dòng và rút gọn nhập Dynamic Rules
+- Loại bỏ hai chuỗi xuống dòng bị hiển thị nguyên văn `\\n` trong trang tạo Dynamic Rule.
+- Gom tải file mẫu, chọn file, tên file/số quy tắc và nút nhập vào một thanh thao tác gọn; trên màn hình nhỏ tự bố trí lại.
+- Ẩn dòng hướng dẫn định dạng lặp lại trong khung nhập; giữ nguyên bộ đọc Excel/CSV, kiểm tra dữ liệu và API nhập hàng loạt.
+
 ## [Unreleased] – Hoàn thiện bố cục nhập Dynamic Rules từ file\n- Tách nút tải file mẫu và chọn file thành hai thao tác riêng, hiển thị tên file đã chọn và số quy tắc đọc được.\n- Đưa nút nhập xuống thành hành động riêng, dễ nhận biết; tăng khoảng cách, độ tương phản và khả năng hiển thị trên màn hình nhỏ.\n- Loại bỏ ký tự xuống dòng bị hiển thị thừa trong trang tạo luật; giữ nguyên xử lý Excel/CSV và API.\n\n## [Unreleased] – Đưa nhập Dynamic Rules từ file lên đầu trang tạo luật\n- Chuyển khu vực nhập hàng loạt từ file lên phía trên biểu mẫu tạo luật thủ công.\n- Rút gọn giao diện nhập file: tải file mẫu, chọn file, nhập quy tắc và xem kết quả; bỏ bảng hướng dẫn dài khỏi giao diện.\n- Giữ nguyên định dạng file mẫu, kiểm tra dữ liệu, giới hạn 500 quy tắc và API nhập hàng loạt.\n\n## [Unreleased] – Cải thiện độ rõ giao diện Dynamic Rules
 - Tăng cỡ chữ và độ tương phản cho tiêu đề phụ, nhãn form, trường nhập, nội dung bảng, hướng dẫn file và phân trang.
 - Làm nổi bật nút “Quay lại danh sách” bằng nền tím nhạt, viền rõ, chữ đậm và trạng thái hover/focus.
