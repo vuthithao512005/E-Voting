@@ -13,4 +13,4 @@
 - Kiểm tra trùng mã sinh viên/email/ứng viên, bao gồm so sánh không phân biệt chữ hoa chữ thường ở các trường định danh.
 - Giao diện hiển thị kết quả tổng hợp và lỗi theo từng dòng sau khi nhập.
 
-> Trạng thái kiểm thử: thay đổi backend/frontend đã được đẩy lên `main`; GitHub Actions đang chạy build xác minh.
+> Trạng thái kiểm thử: thay đổi backend/frontend đã được đẩy lên `main`; GitHub Actions run #52 đã xác nhận frontend build, Prisma Client generate và backend TypeScript build đều thành công.
