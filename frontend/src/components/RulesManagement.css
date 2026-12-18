@@ -103,3 +103,59 @@
   .rules-table-summary { align-items:flex-start; flex-direction:column; gap:4px; }
   .rules-table-wrap { border-radius:9px; }
 }
+
+
+/* Dynamic Rules: typography hierarchy and dedicated rule-code column */
+.rules-management {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #302a3b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rules-management .rules-data-table { min-width: 980px; }
+.rules-management .rules-data-table thead th {
+  padding: 14px 13px; color: #777184; font-size: 10px;
+  font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+}
+.rules-management .rules-data-table tbody td {
+  padding: 16px 13px; font-size: 12px; font-weight: 400; line-height: 1.55;
+}
+.rules-management .rules-data-table .rule-code-heading,
+.rules-management .rules-data-table .rule-code-cell {
+  width: 112px; min-width: 112px; text-align: center;
+}
+.rules-management .rules-data-table .rule-code-cell { background: #fcfbff; }
+.rules-management .rules-data-table .rule-code-cell .rule-code {
+  justify-content: center; min-width: 76px; padding: 6px 9px;
+  border-radius: 6px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 11px; font-weight: 750; letter-spacing: .015em;
+}
+.rules-management .rules-data-table .rule-main-cell { min-width: 190px; }
+.rules-management .rule-main-cell strong {
+  margin: 0 0 5px; color: #302a3b; font-size: 13px;
+  font-weight: 700; line-height: 1.45;
+}
+.rules-management .rule-main-cell small {
+  max-width: 245px; color: #8b8496; font-size: 11px;
+  font-weight: 400; line-height: 1.55;
+}
+.rules-management .rule-phase { color: #625b6d; font-size: 11px; font-weight: 500; }
+.rules-management .rule-condition { color: #777184; font-size: 11px; font-weight: 500; }
+.rules-management .rule-condition b { color: #6759c8; font-size: 13px; font-weight: 800; }
+.rules-management .rule-condition strong {
+  color: #342d43; font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.rules-management .rule-status { font-size: 11px; font-weight: 650; }
+.rules-management .rule-action-button { font-size: 11px; font-weight: 600; }
+.rules-management .rules-table-summary > span { color: #625b6d; font-size: 12px; font-weight: 600; }
+.rules-management .rules-table-summary > strong { font-size: 12px; font-weight: 750; }
+.theme-dark .rules-management .rules-data-table .rule-code-cell { background: #343249; }
+.theme-dark .rules-management .rule-main-cell strong { color: #f4f2fa; }
+.theme-dark .rules-management .rule-main-cell small { color: #aaa6ba; }
+.theme-dark .rules-management .rule-phase,
+.theme-dark .rules-management .rule-condition { color: #c4c0d0; }
+.theme-dark .rules-management .rule-condition strong { color: #f1eff8; }
+@media (max-width: 760px) {
+  .rules-management .rules-data-table .rule-code-heading,
+  .rules-management .rules-data-table .rule-code-cell { width: 100px; min-width: 100px; }
+}
