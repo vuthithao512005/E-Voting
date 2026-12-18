@@ -1,3 +1,15 @@
+# Tổng hợp tiến độ hiện tại – 18/12/2026
+
+> Nhánh cập nhật: `integration/rules-engine-enforcement`  
+> Tài liệu chi tiết từng nhiệm vụ, chức năng, cách hoạt động và cách kiểm thử: [CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md](CHI_TIET_NHIEM_VA_CHUC_NANG.md).
+
+## Kết luận tiến độ
+- Các thay đổi giao diện quản trị và các chức năng Rules Engine đã được cập nhật trên nhánh tính năng.
+- PR #30 đang mở, hướng tới `integration/latest-github`; chưa merge vào `main`.
+- CI và kiểm thử gần nhất có kết quả đạt theo ghi nhận bên dưới; vẫn cần kiểm thử API thực tế trên PostgreSQL, kiểm tra trực quan giao diện và E2E trước nghiệm thu.
+- File CSV mẫu cuộc bầu cử được yêu cầu tạo trong cuộc trò chuyện chưa được tạo thành công; không tính là hoàn thành.
+- Tỷ lệ phần trăm là ước lượng quản lý, không phải test coverage hay kết quả nghiệm thu.
+
 ## Hoàn thiện lời chào và tiếng Việt trang quản trị – 18/12/2026
 - Lời chào quản trị viên dùng danh xưng có dấu “Quản trị viên E-Voting”, không phụ thuộc dữ liệu fullName trong tài khoản.
 - Chuẩn hóa các nhãn còn sót tiếng Anh/tiếng Việt trên trang tổng quan bằng hàm chuyển ngôn ngữ hiện có; đồng bộ tiêu đề bảng, trạng thái và thông báo trống dữ liệu.
@@ -55,19 +67,21 @@
 - Chưa xác nhận build và kiểm tra trực quan sau cập nhật.
 
 > Cập nhật: 18/12/2026  
-> Nhánh theo dõi: `integration/latest-github`  
+> Nhánh theo dõi: `integration/rules-engine-enforcement`  
 > Lưu ý: trạng thái mã nguồn không đồng nghĩa đã kiểm thử thành công trên môi trường thực tế.
 
-| STT | Nội dung | Trạng thái | Tiến độ ước tính | Việc tiếp theo |
-|---|---|---|---:|---|
-| 1 | Node.js, NPM, TypeScript, Express | Đã triển khai | 85% | Rà soát hướng dẫn cài đặt và khởi động trên máy triển khai. |
-| 2 | RESTful API | Đã triển khai nghiệp vụ chính | 80% | Hoàn thiện ma trận endpoint và kiểm thử dữ liệu biên. |
-| 3 | Middleware, JWT, phân quyền | Đã triển khai một phần | 55% | Bổ sung/kiểm thử xử lý lỗi tập trung và logging. |
-| 4 | PostgreSQL, Prisma, transaction | Đã triển khai | 85% | Kiểm thử rollback, đồng thời và backup/restore. |
-| 5 | Dynamic Rules Engine | Đã triển khai, CI đạt | 85% | Chạy migration và kiểm thử API mở bầu cử/công bố kết quả trên PostgreSQL thực tế. |
-| 6 | File System và Automation | Đã triển khai một phần | 40% | Kiểm thử backup/restore, báo cáo và lịch tự động. |
-| 7 | Blockchain, Smart Contract | Mới có bộ khung | 10% | Viết và kiểm thử nghiệp vụ hợp đồng, sau đó tích hợp backend. |
-| 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | Kiểm thử end-to-end, hoàn thiện API docs, báo cáo và video demo. |
+| STT | Nội dung | Trạng thái | Tiến độ ước tính | Việc tiếp theo | Chi tiết nhiệm vụ |
+|---:|---|---|---:|---|---|
+| 1 | Node.js, NPM, TypeScript, Express | Nền tảng đã triển khai | 85% | Rà soát cài đặt, biến môi trường và khởi động trên máy triển khai. | [Xem nhiệm vụ 1](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#31-nodejs-npm-typescript-express) |
+| 2 | RESTful API | Nghiệp vụ chính đã triển khai | 80% | Hoàn thiện ma trận endpoint và kiểm thử dữ liệu biên. | [Xem nhiệm vụ 2](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#32-restful-api) |
+| 3 | Middleware, JWT, phân quyền | Đã triển khai một phần | 55% | Rà soát xử lý lỗi, logging và ma trận quyền. | [Xem nhiệm vụ 3](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#33-middleware-jwt-và-phân-quyền) |
+| 4 | PostgreSQL, Prisma, transaction | Đã tích hợp; cần kiểm thử vận hành | 85% | Kiểm thử migration, rollback, đồng thời và backup/restore. | [Xem nhiệm vụ 4](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#34-postgresql-prisma-và-transaction) |
+| 5 | Dynamic Rules Engine | Đã triển khai trên nhánh tính năng; CI/test đạt | 85% | Kiểm thử API mở bầu cử, snapshot, rollback và công bố kết quả trên PostgreSQL thực tế. | [Xem nhiệm vụ 5](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#35-dynamic-rules-engine) |
+| 6 | File System và Automation | Đã triển khai một phần | 40% | Hoàn thiện và kiểm thử backup/restore, báo cáo, lịch tự động. | [Xem nhiệm vụ 6](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#36-file-system-và-automation) |
+| 7 | Blockchain, Smart Contract | Mới ở mức định hướng/bộ khung | 10% | Xác định thiết kế, dữ liệu on-chain và triển khai contract thử nghiệm. | [Xem nhiệm vụ 7](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#37-blockchain-và-smart-contract) |
+| 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | E2E toàn luồng, API docs, triển khai thử và video demo. | [Xem nhiệm vụ 8](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#38-kiểm-thử-triển-khai-và-tài-liệu) |
+| 9 | Giao diện quản trị | Đã cập nhật nhiều khu vực; cần kiểm tra trực quan tổng thể | 75% | Kiểm tra Dashboard, Sidebar, danh sách sinh viên, Dynamic Rules, sáng/tối và responsive. | [Xem nhiệm vụ 9](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#39-hoàn-thiện-giao-diện-quản-trị) |
+
 
 ## Cập nhật giao diện Dynamic Rules – 18/12/2026 (bổ sung)
 - Tách Mã luật thành cột độc lập, căn giữa và dùng kiểu chữ đơn cách để dễ nhận diện, đối chiếu.
