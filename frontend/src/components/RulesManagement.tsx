@@ -374,7 +374,7 @@ export default function RulesManagement({ token, elections }: Props) {
           <span><b>name</b>: Tên luật.</span>
           <span><b>phase</b>: BEFORE_ELECTION_OPEN hoặc BEFORE_RESULT_PUBLICATION.</span>
           <span><b>field</b>: Trường dữ liệu, ví dụ election.candidateCount.</span>
-          <span><b>operator</b>: >=, >, <=, <, = hoặc !=.</span>
+          <span><b>operator</b>: &gt;=, &gt;, &lt;=, &lt;, = hoặc !=.</span>
           <span><b>value</b>: Giá trị số.</span>
           <span><b>failureMessage</b>: Thông báo khi không đạt.</span>
           <span><b>description</b>: Mô tả (có thể để trống).</span>
