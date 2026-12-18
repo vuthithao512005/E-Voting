@@ -19,7 +19,10 @@
 ## [Unreleased] – Chuẩn hóa mã Dynamic Rule
 - Đổi mã tự động sang dạng RULE001, RULE002...; tự chọn số thứ tự tiếp theo chưa được sử dụng khi tạo thủ công hoặc nhập CSV.
 
-## [Unreleased] – Tự động tạo mã Dynamic Rule\n- Cho phép bỏ trống mã luật khi tạo thủ công hoặc nhập CSV; hệ thống tự sinh mã duy nhất dạng RULE_XXXXXXXX.\n\n## [Unreleased] – Rút gọn hướng dẫn nhập CSV
+## [Unreleased] – Tự động tạo mã Dynamic Rule
+- Cho phép bỏ trống mã luật khi tạo thủ công hoặc nhập CSV; hệ thống tự sinh mã duy nhất dạng RULE_XXXXXXXX.
+
+## [Unreleased] – Rút gọn hướng dẫn nhập CSV
 - Rút gọn hướng dẫn tại các trang nhập sinh viên, cuộc bầu cử, ứng viên và Dynamic Rules; chỉ giữ thứ tự cột, ví dụ dữ liệu và thông tin định dạng/giới hạn cần thiết.
 
 # Nhật ký thay đổi
@@ -50,4 +53,10 @@
 - Viết lại hướng dẫn nhập theo từng bước, giải thích ý nghĩa từng cột, định dạng ngày giờ và giới hạn số dòng.
 - Bổ sung file mẫu CSV tải xuống cho các trang nhập sinh viên, cuộc bầu cử và ứng viên.
 - Tiếp tục hỗ trợ tiêu đề tiếng Anh cũ để tương thích với các file CSV đã chuẩn bị trước đó.
-\n## [Unreleased] – Căn chỉnh hướng dẫn CSV Dynamic Rules\n- Xếp tiêu đề và thứ tự cột theo chiều dọc, loại bỏ khoảng cách ngang quá lớn trong khung hướng dẫn.\n
+
+## [Unreleased] – Căn chỉnh hướng dẫn CSV Dynamic Rules
+- Xếp tiêu đề và thứ tự cột theo chiều dọc, loại bỏ khoảng cách ngang quá lớn trong khung hướng dẫn.
+
+## [Unreleased] – Đồng bộ Prisma Client và quản lý lớp học
+- Đồng bộ mã Prisma Client được sinh từ schema hiện tại, bổ sung các model còn thiếu, bao gồm Class và các model liên quan.
+- Cập nhật hỗ trợ quản lý lớp học, gán lớp cho sinh viên và lọc sinh viên theo lớp.
