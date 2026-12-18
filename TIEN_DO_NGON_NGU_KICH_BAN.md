@@ -72,15 +72,15 @@
 
 | STT | Nội dung | Trạng thái | Tiến độ ước tính | Việc tiếp theo | Chi tiết nhiệm vụ |
 |---:|---|---|---:|---|---|
-| 1 | Node.js, NPM, TypeScript, Express | Nền tảng đã triển khai | 85% | Rà soát cài đặt, biến môi trường và khởi động trên máy triển khai. | [Xem nhiệm vụ 1](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#31-nodejs-npm-typescript-express) |
-| 2 | RESTful API | Nghiệp vụ chính đã triển khai | 80% | Hoàn thiện ma trận endpoint và kiểm thử dữ liệu biên. | [Xem nhiệm vụ 2](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#32-restful-api) |
-| 3 | Middleware, JWT, phân quyền | Đã triển khai một phần | 55% | Rà soát xử lý lỗi, logging và ma trận quyền. | [Xem nhiệm vụ 3](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#33-middleware-jwt-và-phân-quyền) |
-| 4 | PostgreSQL, Prisma, transaction | Đã tích hợp; cần kiểm thử vận hành | 85% | Kiểm thử migration, rollback, đồng thời và backup/restore. | [Xem nhiệm vụ 4](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#34-postgresql-prisma-và-transaction) |
-| 5 | Dynamic Rules Engine | Đã triển khai trên nhánh tính năng; CI/test đạt | 85% | Kiểm thử API mở bầu cử, snapshot, rollback và công bố kết quả trên PostgreSQL thực tế. | [Xem nhiệm vụ 5](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#35-dynamic-rules-engine) |
-| 6 | File System và Automation | Đã triển khai một phần | 40% | Hoàn thiện và kiểm thử backup/restore, báo cáo, lịch tự động. | [Xem nhiệm vụ 6](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#36-file-system-và-automation) |
-| 7 | Blockchain, Smart Contract | Mới ở mức định hướng/bộ khung | 10% | Xác định thiết kế, dữ liệu on-chain và triển khai contract thử nghiệm. | [Xem nhiệm vụ 7](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#37-blockchain-và-smart-contract) |
-| 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | E2E toàn luồng, API docs, triển khai thử và video demo. | [Xem nhiệm vụ 8](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#38-kiểm-thử-triển-khai-và-tài-liệu) |
-| 9 | Giao diện quản trị | Đã cập nhật nhiều khu vực; cần kiểm tra trực quan tổng thể | 75% | Kiểm tra Dashboard, Sidebar, danh sách sinh viên, Dynamic Rules, sáng/tối và responsive. | [Xem nhiệm vụ 9](CHI_TIET_NHIEM_VU_VA_CHUC_NANG.md#39-hoàn-thiện-giao-diện-quản-trị) |
+| 1 | Node.js, NPM, TypeScript, Express | Nền tảng đã triển khai | 85% | Rà soát cài đặt, biến môi trường và khởi động trên máy triển khai. | [Xem nhiệm vụ 1](docs/tien-do/01_NODEJS_TYPESCRIPT_EXPRESS.md) |
+| 2 | RESTful API | Nghiệp vụ chính đã triển khai | 80% | Hoàn thiện ma trận endpoint và kiểm thử dữ liệu biên. | [Xem nhiệm vụ 2](docs/tien-do/02_RESTFUL_API.md) |
+| 3 | Middleware, JWT, phân quyền | Đã triển khai một phần | 55% | Rà soát xử lý lỗi, logging và ma trận quyền. | [Xem nhiệm vụ 3](docs/tien-do/03_MIDDLEWARE_JWT_PHAN_QUYEN.md) |
+| 4 | PostgreSQL, Prisma, transaction | Đã tích hợp; cần kiểm thử vận hành | 85% | Kiểm thử migration, rollback, đồng thời và backup/restore. | [Xem nhiệm vụ 4](docs/tien-do/04_POSTGRESQL_PRISMA_TRANSACTION.md) |
+| 5 | Dynamic Rules Engine | Đã triển khai trên nhánh tính năng; CI/test đạt | 85% | Kiểm thử API mở bầu cử, snapshot, rollback và công bố kết quả trên PostgreSQL thực tế. | [Xem nhiệm vụ 5](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
+| 6 | File System và Automation | Đã triển khai một phần | 40% | Hoàn thiện và kiểm thử backup/restore, báo cáo, lịch tự động. | [Xem nhiệm vụ 6](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
+| 7 | Blockchain, Smart Contract | Mới ở mức định hướng/bộ khung | 10% | Xác định thiết kế, dữ liệu on-chain và triển khai contract thử nghiệm. | [Xem nhiệm vụ 7](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
+| 8 | Kiểm thử, triển khai, tài liệu | Đang hoàn thiện | 35% | E2E toàn luồng, API docs, triển khai thử và video demo. | [Xem nhiệm vụ 8](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) |
+| 9 | Giao diện quản trị | Đã cập nhật nhiều khu vực; cần kiểm tra trực quan tổng thể | 75% | Kiểm tra Dashboard, Sidebar, danh sách sinh viên, Dynamic Rules, sáng/tối và responsive. | [Xem nhiệm vụ 9](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) |
 
 
 ## Cập nhật giao diện Dynamic Rules – 18/12/2026 (bổ sung)
