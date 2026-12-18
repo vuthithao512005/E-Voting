@@ -437,7 +437,7 @@ export default function RulesManagement({ token, elections }: Props) {
           <span>Excel / CSV UTF-8 · Tối đa 500 quy tắc</span>
         </div>
         <div className="rules-import-toolbar">
-          <button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu</button>
+          <button type="button" className="rules-template-download" title="Tải xuống file Excel mẫu có sẵn một dòng dữ liệu minh họa" aria-label="Tải file mẫu Excel" onClick={() => { downloadRulesTemplate(); setMessage("Đã tạo file mẫu Excel. Kiểm tra thư mục Tải xuống của trình duyệt."); }}> <span aria-hidden="true">↓</span> Tải file mẫu Excel</button>
           <label className="rules-file-picker">
             <input type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} />
             <span>Chọn file</span>
