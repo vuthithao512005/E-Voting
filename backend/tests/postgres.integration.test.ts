@@ -18,6 +18,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
   const studentCode = `IT${suffix.slice(0, 8)}`;
   const email = `it-${suffix}@example.test`;
   const createdElectionIds: string[] = [];
+  const createdStudentIds: string[] = [];
+  const createdClassIds: string[] = [];
   const createdRuleGroupIds: string[] = [];
   const createdRuleIds: string[] = [];
   let classId: string | undefined;
@@ -507,12 +509,89 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     };
     await runResultScenario("PASS", true);
     await runResultScenario("FAIL", false);
+    // Exercise student and class CRUD through the authenticated HTTP API.
+    const apiClassResponse = await fetch(apiBaseUrl + "/api/classes", {
+      method: "POST",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ code: "API-" + safeSuffix.slice(0, 8).toUpperCase(), name: "API CRUD Class" })
+    });
+    assert.equal(apiClassResponse.status, 201);
+    const apiClassBody = await apiClassResponse.json() as { data?: { id?: string; code?: string } };
+    assert.ok(apiClassBody.data?.id);
+    const apiClassId = apiClassBody.data.id;
+    createdClassIds.push(apiClassId);
+    const classListResponse = await fetch(apiBaseUrl + "/api/classes", {
+      headers: { authorization: "Bearer " + openingAdminToken }
+    });
+    assert.equal(classListResponse.status, 200);
+    const classListBody = await classListResponse.json() as { data?: Array<{ id: string }> };
+    assert.ok(classListBody.data?.some(item => item.id === apiClassId));
+    const classUpdateResponse = await fetch(apiBaseUrl + "/api/classes/" + apiClassId, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ name: "API CRUD Class Updated" })
+    });
+    assert.equal(classUpdateResponse.status, 200);
+
+    const apiStudentCode = "API" + safeSuffix.slice(0, 8).toUpperCase();
+    const apiStudentEmail = "api-" + suffix + "@example.test";
+    const apiStudentResponse = await fetch(apiBaseUrl + "/api/students", {
+      method: "POST",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        studentCode: apiStudentCode,
+        fullName: "API CRUD Student",
+        email: apiStudentEmail,
+        password: "IntegrationPassword123!",
+        classId: apiClassId
+      })
+    });
+    assert.equal(apiStudentResponse.status, 201);
+    const apiStudentBody = await apiStudentResponse.json() as { data?: { id?: string; studentCode?: string } };
+    assert.ok(apiStudentBody.data?.id);
+    const apiStudentId = apiStudentBody.data.id;
+    createdStudentIds.push(apiStudentId);
+    const studentListResponse = await fetch(apiBaseUrl + "/api/students", {
+      headers: { authorization: "Bearer " + openingAdminToken }
+    });
+    assert.equal(studentListResponse.status, 200);
+    const studentListBody = await studentListResponse.json() as { data?: Array<{ id: string }> };
+    assert.ok(studentListBody.data?.some(item => item.id === apiStudentId));
+    const studentUpdateResponse = await fetch(apiBaseUrl + "/api/students/" + apiStudentId, {
+      method: "PUT",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        studentCode: apiStudentCode + "U",
+        fullName: "API CRUD Student Updated",
+        email: "updated-" + apiStudentEmail,
+        classId: apiClassId
+      })
+    });
+    assert.equal(studentUpdateResponse.status, 200);
+    const studentDeleteResponse = await fetch(apiBaseUrl + "/api/students/" + apiStudentId, {
+      method: "DELETE",
+      headers: { authorization: "Bearer " + openingAdminToken }
+    });
+    assert.equal(studentDeleteResponse.status, 200);
+    assert.equal(await prisma.student.count({ where: { id: apiStudentId } }), 0);
+    const classDeleteResponse = await fetch(apiBaseUrl + "/api/classes/" + apiClassId, {
+      method: "DELETE",
+      headers: { authorization: "Bearer " + openingAdminToken }
+    });
+    assert.equal(classDeleteResponse.status, 200);
+    assert.equal(await prisma.class.count({ where: { id: apiClassId } }), 0);
   } finally {
     if (rollbackTriggerName) {
       await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS "${rollbackTriggerName}" ON "Election"`);
     }
     if (rollbackFunctionName) {
       await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${rollbackFunctionName}"()`);
+    }
+    if (createdStudentIds.length) {
+      await prisma.student.deleteMany({ where: { id: { in: createdStudentIds } } });
+    }
+    if (createdClassIds.length) {
+      await prisma.class.deleteMany({ where: { id: { in: createdClassIds } } });
     }
     if (createdRuleGroupIds.length) {
       await prisma.ruleGroup.deleteMany({ where: { id: { in: createdRuleGroupIds } } });
