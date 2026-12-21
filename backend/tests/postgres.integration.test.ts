@@ -776,6 +776,9 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
         headers: { authorization: "Bearer " + openingAdminToken }
       });
       assert.equal(apiCandidateDelete.status, 200);
+      await prisma.candidate.create({
+        data: { electionId: resultElection.id, candidateCode: "GLOBAL-SECOND-" + label, fullName: "Global Rule Candidate " + label }
+      });
 
       const adminAccount = await prisma.student.create({
         data: {
