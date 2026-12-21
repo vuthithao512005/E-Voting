@@ -288,3 +288,14 @@ Mỗi khi hoàn thành một đầu việc:
 - Không hiển thị snapshot giải mã hoặc salt trên giao diện; không thêm dữ liệu lá phiếu/cử tri lên Blockchain.
 - Hỗ trợ nội dung tiếng Việt/tiếng Anh và giao diện sáng/tối; hiển thị lỗi khi Backend chưa cấu hình RPC/contract/key.
 - Trạng thái: đã merge vào `main` qua PR #38 (commit `956353f`); CI run #50794563501 thành công ở Frontend, Backend và Blockchain; Backend 48/48 tests.
+
+
+### 3.20. Tự động đối soát giao dịch kiểm toán PENDING
+
+- Thêm worker chạy nền cùng Backend; chỉ khởi động khi có RPC URL, chain ID, contract address và runtime bytecode hash hợp lệ.
+- Worker truy vấn theo lô các bản ghi PENDING đã có transaction hash, kiểm tra đúng chain/contract/code hash rồi đọc receipt và commitment trong registry.
+- Chỉ chuyển CONFIRMED khi transaction thành công, commitment on-chain khớp và đủ số confirmation; chuyển FAILED khi transaction revert hoặc commitment sai; giữ PENDING nếu chưa có receipt/chưa đủ confirmation.
+- RPC lỗi hoặc cấu hình chain/contract không khớp không làm thay đổi bản ghi; worker ghi log và tiếp tục ở chu kỳ sau.
+- Có cấu hình `AUDIT_RECONCILE_INTERVAL_MS` và `AUDIT_RECONCILE_BATCH_SIZE`; worker không chạy nếu chưa cấu hình Blockchain reader.
+- Bổ sung 4 unit tests cho trạng thái CONFIRMED, FAILED, PENDING và bỏ qua bản ghi khác chain/contract.
+- Trạng thái: đang triển khai trên nhánh `feat/audit-reconciliation-worker`; chờ CI.

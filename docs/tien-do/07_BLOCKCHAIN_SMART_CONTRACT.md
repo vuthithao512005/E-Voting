@@ -158,3 +158,12 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Không hiển thị snapshot giải mã hoặc salt; không hiển thị dữ liệu lựa chọn của từng cử tri.
 - Panel hỗ trợ ngôn ngữ Việt/Anh và theme sáng/tối. Nếu chưa cấu hình publisher hoặc RPC, Backend trả lỗi cấu hình và UI hiển thị thông báo.
 - PR #38 đã merge vào `main`; CI run #50794563501 thành công, Backend 48/48 tests và Frontend build pass.
+
+
+## Worker tự động đối soát PENDING
+
+- Backend khởi động worker theo chu kỳ khi cấu hình đầy đủ RPC URL, chain ID, contract address và runtime bytecode hash.
+- Worker đọc theo batch các anchor PENDING có transaction hash; kiểm tra chain/contract/code hash trước khi đọc receipt.
+- Chỉ chuyển CONFIRMED khi receipt thành công, commitment registry khớp và đủ confirmations; giao dịch revert/commitment sai chuyển FAILED; receipt chưa có hoặc chưa đủ confirmation giữ PENDING.
+- RPC lỗi và cấu hình không khớp không làm thay đổi trạng thái; worker ghi log và thử lại ở chu kỳ tiếp theo.
+- Có thể cấu hình chu kỳ và batch size bằng `AUDIT_RECONCILE_INTERVAL_MS` và `AUDIT_RECONCILE_BATCH_SIZE`. Worker tự tắt nếu chưa cấu hình reader.

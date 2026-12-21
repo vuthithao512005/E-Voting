@@ -14,19 +14,24 @@ const envSchema = z.object({
   AUDIT_CONTRACT_CODE_HASH: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^0x[a-fA-F0-9]{64}$/).optional()),
   AUDIT_PUBLISHER_PRIVATE_KEY: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^0x[a-fA-F0-9]{64}$/).optional()),
   AUDIT_ENCRYPTION_KEY: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^[a-fA-F0-9]{64}$/).optional()),
-  AUDIT_CONFIRMATIONS: z.coerce.number().int().min(1).default(2)
+  AUDIT_CONFIRMATIONS: z.coerce.number().int().min(1).default(2),
+  AUDIT_RECONCILE_INTERVAL_MS: z.coerce.number().int().min(5000).default(60000),
+  AUDIT_RECONCILE_BATCH_SIZE: z.coerce.number().int().min(1).max(100).default(20)
 });
 
 export const env = envSchema.parse(process.env);
 
-export function isAuditVerificationConfigured(): boolean {
+export function isAuditChainReaderConfigured(): boolean {
   return Boolean(
     env.AUDIT_RPC_URL &&
     env.AUDIT_CHAIN_ID &&
     env.AUDIT_CONTRACT_ADDRESS &&
-    env.AUDIT_CONTRACT_CODE_HASH &&
-    env.AUDIT_ENCRYPTION_KEY
+    env.AUDIT_CONTRACT_CODE_HASH
   );
+}
+
+export function isAuditVerificationConfigured(): boolean {
+  return isAuditChainReaderConfigured() && Boolean(env.AUDIT_ENCRYPTION_KEY);
 }
 
 export function isAuditPublisherConfigured(): boolean {

@@ -164,3 +164,10 @@
 - Hỗ trợ tạo/neo commitment, xem trạng thái, đối soát giao dịch PENDING và xác minh off-chain/on-chain.
 - Hiển thị metadata giao dịch nhưng không hiển thị snapshot giải mã hoặc salt.
 - Hỗ trợ tiếng Việt/tiếng Anh và theme sáng/tối.
+
+
+## [Unreleased] – Worker tự động đối soát Blockchain Audit
+- Thêm worker Backend định kỳ quét các transaction audit đang PENDING.
+- Kiểm tra chain ID, contract address, runtime code hash, transaction receipt, commitment và confirmations trước khi cập nhật trạng thái.
+- Giữ PENDING khi RPC chưa có receipt/chưa đủ confirmations; đánh dấu FAILED khi transaction revert hoặc commitment sai.
+- Thêm cấu hình chu kỳ/batch và unit tests cho các kết quả đối soát.
