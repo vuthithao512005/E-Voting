@@ -351,6 +351,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(blockedVersionCount, 0);
     assert.equal(blockedExecutions.length, 1);
     assert.equal(blockedExecutions[0].passed, false);
+    const closeDraftResponse = await fetch(apiBaseUrl + "/api/elections/" + openingFailElection.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ status: "CLOSED" })
+    });
+    assert.equal(closeDraftResponse.status, 409);
     // Force a database error after Rules evaluation to prove the opening transaction rolls back all writes.
     const rollbackElection = await prisma.election.create({
       data: {
@@ -572,6 +578,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
         body: JSON.stringify({ status: "CLOSED" })
       });
       assert.equal(closeResponse.status, 200);
+      const reopenResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/status", {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ status: "OPEN" })
+      });
+      assert.equal(reopenResponse.status, 409);
       const resultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results", {
         headers: { authorization: "Bearer " + openingAdminToken }
       });
