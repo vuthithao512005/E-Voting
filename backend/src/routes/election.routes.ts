@@ -201,6 +201,7 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
       select: {
         id: true,
         status: true,
+        eligibleVoterCountSnapshot: true,
         startAt: true,
         endAt: true,
         _count: {
@@ -269,7 +270,12 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
 
     const updated = await tx.election.update({
       where: { id: electionId },
-      data: { status: parsed.data.status }
+      data: {
+        status: parsed.data.status,
+        ...(parsed.data.status === "OPEN" && current.status !== "OPEN"
+          ? { eligibleVoterCountSnapshot: current._count.eligibilities }
+          : {})
+      }
     });
     return { election: updated };
   }, { isolationLevel: "Serializable" });
@@ -664,14 +670,17 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
       where: { id: electionId },
       select: {
         id: true,
-        status: true
+        status: true,
+        eligibleVoterCountSnapshot: true
       }
     });
     if (!election) return { error: "NOT_FOUND" as const };
     if (election.status !== "CLOSED") return { error: "NOT_CLOSED" as const };
 
     const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
-      tx.eligibility.count({ where: { electionId } }),
+      election.eligibleVoterCountSnapshot === null
+        ? tx.eligibility.count({ where: { electionId } })
+        : Promise.resolve(election.eligibleVoterCountSnapshot),
       tx.voteParticipation.count({ where: { electionId } }),
       tx.ballot.count({ where: { electionId } }),
       tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } })
@@ -981,6 +990,7 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
       id: true,
       title: true,
       status: true,
+      eligibleVoterCountSnapshot: true,
       candidates: {
         select: { id: true, candidateCode: true, fullName: true },
         orderBy: { candidateCode: "asc" }
@@ -999,7 +1009,9 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
   }
 
   const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
-    prisma.eligibility.count({ where: { electionId } }),
+    election.eligibleVoterCountSnapshot === null
+      ? prisma.eligibility.count({ where: { electionId } })
+      : Promise.resolve(election.eligibleVoterCountSnapshot),
     prisma.voteParticipation.count({ where: { electionId } }),
     prisma.ballot.count({ where: { electionId } }),
     prisma.ballot.groupBy({
