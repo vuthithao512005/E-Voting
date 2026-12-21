@@ -98,7 +98,7 @@ jobs:
           fi
           createdb evoting_restore_ci
           DATABASE_URL=postgresql://postgres:postgres@localhost:5432/evoting_restore_ci?schema=public BACKUP_FILE="$BACKUP_FILE" RESTORE_CONFIRM_DATABASE=evoting_restore_ci npm run db:restore
-          RESTORED_TABLE_COUNT="$(psql postgresql://postgres:postgres@localhost:5432/evoting_restore_ci?schema=public -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
+          RESTORED_TABLE_COUNT="$(psql postgresql://postgres:postgres@localhost:5432/evoting_restore_ci -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
           test "$RESTORED_TABLE_COUNT" -gt 0
       - name: Verify request report generation
         shell: bash
