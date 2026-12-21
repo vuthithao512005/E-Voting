@@ -48,6 +48,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - run: npm ci
       - run: npm run prisma:generate
         env:
@@ -64,3 +65,34 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
           JWT_SECRET: e-voting-ci-test-secret-at-least-32-characters
           EVOTING_INTEGRATION_TEST: "1"
+      - name: Verify database backup and restore on a disposable database
+        shell: bash
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          npm run db:backup
+          BACKUP_FILE="$(find backups -maxdepth 1 -type f -name '*.dump' -print -quit)"
+          test -n "$BACKUP_FILE"
+          test -s "$BACKUP_FILE"
+          if DATABASE_URL=postgresql://postgres:postgres@localhost:5432/evoting_restore_ci?schema=public BACKUP_FILE="$BACKUP_FILE" RESTORE_CONFIRM_DATABASE=wrong_database npm run db:restore; then
+            echo "Restore safety confirmation did not reject the wrong database name."
+            exit 1
+          fi
+          createdb evoting_restore_ci
+          DATABASE_URL=postgresql://postgres:postgres@localhost:5432/evoting_restore_ci?schema=public BACKUP_FILE="$BACKUP_FILE" RESTORE_CONFIRM_DATABASE=evoting_restore_ci npm run db:restore
+          RESTORED_TABLE_COUNT="$(psql postgresql://postgres:postgres@localhost:5432/evoting_restore_ci?schema=public -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
+          test "$RESTORED_TABLE_COUNT" -gt 0
+      - name: Verify request report generation
+        shell: bash
+        run: |
+          mkdir -p logs
+          printf '%s\\n' '{"timestamp":"2026-12-21T10:00:00.000Z","requestId":"ci-1","method":"GET","path":"/api/health","statusCode":200,"durationMs":10}' '{"timestamp":"2026-12-21T10:00:01.000Z","requestId":"ci-2","method":"GET","path":"/api/health","statusCode":200,"durationMs":30}' '{"timestamp":"2026-12-21T10:00:02.000Z","requestId":"ci-3","method":"POST","path":"/api/auth/login","statusCode":401,"durationMs":5}' 'not-json' > logs/requests-2026-12-21.log
+          npm run report:requests
+          REPORT_FILE="$(find reports -maxdepth 1 -type f -name 'request-summary-*.csv' -print -quit)"
+          test -s "$REPORT_FILE"
+          grep -q 'GET,200,2,20.00' "$REPORT_FILE"
+          grep -q 'POST,401,1,5.00' "$REPORT_FILE"
