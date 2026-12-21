@@ -3,6 +3,7 @@ import "./App.css";
 import RulesManagement from "./components/RulesManagement";
 import ClassesManagement from "./components/ClassesManagement";
 import VoteReceipt, { type VoteReceiptData } from "./components/VoteReceipt";
+import ElectionAuditPanel from "./components/ElectionAuditPanel";
 import { downloadXlsxTemplate, parseXlsx } from "./utils/spreadsheet";
 
 const API_URL = "http://localhost:3000";
@@ -1193,6 +1194,12 @@ function App() {
                     </select>
                   </label>
                 </div>
+                {resultElectionId && <ElectionAuditPanel
+                  token={sessionStorage.getItem("evoting_token") || ""}
+                  electionId={resultElectionId}
+                  electionTitle={elections.find(item => item.id === resultElectionId)?.title || ""}
+                  englishMode={englishMode}
+                />}
                 {elections.every((item) => item.status !== "CLOSED") && <div className="empty-state">Chưa có cuộc bầu cử nào ở trạng thái Đã đóng. Kết quả chưa được công bố.</div>}
                 {resultsLoading && <div className="empty-state">Đang tải kết quả...</div>}
                 {electionResults && <>
