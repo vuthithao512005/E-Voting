@@ -1371,7 +1371,7 @@ function App() {
                       "Ứng viên", candidate.candidateCode, candidate.fullName, String(candidate.votes), String(candidate.percentage) + "%"
                     ]));
                     const escapeCsv = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-                    const csv = "\\uFEFF" + csvRows.map(row => row.map(escapeCsv).join(",")).join("\\r\\n");
+                    const csv = "\uFEFF" + csvRows.map(row => row.map(escapeCsv).join(",")).join("\r\n");
                     const blobUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
                     const link = document.createElement("a");
                     link.href = blobUrl;
