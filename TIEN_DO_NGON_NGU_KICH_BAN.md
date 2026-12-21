@@ -556,3 +556,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Khi Admin chuyển nhanh giữa các cuộc bầu cử, chỉ phản hồi của yêu cầu mới nhất cho đúng cuộc bầu cử đang chọn mới được cập nhật giao diện.
 - Hủy hiệu lực phản hồi cũ khi đổi cuộc bầu cử hoặc token; xóa trạng thái neo cũ trong lúc tải dữ liệu mới để tránh hiển thị nhầm commitment.
 - Trạng thái: đã cập nhật mã nguồn; chờ CI và kiểm tra chuyển đổi nhanh giữa nhiều cuộc bầu cử trên trình duyệt.
+
+
+## 3.47. Bảo toàn mẫu số cử tri đủ điều kiện sau khi mở bầu cử
+
+- Khi cuộc bầu cử chuyển sang trạng thái OPEN, Backend lưu snapshot số cử tri đủ điều kiện tại thời điểm mở.
+- API kết quả và dữ liệu snapshot dùng để tạo Blockchain commitment lấy cùng mẫu số đã chốt; việc xóa tài khoản sinh viên sau đó không làm giảm mẫu số hoặc làm tăng giả tạo tỷ lệ tham gia.
+- Cuộc bầu cử cũ chưa có snapshot tiếp tục dùng số Eligibility hiện có theo cơ chế tương thích ngược; không tự suy đoán số liệu lịch sử.
+- Đã bổ sung kiểm thử hồi quy: mở cuộc bầu cử với 2 cử tri, ghi nhận 1 lượt bỏ phiếu, xóa tài khoản cử tri còn lại sau khi đóng; kết quả vẫn tính 2 cử tri đủ điều kiện và tỷ lệ tham gia 50%.
+- Trạng thái triển khai: đang chờ CI trên PR; chưa yêu cầu cập nhật code về máy.
