@@ -490,3 +490,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Nút xóa cuộc bầu cử cũng bị vô hiệu hóa khi cuộc bầu cử đã mở/đóng, thay vì chỉ chờ API trả lỗi.
 - Nội dung mô tả trang quản lý ứng viên được cập nhật để phản ánh đủ thao tác thêm/sửa/xóa.
 - Đây là điều chỉnh trạng thái điều khiển trên UI; cần chạy kiểm thử thủ công trình duyệt để xác nhận thao tác và thông báo. Không coi CI build là bằng chứng E2E.
+
+
+### 3.39. Đối chiếu biên nhận khi phản hồi gửi phiếu bị gián đoạn
+
+- Khi POST gửi phiếu gặp lỗi hoặc không nhận được phản hồi, Frontend truy vấn API lịch sử tham gia của chính sinh viên để xác minh trạng thái trước khi kết luận thao tác thất bại.
+- Nếu tìm thấy biên nhận của đúng cuộc bầu cử, giao diện cập nhật trạng thái đã bỏ phiếu và hiển thị biên nhận; không gửi lại yêu cầu POST.
+- Nếu không tìm thấy biên nhận, hoặc API đối chiếu cũng lỗi, giao diện hiển thị hướng dẫn kiểm tra/tải lại trạng thái; không tự động gửi lại phiếu.
+- Đối chiếu chỉ sử dụng thông tin tham gia (mã biên nhận, thời điểm, cuộc bầu cử), không truy vấn hay tiết lộ ứng viên được chọn.
+- Backend vẫn là lớp bảo vệ cuối cùng chống bỏ phiếu trùng thông qua transaction và ràng buộc duy nhất.
+- Cần kiểm thử runtime với tình huống phản hồi bị ngắt sau khi máy chủ đã ghi nhận phiếu; chưa coi CI build là bằng chứng cho kịch bản này.
