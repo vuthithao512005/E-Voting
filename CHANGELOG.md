@@ -185,3 +185,9 @@
 - Bổ sung xóa mềm bằng deletedAt, ngừng áp dụng luật đã xóa, giữ nguyên dữ liệu/lịch sử và API khôi phục ở trạng thái tắt.
 - Bổ sung giao diện chọn scope, lọc trạng thái và khôi phục luật.
 - Gia cố thao tác mở bầu cử bằng transaction Serializable và kiểm thử rollback snapshot.
+
+
+## [Unreleased] – Global/Group Rules merge
+- Merge Global/Group scope, soft delete/restore, snapshot tương thích và mở election bằng transaction Serializable qua PR #41.
+- Đóng PR #29 và #30 cũ vì thay đổi đã được port vào PR #41.
+- CI run #50798006933 pass: Backend 54/54 tests, Frontend build và Blockchain checks.
