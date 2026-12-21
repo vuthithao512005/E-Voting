@@ -309,3 +309,15 @@ Mỗi khi hoàn thành một đầu việc:
 - Bổ sung tài liệu cấu hình Hardhat keystore, chuyển quyền owner sang publisher wallet chuyên dụng và điền các biến `AUDIT_*` của Backend.
 - Không triển khai Sepolia thật trong CI; không lưu RPC/private key/AES key trong repository.
 - Trạng thái: đã merge vào `main` qua PR #40 (commit `49fc25f`); CI run #50795630752 thành công ở Backend, Frontend và Blockchain; Backend 52/52 tests; script deploy Audit Registry chạy thành công trên Hardhat mô phỏng.
+
+
+### 3.22. Global/Group Rules và xóa mềm luật
+
+- Bổ sung phạm vi `GLOBAL` và `GROUP_ONLY`; luật GLOBAL tự động áp dụng ở đúng phase cho mọi cuộc bầu cử, luật GROUP_ONLY chỉ áp dụng khi được gắn vào nhóm.
+- Rules Engine đánh giá đồng thời luật toàn cục và cây luật theo nhóm theo logic AND; các luật trong snapshot đã khóa tiếp tục được dùng nhất quán khi mở bầu cử và công bố kết quả.
+- Snapshot phiên bản mới lưu riêng `group` và `globalRules`; hỗ trợ đọc snapshot cũ để tương thích dữ liệu hiện có.
+- Bổ sung `deletedAt` và xóa mềm: luật bị xóa sẽ tắt, không còn được thực thi/gắn vào nhóm; dữ liệu và lịch sử execution vẫn được giữ.
+- Bổ sung API khôi phục luật; luật sau khi khôi phục vẫn ở trạng thái tắt để Admin chủ động bật lại.
+- Cải thiện thao tác mở bầu cử trong transaction Serializable; nếu luật không đạt, rollback snapshot mới nhưng vẫn giữ RuleExecution để audit và cho phép Admin sửa cấu hình.
+- Bổ sung UI chọn phạm vi, lọc trạng thái, khôi phục và xóa mềm; cập nhật kiểm thử PostgreSQL cho luật GLOBAL không có group và luồng xóa/khôi phục.
+- Trạng thái: đang triển khai trên nhánh `feat/rules-global-soft-delete-main`; chờ CI Backend/Frontend.
