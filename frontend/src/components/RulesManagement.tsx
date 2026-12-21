@@ -7,7 +7,7 @@ type ElectionOption = { id: string; title: string; status: string };
 type Phase = "BEFORE_ELECTION_OPEN" | "BEFORE_RESULT_PUBLICATION";
 type RuleItem = {
   id: string; code: string; name: string; description?: string | null; phase: Phase;
-  failureMessage: string; isActive: boolean;
+  failureMessage: string; isActive: boolean; scope: "GLOBAL" | "GROUP_ONLY"; deletedAt?: string | null; createdAt?: string;
   conditions: Array<{ field: string; operator: string; value: unknown }>;
 };
 type GroupItem = { id: string; name: string; phase: Phase; operator: string; items: Array<{ rule?: { id: string; code: string; name: string } | null }> };
@@ -37,6 +37,27 @@ const operators = [
   ["EQUALS", "Bằng (=)"],
   ["NOT_EQUALS", "Khác (≠)"]
 ];
+
+const fieldLabels: Record<string, string> = Object.fromEntries(
+  Object.values(fields).flat().map(item => [item.value, item.label])
+);
+const operatorSymbols: Record<string, string> = {
+  GREATER_THAN_OR_EQUAL: "≥",
+  GREATER_THAN: ">",
+  LESS_THAN_OR_EQUAL: "≤",
+  LESS_THAN: "<",
+  EQUALS: "=",
+  NOT_EQUALS: "≠"
+};
+
+const fieldInputConfig: Record<string, { label: string; unit: string; step: string; max?: number; help: string }> = {
+  "election.candidateCount": { label: "Ngưỡng số lượng ứng viên", unit: "ứng viên", step: "1", help: "Nhập số nguyên, ví dụ 2 nghĩa là tối thiểu 2 ứng viên." },
+  "election.eligibleVoterCount": { label: "Ngưỡng số cử tri đủ điều kiện", unit: "cử tri", step: "1", help: "Nhập số nguyên, ví dụ 100 nghĩa là có ít nhất 100 cử tri đủ điều kiện." },
+  "election.durationHours": { label: "Ngưỡng thời lượng", unit: "giờ", step: "0.5", help: "Nhập thời lượng theo giờ; có thể dùng số thập phân, ví dụ 1.5 giờ." },
+  "election.participationCount": { label: "Ngưỡng số người tham gia", unit: "người", step: "1", help: "Nhập số nguyên, ví dụ 50 nghĩa là có ít nhất 50 người đã tham gia." },
+  "election.ballotCount": { label: "Ngưỡng số lá phiếu", unit: "lá phiếu", step: "1", help: "Nhập số nguyên, ví dụ 50 nghĩa là có ít nhất 50 lá phiếu." },
+  "election.turnoutPercentage": { label: "Ngưỡng tỷ lệ tham gia", unit: "%", step: "0.01", max: 100, help: "Nhập tỷ lệ từ 0 đến 100; ví dụ 60 nghĩa là 60%, không nhập 0.6." }
+};
 
 
 function parseCsv(text: string): string[][] {
@@ -103,8 +124,12 @@ type Props = { token: string; elections: ElectionOption[] };
 export default function RulesManagement({ token, elections }: Props) {
   const [fixedRules, setFixedRules] = useState<Array<{ code: string; name: string; description: string; enforcement: string }>>([]);
   const [rules, setRules] = useState<RuleItem[]>([]);
+  const [ruleSearch, setRuleSearch] = useState("");
+  const [ruleStatusFilter, setRuleStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE" | "DELETED">("ALL");
+  const [ruleSort, setRuleSort] = useState<"NEWEST" | "OLDEST">("NEWEST");
   const [groups, setGroups] = useState<GroupItem[]>([]);
   const [phase, setPhase] = useState<Phase>("BEFORE_ELECTION_OPEN");
+  const [scope, setScope] = useState<"GLOBAL" | "GROUP_ONLY">("GLOBAL");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -131,6 +156,9 @@ export default function RulesManagement({ token, elections }: Props) {
   const [importFileName, setImportFileName] = useState("");
   const [importReport, setImportReport] = useState<{ summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> } | null>(null);
   const [activeTab, setActiveTab] = useState<"rules" | "groups" | "test" | "history">("rules");
+  const [rulePage, setRulePage] = useState<"list" | "create">("list");
+  const [rulePageSize, setRulePageSize] = useState(20);
+  const [ruleCurrentPage, setRuleCurrentPage] = useState(1);
 
   useEffect(() => {
     if (!message && !error) return;
@@ -204,10 +232,41 @@ export default function RulesManagement({ token, elections }: Props) {
     return () => { active = false; };
   }, [selectedElectionId]);
 
-  const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.isActive), [rules, groupPhase]);
+  const phaseRules = useMemo(() => rules.filter(rule => rule.phase === groupPhase && rule.scope === "GROUP_ONLY" && rule.isActive && !rule.deletedAt), [rules, groupPhase]);
+  const visibleRules = useMemo(() => {
+    const normalize = (value: string) => value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+    const normalized = normalize(ruleSearch.trim());
+    return rules.filter(rule => {
+      const deleted = Boolean(rule.deletedAt);
+      if (ruleStatusFilter === "DELETED" && !deleted) return false;
+      if (ruleStatusFilter === "ACTIVE" && (!rule.isActive || deleted)) return false;
+      if (ruleStatusFilter === "INACTIVE" && (rule.isActive || deleted)) return false;
+      if (normalized) {
+        const searchable = [rule.code, rule.name, rule.description || "", ...rule.conditions.map(condition => `${condition.field} ${condition.operator} ${JSON.stringify(condition.value)}`)].join(" ");
+        const normalizedSearchable = normalize(searchable);
+        if (!normalizedSearchable.includes(normalized)) return false;
+      }
+      return true;
+    }).sort((a, b) => ruleSort === "NEWEST" ? (b.createdAt || "").localeCompare(a.createdAt || "") : (a.createdAt || "").localeCompare(b.createdAt || ""));
+  }, [rules, ruleSearch, ruleStatusFilter, ruleSort]);
+
+  useEffect(() => { setRuleCurrentPage(1); }, [ruleSearch, ruleStatusFilter, ruleSort, rulePageSize]);
+  const rulePageCount = Math.max(1, Math.ceil(visibleRules.length / rulePageSize));
+  useEffect(() => { if (ruleCurrentPage > rulePageCount) setRuleCurrentPage(rulePageCount); }, [ruleCurrentPage, rulePageCount]);
+  const paginatedRules = visibleRules.slice((ruleCurrentPage - 1) * rulePageSize, ruleCurrentPage * rulePageSize);
 
   async function createRule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const numericValue = Number(value);
+    const isCountField = field !== "election.durationHours" && field !== "election.turnoutPercentage";
+    if (!Number.isFinite(numericValue) || numericValue < 0 || (isCountField && !Number.isInteger(numericValue))) {
+      setError(isCountField ? "Trường này yêu cầu số nguyên không âm." : "Giá trị phải là số không âm hợp lệ.");
+      return;
+    }
+    if (field === "election.turnoutPercentage" && numericValue > 100) {
+      setError("Tỷ lệ tham gia phải nằm trong khoảng từ 0 đến 100%.");
+      return;
+    }
     setBusy(true); setError(""); setMessage("");
     try {
       await request("/api/rules", {
@@ -217,12 +276,15 @@ export default function RulesManagement({ token, elections }: Props) {
           name: name.trim(),
           description: description.trim(),
           phase,
+          scope,
           failureMessage: failureMessage.trim(),
           conditions: [{ field, operator, value: Number(value) }]
         })
       });
       setCode(""); setName(""); setDescription("");
       setMessage("Đã tạo luật động.");
+      setRulePage("list");
+      setRuleCurrentPage(1);
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể tạo luật.");
@@ -355,20 +417,58 @@ export default function RulesManagement({ token, elections }: Props) {
   const availableGroups = groups.filter(group => group.phase === "BEFORE_ELECTION_OPEN" || group.phase === "BEFORE_RESULT_PUBLICATION");
 
   return <section className="panel-card rules-management">
-    <div className="panel-heading">
-      <div><h3>Quản lý Rules – Hybrid Rule Engine</h3><p>Quản lý luật cố định, luật động, nhóm điều kiện và lịch sử thực thi.</p></div>
-      <span className="rules-version">Fixed + Dynamic</span>
+    <div className="panel-heading rules-page-heading">
+      <div><h3>{rulePage === "create" ? "Tạo luật mới" : "Quản lý Rules – Hybrid Rule Engine"}</h3><p>{rulePage === "create" ? "Khai báo điều kiện và phạm vi áp dụng cho luật mới." : "Quản lý luật cố định, luật động, nhóm điều kiện và lịch sử thực thi."}</p></div>
+      {rulePage === "create" ? <button type="button" className="secondary-button" onClick={() => { setRulePage("list"); setError(""); }}>← Quay lại danh sách</button> : <div className="rules-heading-actions"><span className="rules-version">Fixed + Dynamic</span>{activeTab === "rules" && <button type="button" className="primary-button" onClick={() => { setError(""); setMessage(""); setRulePage("create"); }}>+ Tạo luật mới</button>}</div>}
     </div>
     {message && <div className="alert-success">{message}</div>}
     {error && <div className="alert-error">{error}</div>}
-    <div className="rules-tabs">
+    {rulePage === "list" && <div className="rules-tabs">
       <button className={activeTab === "rules" ? "active" : ""} onClick={() => setActiveTab("rules")}>Danh sách luật</button>
       <button className={activeTab === "groups" ? "active" : ""} onClick={() => setActiveTab("groups")}>Nhóm luật & cuộc bầu cử</button>
       <button className={activeTab === "test" ? "active" : ""} onClick={() => setActiveTab("test")}>Kiểm thử luật</button>
       <button className={activeTab === "history" ? "active" : ""} onClick={() => { setActiveTab("history"); void loadHistory(); }}>Lịch sử thực thi</button>
-    </div>
+    </div>}
 
-    {activeTab === "rules" && <>
+    {rulePage === "create" ? <div className="rules-create-page">
+      <section className="rules-form rules-import rules-import-create">
+        <div className="rules-import-heading">
+          <h4>Nhập nhiều quy tắc từ file</h4>
+          <span>Excel / CSV UTF-8 · Tối đa 500 quy tắc</span>
+        </div>
+        <div className="rules-import-toolbar">
+          <button type="button" className="rules-template-download" title="Tải xuống file Excel mẫu có sẵn một dòng dữ liệu minh họa" aria-label="Tải file mẫu Excel" onClick={() => { downloadRulesTemplate(); setMessage("Đã tạo file mẫu Excel. Kiểm tra thư mục Tải xuống của trình duyệt."); }}> <span aria-hidden="true">↓</span> Tải file mẫu Excel</button>
+          <label className="rules-file-picker">
+            <input type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} />
+            <span>Chọn file</span>
+          </label>
+          <div className="rules-import-selected">
+            <span>{importFileName || "Chưa chọn file"}</span>
+            {importRows.length > 0 && <strong>{importRows.length} quy tắc</strong>}
+          </div>
+          <button type="button" className="primary-button rules-import-submit" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>
+            {busy ? "Đang nhập..." : importRows.length ? `Nhập ${importRows.length} quy tắc` : "Nhập"}
+          </button>
+        </div>
+        {importReport && <div className="rules-import-report"><strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>{importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}</div>}
+      </section>
+      <form className="rules-form" onSubmit={createRule}>
+        <h4>Tạo Dynamic Rule</h4>
+        <div className="rules-form-grid">
+          <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
+          <label>Tên luật<input required minLength={3} value={name} onChange={event => setName(event.target.value)} placeholder="Số ứng viên tối thiểu" /></label>
+          <label>Phạm vi áp dụng<select value={scope} onChange={event => setScope(event.target.value as typeof scope)}><option value="GLOBAL">Toàn cục – tự động áp dụng cho mọi cuộc bầu cử</option><option value="GROUP_ONLY">Theo nhóm – chỉ áp dụng khi được gắn vào nhóm luật</option></select></label>
+          <label>Giai đoạn áp dụng<select value={phase} onChange={event => { const next = event.target.value as Phase; setPhase(next); setField(fields[next][0].value); }}><option value="BEFORE_ELECTION_OPEN">Trước khi mở bầu cử</option><option value="BEFORE_RESULT_PUBLICATION">Trước khi công bố kết quả</option></select></label>
+          <label>Chỉ tiêu cần kiểm tra<select value={field} onChange={event => { setField(event.target.value); setValue("0"); }}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+          <label>Điều kiện so sánh<select value={operator} onChange={event => setOperator(event.target.value)}>{operators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label className="rule-value-field"><span>{fieldInputConfig[field].label}</span><div className="rule-value-input"><input required type="number" min="0" max={fieldInputConfig[field].max} step={fieldInputConfig[field].step} value={value} onChange={event => setValue(event.target.value)} /><span>{fieldInputConfig[field].unit}</span></div><small className="rule-value-help">{fieldInputConfig[field].help}</small></label>
+        </div>
+        <label>Thông báo khi không đạt<input required value={failureMessage} onChange={event => setFailureMessage(event.target.value)} /></label>
+        <label>Mô tả (không bắt buộc)<textarea value={description} onChange={event => setDescription(event.target.value)} /></label>
+        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setRulePage("list")}>Hủy</button><button className="primary-button" disabled={busy}>{busy ? "Đang lưu..." : "Lưu luật"}</button></div>
+      </form>
+
+    </div> : activeTab === "rules" && <>
       <div className="rules-section-title"><h4>Fixed Rules</h4><span>Được định nghĩa trong Backend, không thể sửa tại giao diện.</span></div>
       <div className="rules-grid">
         {fixedRules.map(rule => <article className="rule-card fixed" key={rule.code}>
@@ -377,49 +477,56 @@ export default function RulesManagement({ token, elections }: Props) {
         </article>)}
       </div>
       <div className="rules-section-title"><h4>Dynamic Rules</h4><span>Admin cấu hình trong danh sách trường và toán tử được cho phép.</span></div>
-      <div className="table-wrap"><table><thead><tr><th>MÃ LUẬT</th><th>TÊN LUẬT</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
-        <tbody>{rules.map(rule => <tr key={rule.id}>
-          <td><strong>{rule.code}</strong></td><td>{rule.name}<small>{rule.description}</small></td>
-          <td>{phaseLabels[rule.phase]}</td>
-          <td>{rule.conditions.map((condition, index) => <span key={index}>{condition.field} {condition.operator} {JSON.stringify(condition.value)}</span>)}</td>
-          <td><span className={`status-pill ${rule.isActive ? "open" : "closed"}`}>{rule.isActive ? "Đang bật" : "Đã tắt"}</span></td>
-          <td><button className="secondary-button" disabled={busy} onClick={async () => {
-            try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ isActive: !rule.isActive }) }); await refresh(); }
-            catch (err) { setError(err instanceof Error ? err.message : "Không thể cập nhật luật."); }
-          }}>{rule.isActive ? "Tắt luật" : "Bật luật"}</button></td>
-        </tr>)}</tbody></table>
-        {rules.length === 0 && <div className="empty-state">Chưa có luật động. Hãy tạo luật đầu tiên bên dưới.</div>}
+      <div className="rules-list-controls"><input aria-label="Tìm kiếm luật" placeholder="Tìm theo mã, tên hoặc điều kiện..." value={ruleSearch} onChange={event => setRuleSearch(event.target.value)} /><select aria-label="Lọc trạng thái luật" value={ruleStatusFilter} onChange={event => setRuleStatusFilter(event.target.value as typeof ruleStatusFilter)}><option value="ALL">Tất cả trạng thái</option><option value="ACTIVE">Đang bật</option><option value="INACTIVE">Đã tắt</option><option value="DELETED">Đã xóa mềm</option></select><select aria-label="Sắp xếp luật" value={ruleSort} onChange={event => setRuleSort(event.target.value as typeof ruleSort)}><option value="NEWEST">Mới nhất trước</option><option value="OLDEST">Cũ nhất trước</option></select></div>
+      <div className="rules-table-summary">
+        <span>Danh sách quy tắc</span>
+        <strong>{visibleRules.length} / {rules.length} luật</strong>
       </div>
+      <div className="table-wrap rules-table-wrap">
+        <table className="rules-data-table" aria-label="Danh sách Dynamic Rules">
+          <thead><tr><th className="rule-code-heading">MÃ LUẬT</th><th>TÊN QUY TẮC</th><th>GIAI ĐOẠN</th><th>ĐIỀU KIỆN ÁP DỤNG</th><th>PHẠM VI</th><th>TRẠNG THÁI</th><th className="rule-actions-heading">QUẢN LÝ</th></tr></thead>
+          <tbody>{paginatedRules.map(rule => <tr key={rule.id} className={rule.deletedAt ? "rule-row-deleted" : ""}>
+            <td className="rule-code-cell"><span className="rule-code">{rule.code}</span></td>
+            <td className="rule-main-cell">
+              <strong>{rule.name}</strong>
+              {rule.description && <small>{rule.description}</small>}
+            </td>
+            <td><span className="rule-phase">{phaseLabels[rule.phase]}</span></td>
+            <td>
+              <div className="rule-condition-list">
+                {rule.conditions.map((condition, index) => <div className="rule-condition" key={index}>
+                  <span>{fieldLabels[condition.field] || condition.field}</span>
+                  <b>{operatorSymbols[condition.operator] || condition.operator}</b>
+                  <strong>{String(condition.value)}</strong>
+                </div>)}
+              </div>
+            </td>
+            <td><select className="rule-scope-select" aria-label={`Phạm vi của ${rule.code}`} value={rule.scope} disabled={busy || Boolean(rule.deletedAt)} onChange={async event => {
+              const nextScope = event.target.value as "GLOBAL" | "GROUP_ONLY";
+              try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ scope: nextScope }) }); setMessage("Đã cập nhật phạm vi áp dụng."); await refresh(); }
+              catch (err) { setError(err instanceof Error ? err.message : "Không thể đổi phạm vi luật."); }
+            }}><option value="GLOBAL">Toàn hệ thống</option><option value="GROUP_ONLY">Theo nhóm</option></select></td>
+            <td><span className={`rule-status ${rule.deletedAt ? "deleted" : rule.isActive ? "active" : "inactive"}`}><i />{rule.deletedAt ? "Đã xóa" : rule.isActive ? "Đang bật" : "Đã tắt"}</span></td>
+            <td>
+              <div className="rule-actions">
+                {rule.deletedAt ? <button className="rule-action-button restore" disabled={busy} onClick={async () => { try { await request(`/api/rules/${rule.id}/restore`, { method: "POST" }); setMessage("Đã khôi phục luật ở trạng thái tắt."); await refresh(); } catch (err) { setError(err instanceof Error ? err.message : "Không thể khôi phục luật."); } }}>Khôi phục</button> : <>
+                  <button className="rule-action-button toggle" disabled={busy} onClick={async () => {
+                    try { await request(`/api/rules/${rule.id}`, { method: "PATCH", body: JSON.stringify({ isActive: !rule.isActive }) }); await refresh(); }
+                    catch (err) { setError(err instanceof Error ? err.message : "Không thể cập nhật luật."); }
+                  }}>{rule.isActive ? "Tắt" : "Bật"}</button>
+                  <button className="rule-action-button delete" disabled={busy} onClick={async () => { if (!window.confirm(`Xóa mềm luật ${rule.code}? Luật sẽ ngừng áp dụng nhưng lịch sử vẫn được giữ.`)) return; try { await request(`/api/rules/${rule.id}`, { method: "DELETE" }); setMessage("Đã xóa mềm luật. Lịch sử thực thi vẫn được giữ."); await refresh(); } catch (err) { setError(err instanceof Error ? err.message : "Không thể xóa luật."); } }}>Xóa</button>
+                </>}
+              </div>
+            </td>
+          </tr>)}</tbody>
+        </table>
+        {visibleRules.length === 0 && <div className="empty-state">{rules.length === 0 ? "Chưa có luật động. Nhấn “Tạo luật mới” để bắt đầu." : "Không có luật phù hợp với bộ lọc hiện tại."}</div>}
+      </div>
+      {visibleRules.length > 0 && <div className="rules-pagination">
+        <span>Đang xem {(ruleCurrentPage - 1) * rulePageSize + 1}–{Math.min(ruleCurrentPage * rulePageSize, visibleRules.length)} / {visibleRules.length} quy tắc phù hợp</span>
+        <div className="rules-pagination-actions"><label>Số dòng<select value={rulePageSize} onChange={event => setRulePageSize(Number(event.target.value))}><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option></select></label><button type="button" disabled={ruleCurrentPage <= 1} onClick={() => setRuleCurrentPage(page => Math.max(1, page - 1))}>Trước</button><strong>Trang {ruleCurrentPage} / {rulePageCount}</strong><button type="button" disabled={ruleCurrentPage >= rulePageCount} onClick={() => setRuleCurrentPage(page => Math.min(rulePageCount, page + 1))}>Sau</button></div>
+      </div>}
 
-      <div className="rules-form rules-import">
-        <h4>Nhập danh sách luật</h4>
-        <div className="rules-import-actions">
-          <button type="button" className="secondary-button" onClick={downloadRulesTemplate}>Tải file mẫu Excel</button>
-          <label className="rules-file-picker">Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} /></label>
-          <span>{importFileName || "Chưa chọn file"}</span>
-          <button type="button" className="primary-button" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>{busy ? "Đang nhập..." : `Nhập danh sách ${importRows.length ? `(${importRows.length})` : ""}`}</button>
-        </div>
-        <p className="rules-csv-help">Excel (.xlsx) hoặc CSV UTF-8 · Tối đa 500 quy tắc · Mỗi dòng là một quy tắc.</p>
-        <div className="rules-csv-fields"><strong>Thứ tự cột trong file</strong><p>Mã quy tắc → Tên quy tắc → Giai đoạn áp dụng → Dữ liệu cần kiểm tra → Điều kiện so sánh → Giá trị so sánh → Thông báo khi không đạt → Mô tả.</p><small>Mỗi dòng là một quy tắc. Có thể để trống mã để hệ thống tự tạo RULE001, RULE002...</small></div>
-        {importReport && <div className="rules-import-report">
-          <strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>
-          {importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}
-        </div>}
-      </div>
-      <form className="rules-form" onSubmit={createRule}>
-        <h4>Tạo Dynamic Rule</h4>
-        <div className="rules-form-grid">
-          <label>Mã luật (không bắt buộc)<input value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="Để trống để hệ thống tự tạo mã" /></label>
-          <label>Tên luật<input required minLength={3} value={name} onChange={event => setName(event.target.value)} placeholder="Số ứng viên tối thiểu" /></label>
-          <label>Giai đoạn áp dụng<select value={phase} onChange={event => { const next = event.target.value as Phase; setPhase(next); setField(fields[next][0].value); }}><option value="BEFORE_ELECTION_OPEN">Trước khi mở bầu cử</option><option value="BEFORE_RESULT_PUBLICATION">Trước khi công bố kết quả</option></select></label>
-          <label>Trường dữ liệu<select value={field} onChange={event => setField(event.target.value)}>{fields[phase].map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-          <label>Toán tử<select value={operator} onChange={event => setOperator(event.target.value)}>{operators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Giá trị<input required type="number" min="0" step="any" value={value} onChange={event => setValue(event.target.value)} /></label>
-        </div>
-        <label>Thông báo khi không đạt<input required value={failureMessage} onChange={event => setFailureMessage(event.target.value)} /></label>
-        <label>Mô tả (không bắt buộc)<textarea value={description} onChange={event => setDescription(event.target.value)} /></label>
-        <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? "Đang lưu..." : "Tạo luật"}</button></div>
-      </form>
     </>}
 
     {activeTab === "groups" && <>
