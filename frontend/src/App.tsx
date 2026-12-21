@@ -1412,8 +1412,8 @@ function App() {
                   <h4>Thông tin cá nhân</h4>
                   <div className="student-account-fields">
                     <label>Mã sinh viên<input value={user.studentCode} disabled /></label>
-                    <label>Họ và tên<input required minLength={2} maxLength={120} value={profileForm.fullName || user.fullName} onChange={(e) => setProfileForm(current => ({ ...current, fullName: e.target.value }))} /></label>
-                    <label>Email<input required type="email" maxLength={254} value={profileForm.email || user.email} onChange={(e) => setProfileForm(current => ({ ...current, email: e.target.value }))} /></label>
+                    <label>Họ và tên<input required minLength={2} maxLength={120} value={profileForm.fullName} onChange={(e) => setProfileForm(current => ({ ...current, fullName: e.target.value }))} /></label>
+                    <label>Email<input required type="email" maxLength={254} value={profileForm.email} onChange={(e) => setProfileForm(current => ({ ...current, email: e.target.value }))} /></label>
                     <label>Vai trò<input value="Sinh viên" disabled /></label>
                   </div>
                   <div className="student-account-actions"><button className="primary-button" type="submit" disabled={profileSaving}>{profileSaving ? "Đang lưu..." : "Lưu thay đổi"}</button></div>
@@ -1431,7 +1431,7 @@ function App() {
               </section>}
 
               {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card voting-workspace">
-                <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div></div>
+                <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div><button type="button" className="refresh-button" onClick={() => { const token = sessionStorage.getItem("evoting_token"); if (token) { void loadElections(token); void loadMyVoteHistory(token); } }} disabled={electionLoading || voteHistoryLoading}>{electionLoading || voteHistoryLoading ? "Đang cập nhật..." : "↻ Làm mới trạng thái"}</button></div>
                 {elections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào.</div> : <div className="voting-election-list">
                   {elections.map((election: any) => {
                     const status = voteStatuses[election.id];
