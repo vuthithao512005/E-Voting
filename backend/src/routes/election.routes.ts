@@ -781,6 +781,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
         status: "CONFIRMED",
         transactionHash: published.transactionHash ?? anchor.transactionHash,
         blockNumber: published.blockNumber === null ? anchor.blockNumber : BigInt(published.blockNumber),
+        blockHash: published.blockHash ?? anchor.blockHash,
         errorMessage: null,
         confirmedAt: new Date()
       }
@@ -798,6 +799,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
         contractCodeHash: confirmed.contractCodeHash,
         transactionHash: confirmed.transactionHash,
         blockNumber: confirmed.blockNumber?.toString() ?? null,
+        blockHash: confirmed.blockHash,
         confirmedAt: confirmed.confirmedAt
       }
     });
@@ -843,6 +845,7 @@ router.get("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) => 
       contractCodeHash: anchor.contractCodeHash,
       transactionHash: anchor.transactionHash,
       blockNumber: anchor.blockNumber?.toString() ?? null,
+      blockHash: anchor.blockHash,
       lastAttemptFailed: anchor.status === "FAILED",
       confirmedAt: anchor.confirmedAt
     }
@@ -898,7 +901,8 @@ router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, r
       commitment: anchor.commitment,
       onChainCommitment: onChain.onChainCommitment,
       transactionHash: anchor.transactionHash,
-      blockNumber: anchor.blockNumber?.toString() ?? null
+      blockNumber: anchor.blockNumber?.toString() ?? null,
+      blockHash: anchor.blockHash
     }
   });
 });
@@ -938,7 +942,8 @@ router.post("/:id/audit-anchor/reconcile", authenticate, requireAdmin, async (re
     where: { id: anchor.id },
     data: {
       status: result.status,
-      blockNumber: result.blockNumber === null ? anchor.blockNumber : BigInt(result.blockNumber),
+      blockNumber: result.blockNumber === null ? null : BigInt(result.blockNumber),
+      blockHash: result.blockHash,
       errorMessage: result.reason ?? null,
       confirmedAt: result.status === "CONFIRMED" ? (anchor.confirmedAt ?? new Date()) : null
     }
@@ -953,6 +958,7 @@ router.post("/:id/audit-anchor/reconcile", authenticate, requireAdmin, async (re
       status: updated.status,
       transactionHash: updated.transactionHash,
       blockNumber: updated.blockNumber?.toString() ?? null,
+      blockHash: updated.blockHash,
       confirmations: result.confirmations,
       onChainCommitment: result.onChainCommitment
     }
