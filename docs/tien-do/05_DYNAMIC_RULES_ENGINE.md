@@ -55,7 +55,7 @@ Tab “Kiểm thử luật” là mô phỏng/dry-run: quản trị viên chọn
 - Kiểm tra trường hợp thiếu dữ liệu, nhóm rỗng, luật tắt/đã xóa, luật GLOBAL, AND/OR/NOT/SEQUENCE, snapshot và rollback.
 - Kiểm tra API mở bầu cử: trường hợp đạt phải mở; trường hợp không đạt phải trả 409 và không đổi trạng thái.
 
-**Trạng thái:** Rules Engine đã có 10 kiểm thử đơn vị cho logic cây luật. Bổ sung thêm 3 kiểm thử vòng đời snapshot bằng mock Prisma: tạo snapshot tách biệt với dữ liệu gốc, khóa idempotent và đánh giá bằng snapshot đã khóa kèm ghi lịch sử thực thi. Các kiểm thử mock xác nhận hợp đồng gọi tầng dữ liệu, không chứng minh transaction/constraint hoạt động trên PostgreSQL thật. Đã bổ sung kiểm thử tích hợp PostgreSQL 16 cho snapshot, RuleExecution/context, khóa idempotent và API mở bầu cử: luật đạt thì election chuyển OPEN và khóa snapshot; luật không đạt thì trả 409, giữ election ở DRAFT, bỏ snapshot vừa tạo/mở khóa lại nhưng vẫn lưu RuleExecution thất bại. Đã kiểm thử rollback transaction khi phát sinh lỗi PostgreSQL sau bước đánh giá Rules: trạng thái election vẫn DRAFT, RuleSet không bị khóa, không còn RuleVersion hoặc RuleExecution dở dang. Còn rà soát giới hạn độ sâu/kích thước nhóm luật.
+**Trạng thái:** Rules Engine đã có 10 kiểm thử đơn vị cho logic cây luật. Bổ sung thêm 3 kiểm thử vòng đời snapshot bằng mock Prisma: tạo snapshot tách biệt với dữ liệu gốc, khóa idempotent và đánh giá bằng snapshot đã khóa kèm ghi lịch sử thực thi. Các kiểm thử mock xác nhận hợp đồng gọi tầng dữ liệu, không chứng minh transaction/constraint hoạt động trên PostgreSQL thật. Đã bổ sung kiểm thử tích hợp PostgreSQL 16 cho snapshot, RuleExecution/context, khóa idempotent và API mở bầu cử: luật đạt thì election chuyển OPEN và khóa snapshot; luật không đạt thì trả 409, giữ election ở DRAFT, bỏ snapshot vừa tạo/mở khóa lại nhưng vẫn lưu RuleExecution thất bại. Đã kiểm thử rollback transaction khi phát sinh lỗi PostgreSQL sau bước đánh giá Rules: trạng thái election vẫn DRAFT, RuleSet không bị khóa, không còn RuleVersion hoặc RuleExecution dở dang. Đã kiểm thử cả giai đoạn công bố kết quả: API trả kết quả khi tỷ lệ tham gia đạt luật và trả 403 khi không đạt, sử dụng snapshot đã khóa. Còn rà soát giới hạn độ sâu/kích thước nhóm luật.
 
 ## Nhật ký cập nhật
 - 21/12/2026: Bổ sung 3 test mock Prisma cho snapshot/khóa bộ luật và đọc snapshot khi đánh giá; không thay thế kiểm thử PostgreSQL thực tế.
@@ -79,3 +79,10 @@ Tab “Kiểm thử luật” là mô phỏng/dry-run: quản trị viên chọn
 
 ### Kiểm thử rollback transaction mở election (21/12/2026)
 CI tạo trigger PostgreSQL chỉ dành cho bản ghi kiểm thử để cố ý phát sinh lỗi ở thao tác cập nhật trạng thái sau khi snapshot và RuleExecution đã được tạo bên trong transaction. API trả lỗi 500; kiểm tra sau request xác nhận election vẫn `DRAFT`, RuleSet vẫn mở khóa, không có RuleVersion và không có RuleExecution được commit. Trigger/function kiểm thử được xóa trong `finally`. Đây là bằng chứng rollback toàn transaction trên PostgreSQL 16.
+
+
+### Kiểm thử luật trước khi công bố kết quả (21/12/2026)
+- Tạo snapshot có cả `BEFORE_ELECTION_OPEN` và `BEFORE_RESULT_PUBLICATION` khi mở election.
+- Trường hợp có một cử tri đủ điều kiện, một lượt tham gia và một lá phiếu: đóng election, API kết quả trả 200; RuleExecution của giai đoạn công bố kết quả đạt.
+- Trường hợp không có lượt tham gia: đóng election, API kết quả trả 403; RuleExecution ghi nhận luật không đạt.
+- Cả hai trường hợp được chạy trên PostgreSQL 16 CI qua Express API; kiểm tra snapshot lưu trong RuleVersion được dùng khi đánh giá.
