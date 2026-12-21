@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { downloadXlsxTemplate, parseXlsx } from "../utils/spreadsheet";
 type SchoolClass={id:string;code:string;name:string;_count?:{students:number}};
-const API_URL=(import.meta.env.VITE_API_URL||"http://localhost:3000").replace(/\\/+$/, "");
+const API_URL=(import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
 export default function ClassesManagement({token}:{token:string}){
 const [classes,setClasses]=useState<SchoolClass[]>([]),[code,setCode]=useState(""),[name,setName]=useState(""),[editingId,setEditingId]=useState(""),[message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[rows,setRows]=useState<string[][]>([]),[fileName,setFileName]=useState(""),[fileErrors,setFileErrors]=useState<string[]>([]),[importBusy,setImportBusy]=useState(false);const fileRef=useRef<HTMLInputElement>(null);
 async function load(){const r=await fetch(`${API_URL}/api/classes`,{headers:{Authorization:`Bearer ${token}`}}),d=await r.json();if(!r.ok)throw Error(d.message||"Không tải được danh sách lớp.");setClasses(d.data||[]);}
