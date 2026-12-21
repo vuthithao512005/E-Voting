@@ -59,3 +59,13 @@ Không đánh dấu các kịch bản runtime là đạt chỉ dựa trên kết
 | STUDENT-NOTI-07 | Mở thông báo ở màn hình nhỏ và dark mode | Popover không tràn màn hình; nội dung đọc được | Chưa chạy UI |
 
 Không đánh dấu các trường hợp “Chưa chạy UI” là đạt chỉ dựa trên CI build/test.
+
+
+## Checklist — Mã ứng viên không phân biệt chữ hoa/chữ thường
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| ADMIN-CANDIDATE-CODE-01 | Tạo cuộc bầu cử có hai mã ứng viên chỉ khác kiểu chữ | API từ chối dữ liệu trùng | Chờ CI |
+| ADMIN-CANDIDATE-CODE-02 | Thêm ứng viên có mã chỉ khác kiểu chữ với mã đã tồn tại | HTTP 409, không tạo bản ghi | Chờ CI |
+| ADMIN-CANDIDATE-CODE-03 | Sửa mã ứng viên thành mã của ứng viên khác nhưng khác kiểu chữ | HTTP 409, dữ liệu cũ được giữ nguyên | Chờ CI |
+| ADMIN-CANDIDATE-CODE-04 | Sửa thông tin ứng viên mà không đổi mã | Cập nhật thành công nếu cuộc bầu cử còn cho phép chỉnh sửa | Chờ CI |
