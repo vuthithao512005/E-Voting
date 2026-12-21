@@ -19,6 +19,16 @@ const envSchema = z.object({
 
 export const env = envSchema.parse(process.env);
 
+export function isAuditVerificationConfigured(): boolean {
+  return Boolean(
+    env.AUDIT_RPC_URL &&
+    env.AUDIT_CHAIN_ID &&
+    env.AUDIT_CONTRACT_ADDRESS &&
+    env.AUDIT_CONTRACT_CODE_HASH &&
+    env.AUDIT_ENCRYPTION_KEY
+  );
+}
+
 export function isAuditPublisherConfigured(): boolean {
   return Boolean(
     env.AUDIT_RPC_URL &&
