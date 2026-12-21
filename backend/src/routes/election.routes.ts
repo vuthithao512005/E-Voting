@@ -6,7 +6,7 @@ import { prisma } from "../config/database.js";
 import { env, isAuditPublisherConfigured } from "../config/env.js";
 import { authenticate, requireAdmin } from "../middleware/auth.middleware.js";
 import { evaluateElectionRules, lockElectionRules } from "../modules/rules/rule-engine.js";
-import { createAuditCommitment, createAuditSalt, createElectionReference, encryptVerificationPayload } from "../modules/audit/audit-commitment.js";
+import { canonicalJson, createAuditCommitment, createAuditSalt, createElectionReference, decryptVerificationPayload, encryptVerificationPayload } from "../modules/audit/audit-commitment.js";
 import { publishElectionCommitment } from "../modules/audit/audit-publisher.js";
 
 const router = Router();
@@ -715,6 +715,12 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
   }
 
   if (!anchor) return res.status(500).json({ message: "Không thể khởi tạo bản ghi kiểm toán." });
+  if (existing?.status === "FAILED") {
+    const previousPayload = decryptVerificationPayload(existing.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
+    if (canonicalJson(previousPayload.snapshot) !== canonicalJson(resultData.snapshot)) {
+      return res.status(409).json({ message: "Kết quả hiện tại khác snapshot đã được tạo commitment trước đó. Không tự động tái sử dụng commitment cũ." });
+    }
+  }
   if (anchor.status === "PENDING" && anchor.transactionHash) {
     return res.status(202).json({ message: "Giao dịch đã được gửi và đang chờ xác nhận.", data: { status: anchor.status, transactionHash: anchor.transactionHash } });
   }
@@ -761,15 +767,23 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
   } catch (error) {
     const message = error instanceof Error ? error.message : "Không thể gửi giao dịch kiểm toán.";
     const hasSubmittedTransaction = Boolean(anchor.transactionHash);
+    const terminalFailure = [
+      "AUDIT_TRANSACTION_FAILED",
+      "AUDIT_COMMITMENT_CONFLICT",
+      "AUDIT_CHAIN_MISMATCH",
+      "AUDIT_CONTRACT_NOT_DEPLOYED",
+      "AUDIT_PUBLISHER_NOT_OWNER"
+    ].some(code => message.includes(code));
+    const keepPending = hasSubmittedTransaction && !terminalFailure;
     const updated = await prisma.electionAuditAnchor.update({
       where: { id: anchor.id },
       data: {
-        status: hasSubmittedTransaction ? "PENDING" : "FAILED",
+        status: keepPending ? "PENDING" : "FAILED",
         errorMessage: message.slice(0, 1000)
       }
     });
-    return res.status(hasSubmittedTransaction ? 202 : 502).json({
-      message: hasSubmittedTransaction
+    return res.status(keepPending ? 202 : 502).json({
+      message: keepPending
         ? "Giao dịch đã được gửi nhưng chưa xác nhận được. Bản ghi giữ trạng thái PENDING để đối soát; không gửi giao dịch trùng."
         : "Không thể neo commitment lên Blockchain.",
       data: { status: updated.status, transactionHash: updated.transactionHash, electionRef: updated.electionRef }
@@ -791,7 +805,7 @@ router.get("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) => 
       contractAddress: anchor.contractAddress,
       transactionHash: anchor.transactionHash,
       blockNumber: anchor.blockNumber?.toString() ?? null,
-      errorMessage: anchor.status === "FAILED" ? anchor.errorMessage : null,
+      lastAttemptFailed: anchor.status === "FAILED",
       confirmedAt: anchor.confirmedAt
     }
   });
