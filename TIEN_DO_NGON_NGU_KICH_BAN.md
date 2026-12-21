@@ -375,4 +375,4 @@ Mỗi khi hoàn thành một đầu việc:
 - Kiểm tra đồng thời chain ID, runtime bytecode hash, publisher owner, commitment on-chain, transaction receipt, block number/hash và trạng thái CONFIRMED trong PostgreSQL.
 - Bổ sung network `localRpc` chỉ phục vụ kết nối tới Hardhat local node; CI sử dụng private key mặc định công khai của Hardhat trên mạng thử nghiệm cục bộ, không dùng khóa thật.
 - Tách job `audit-integration` trong GitHub Actions với PostgreSQL và RPC node dùng riêng, không phụ thuộc database hay node của các job khác.
-- Trạng thái: đã tạo nhánh `test/audit-backend-hardhat-postgres-integration`; chờ CI xác nhận trước khi tạo/merge PR.
+- Trạng thái: đã mở [PR #47](https://github.com/vuthithao512005/E-Voting/pull/47); chờ CI xác nhận trước khi merge.
