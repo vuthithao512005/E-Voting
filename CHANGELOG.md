@@ -205,3 +205,8 @@
 - Cập nhật block hash/number và thời điểm xác nhận nếu transaction được đưa lại vào block mới.
 - Cho phép Admin reconcile cả anchor đã CONFIRMED; hiển thị block hash trong panel kiểm toán.
 - Bổ sung unit tests cho reorg rollback và transaction re-inclusion.
+
+
+## [Unreleased] – Canonical block hash and reorg monitoring
+- Merge PR #44 (commit `cacc21b`): lưu block hash canonical, theo dõi cả anchor PENDING/CONFIRMED, hạ trạng thái khi receipt biến mất sau reorg và cập nhật block metadata khi transaction được đưa lại vào block mới.
+- CI run #50801894622 pass: Backend 56/56 tests, Frontend build và Blockchain build/test/deploy mô phỏng.
