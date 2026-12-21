@@ -409,6 +409,104 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(rolledBackOpeningRuleSet.isLocked, false);
     assert.equal(rolledBackVersionCount, 0);
     assert.equal(rolledBackExecutions, 0);
+    // Verify BEFORE_RESULT_PUBLICATION is evaluated from the snapshot after the election closes.
+    const runResultScenario = async (label: "PASS" | "FAIL", submitVote: boolean) => {
+      const resultElection = await prisma.election.create({
+        data: {
+          title: "Result Rules " + label + " " + suffix,
+          startAt: new Date(Date.now() - 60_000),
+          endAt: new Date(Date.now() + 60_000),
+          createdById: student.id
+        }
+      });
+      createdElectionIds.push(resultElection.id);
+      const resultCandidate = await prisma.candidate.create({
+        data: { electionId: resultElection.id, candidateCode: "RESULT-" + label, fullName: "Result Candidate " + label }
+      });
+      await prisma.eligibility.create({ data: { electionId: resultElection.id, studentId: student.id } });
+      const resultOpenRule = await prisma.rule.create({
+        data: {
+          code: "RESOPEN" + label + "_" + safeSuffix.slice(0, 8).toUpperCase(),
+          name: "At least one candidate " + label,
+          phase: "BEFORE_ELECTION_OPEN",
+          failureMessage: "At least one candidate is required.",
+          conditions: { create: [{ field: "election.candidateCount", operator: "GREATER_THAN", value: 0, conditionOrder: 0 }] }
+        }
+      });
+      createdRuleIds.push(resultOpenRule.id);
+      const resultPublishRule = await prisma.rule.create({
+        data: {
+          code: "RESPUBLISH" + label + "_" + safeSuffix.slice(0, 8).toUpperCase(),
+          name: "Turnout threshold " + label,
+          phase: "BEFORE_RESULT_PUBLICATION",
+          failureMessage: "Turnout must reach 50 percent.",
+          conditions: { create: [{ field: "election.turnoutPercentage", operator: "GREATER_THAN_OR_EQUAL", value: 50, conditionOrder: 0 }] }
+        }
+      });
+      createdRuleIds.push(resultPublishRule.id);
+      const resultOpenGroup = await prisma.ruleGroup.create({
+        data: {
+          name: "Result scenario open " + label + " " + suffix,
+          phase: "BEFORE_ELECTION_OPEN",
+          operator: "AND",
+          items: { create: [{ ruleId: resultOpenRule.id, executionOrder: 0 }] }
+        }
+      });
+      createdRuleGroupIds.push(resultOpenGroup.id);
+      const resultPublishGroup = await prisma.ruleGroup.create({
+        data: {
+          name: "Result scenario publish " + label + " " + suffix,
+          phase: "BEFORE_RESULT_PUBLICATION",
+          operator: "AND",
+          items: { create: [{ ruleId: resultPublishRule.id, executionOrder: 0 }] }
+        }
+      });
+      createdRuleGroupIds.push(resultPublishGroup.id);
+      await prisma.electionRuleSet.create({
+        data: { electionId: resultElection.id, openGroupId: resultOpenGroup.id, resultGroupId: resultPublishGroup.id }
+      });
+      const openResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/status", {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ status: "OPEN" })
+      });
+      assert.equal(openResponse.status, 200);
+      if (submitVote) {
+        const voteResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/vote", {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({ candidateId: resultCandidate.id })
+        });
+        assert.equal(voteResponse.status, 201);
+      }
+      const closeResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/status", {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ status: "CLOSED" })
+      });
+      assert.equal(closeResponse.status, 200);
+      const resultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results", {
+        headers: { authorization: "Bearer " + openingAdminToken }
+      });
+      assert.equal(resultsResponse.status, submitVote ? 200 : 403);
+      const [resultRuleSet, resultVersion, resultExecution] = await Promise.all([
+        prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: resultElection.id } }),
+        prisma.ruleVersion.findFirst({ where: { ruleSet: { electionId: resultElection.id } }, orderBy: { version: "desc" } }),
+        prisma.ruleExecution.findFirst({ where: { electionId: resultElection.id, phase: "BEFORE_RESULT_PUBLICATION" } })
+      ]);
+      assert.equal(resultRuleSet.isLocked, true);
+      assert.ok(resultVersion);
+      const resultSnapshot = resultVersion.snapshot as Record<string, any>;
+      assert.ok(resultSnapshot.BEFORE_RESULT_PUBLICATION);
+      assert.ok(resultExecution);
+      assert.equal(resultExecution.passed, submitVote);
+      if (submitVote) {
+        const resultBody = await resultsResponse.json() as { data?: { summary?: { totalVotes?: number } } };
+        assert.equal(resultBody.data?.summary?.totalVotes, 1);
+      }
+    };
+    await runResultScenario("PASS", true);
+    await runResultScenario("FAIL", false);
   } finally {
     if (rollbackTriggerName) {
       await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS "${rollbackTriggerName}" ON "Election"`);
