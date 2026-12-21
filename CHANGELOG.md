@@ -191,3 +191,8 @@
 - Merge Global/Group scope, soft delete/restore, snapshot tương thích và mở election bằng transaction Serializable qua PR #41.
 - Đóng PR #29 và #30 cũ vì thay đổi đã được port vào PR #41.
 - CI run #50798006933 pass: Backend 54/54 tests, Frontend build và Blockchain checks.
+
+
+## [Unreleased] – Audit panel action safety
+- Không cho phép UI gửi lại commitment đang PENDING đã có transaction hash; yêu cầu đối soát trước.
+- Thêm xác nhận Admin trước khi broadcast giao dịch Blockchain.
