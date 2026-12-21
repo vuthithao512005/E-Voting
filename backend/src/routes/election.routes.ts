@@ -172,7 +172,7 @@ router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res)
     return "DONE" as const;
   });
   if (election === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
-  if (election === "LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong hoac da co phieu, khong the nhap ung vien." });
+  if (election === "LOCKED") return res.status(409).json({ message: "Cuoc bau cu da mo/dong hoac da co phieu, khong the nhap ung vien." });
   return res.json({ message: "Da xu ly file CSV.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors });
 });
 
@@ -272,7 +272,7 @@ router.delete("/:id", authenticate, requireAdmin, async (req, res) => {
   });
   if (result === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
   if (result === "LOCKED") return res.status(409).json({
-    message: "Khong the xoa cuoc bau cu da phat sinh luot bo phieu. Hay giu lai de bao toan lich su."
+    message: "Khong the xoa cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu. Hay giu lai de bao toan lich su."
   });
   return res.json({ message: "Da xoa cuoc bau cu." });
 });
@@ -307,7 +307,7 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
   });
   if ("error" in candidate) {
     if (candidate.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
-    return res.status(409).json({ message: "Khong the them ung vien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
+    return res.status(409).json({ message: "Khong the them ung vien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
 
   res.status(201).json({ message: "Them ung vien thanh cong.", data: candidate });
@@ -362,7 +362,7 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
     if (candidate.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
     if (candidate.error === "CANDIDATE_NOT_FOUND") return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
     if (candidate.error === "DUPLICATE_CODE") return res.status(409).json({ message: "Ma ung vien da duoc su dung trong cuoc bau cu nay." });
-    return res.status(409).json({ message: "Khong the sua ung vien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
+    return res.status(409).json({ message: "Khong the sua ung vien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
   return res.json({ message: "Cap nhat ung vien thanh cong.", data: candidate.candidate });
 });
@@ -390,7 +390,7 @@ router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async 
   });
   if (result === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
   if (result === "CANDIDATE_NOT_FOUND") return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
-  if (result === "LOCKED") return res.status(409).json({ message: "Khong the xoa ung vien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
+  if (result === "LOCKED") return res.status(409).json({ message: "Khong the xoa ung vien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   return res.json({ message: "Da xoa ung vien." });
 });
 
@@ -681,7 +681,7 @@ router.delete("/:id/eligibility/:studentId", authenticate, requireAdmin, async (
   if ("error" in result) {
     if (result.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
     if (result.error === "NOT_FOUND_ELIGIBILITY") return res.status(404).json({ message: "Sinh vien khong nam trong danh sach du dieu kien cua cuoc bau cu." });
-    return res.status(409).json({ message: "Khong the thay doi danh sach du dieu kien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
+    return res.status(409).json({ message: "Khong the thay doi danh sach du dieu kien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
   return res.json({ message: "Da xoa sinh vien khoi danh sach du dieu kien cua cuoc bau cu." });
 });
@@ -722,7 +722,7 @@ router.post("/:id/eligibility", authenticate, requireAdmin, async (req, res) => 
   });
   if ("error" in eligibility) {
     if (eligibility.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
-    return res.status(409).json({ message: "Khong the thay doi danh sach du dieu kien khi cuoc bau cu da dong hoac da phat sinh luot bo phieu." });
+    return res.status(409).json({ message: "Khong the thay doi danh sach du dieu kien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
 
   res.status(201).json({
