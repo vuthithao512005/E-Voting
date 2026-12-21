@@ -150,3 +150,10 @@
 - Thêm API quản trị để neo commitment và xem trạng thái giao dịch; chỉ cho phép sau khi cuộc bầu cử đóng, số lượt tham gia khớp số phiếu và Rules Engine cho phép công bố.
 - Không đưa thông tin định danh cử tri hoặc lựa chọn từng lá phiếu lên Blockchain.
 - Chưa bật publisher nếu thiếu cấu hình AUDIT_*; chưa triển khai testnet thật hoặc KMS/HSM.
+
+
+## [Unreleased] – Đối soát và xác minh Blockchain Audit
+- Thêm API Admin đối soát transaction receipt, số confirmation và commitment trong ElectionAuditRegistry.
+- Thêm API Admin xác minh lại commitment từ snapshot + salt đã mã hóa và so sánh với giá trị đọc từ Blockchain.
+- Không trả snapshot hoặc salt trong response; chỉ trả kết quả xác minh và metadata.
+- Khóa thao tác xác minh/đối soát vào đúng chain ID, contract address và runtime bytecode hash đã lưu.

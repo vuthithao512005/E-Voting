@@ -155,6 +155,20 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const address = httpServer.address();
     assert.ok(address && typeof address !== "string");
 
+    const unauthenticatedVerifyResponse = await fetch(`http://127.0.0.1:${address.port}/api/elections/${electionA.id}/audit-anchor/verify`);
+    assert.equal(unauthenticatedVerifyResponse.status, 401);
+    const unauthenticatedReconcileResponse = await fetch(`http://127.0.0.1:${address.port}/api/elections/${electionA.id}/audit-anchor/reconcile`, { method: "POST" });
+    assert.equal(unauthenticatedReconcileResponse.status, 401);
+    const studentVerifyResponse = await fetch(`http://127.0.0.1:${address.port}/api/elections/${electionA.id}/audit-anchor/verify`, {
+      headers: { authorization: "Bearer " + token }
+    });
+    assert.equal(studentVerifyResponse.status, 403);
+    const studentReconcileResponse = await fetch(`http://127.0.0.1:${address.port}/api/elections/${electionA.id}/audit-anchor/reconcile`, {
+      method: "POST",
+      headers: { authorization: "Bearer " + token }
+    });
+    assert.equal(studentReconcileResponse.status, 403);
+
     const studentElectionListResponse = await fetch("http://127.0.0.1:" + address.port + "/api/elections", {
       headers: { authorization: "Bearer " + token }
     });
