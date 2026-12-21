@@ -350,7 +350,6 @@ Mỗi khi hoàn thành một đầu việc:
 - Test này mô phỏng tình huống transaction bị loại khỏi canonical chain sau reorg ở cấp local EVM; không gửi giao dịch lên testnet và không giả lập đầy đủ fork cạnh tranh nhiều nhánh.
 - Phạm vi test là hành vi receipt/chain state trên Hardhat. Unit tests Backend hiện có vẫn kiểm tra worker hạ CONFIRMED về PENDING khi receipt biến mất và cập nhật block hash khi transaction được đưa lại vào block khác.
 - Chưa coi là kiểm thử end-to-end Backend–RPC–PostgreSQL; bước đó vẫn cần adapter/provider test và môi trường tích hợp riêng.
-- Trạng thái: đã thêm test trên nhánh `test/audit-reorg-hardhat-simulation`; chờ GitHub Actions xác nhận trước khi merge.
 
 
 ### 3.26. Xác nhận kiểm thử mô phỏng reorg
