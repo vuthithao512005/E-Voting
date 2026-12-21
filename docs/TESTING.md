@@ -91,3 +91,16 @@ Không đánh dấu các trường hợp “Chưa chạy UI” là đạt chỉ 
 | ADMIN-LOCK-UI-04 | Cuộc bầu cử ở trạng thái DRAFT/SCHEDULED, chưa có phiếu | Có thể thao tác quản lý ứng viên và xóa cuộc bầu cử theo quyền Admin | Chưa chạy UI |
 
 Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
+
+
+## Checklist — Đối chiếu trạng thái khi gửi phiếu bị gián đoạn
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| STUDENT-VOTE-RECOVERY-01 | Máy chủ ghi nhận phiếu nhưng phản hồi POST bị mất | Frontend gọi lịch sử tham gia; tìm thấy biên nhận thì hiển thị đã bỏ phiếu và biên nhận, không gửi POST lần hai | Chưa chạy UI/runtime |
+| STUDENT-VOTE-RECOVERY-02 | POST thất bại và lịch sử tham gia không có cuộc bầu cử tương ứng | Hiển thị lỗi cùng hướng dẫn tải lại trạng thái; không tự động gửi lại phiếu | Chưa chạy UI/runtime |
+| STUDENT-VOTE-RECOVERY-03 | POST thất bại và API lịch sử cũng không truy cập được | Hiển thị trạng thái chưa xác minh; hướng dẫn kiểm tra kết nối/tải lại; không tự động gửi lại | Chưa chạy UI/runtime |
+| STUDENT-VOTE-RECOVERY-04 | Đối chiếu lịch sử sau lỗi | Chỉ sử dụng receiptId, createdAt và election; không hiển thị hoặc truy vấn lựa chọn ứng viên | Chưa chạy UI/runtime |
+| STUDENT-VOTE-RECOVERY-05 | Người dùng thử gửi lại sau lỗi mạng | Backend vẫn chỉ ghi nhận tối đa một lượt tham gia/phiếu cho mỗi sinh viên và cuộc bầu cử | Có kiểm thử backend chống gửi trùng; cần xác nhận UI |
+
+Không coi việc build frontend thành công là bằng chứng đã kiểm thử tình huống mất kết nối thực tế.
