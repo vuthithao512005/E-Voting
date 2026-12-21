@@ -264,4 +264,17 @@ npm test
 
 GitHub Actions hiện compile bằng Solidity 0.8.39 và chạy bộ test Hardhat. CI chỉ dùng mạng mô phỏng cùng RPC/private key giả; **chưa triển khai Sepolia và chưa kết nối contract với Backend**.
 
+Lệnh triển khai prototype:
+
+```bash
+# Mạng Hardhat mô phỏng (địa chỉ chỉ tồn tại trong phiên chạy)
+npm run deploy:evoting:local
+
+# Sepolia – chỉ dùng ví test và RPC testnet
+# Cấu hình SEPOLIA_RPC_URL và SEPOLIA_PRIVATE_KEY trong môi trường shell, không commit vào GitHub
+npm run deploy:evoting
+```
+
+Sau khi triển khai Sepolia, cần lưu lại contract address và chain ID để cấu hình tích hợp Backend ở bước tiếp theo. Không dùng private key của ví có tài sản thật.
+
 **Cảnh báo quyền riêng tư:** prototype này không bảo đảm bỏ phiếu ẩn danh. Địa chỉ gửi transaction và `candidateId` trong calldata có thể quan sát công khai trên blockchain; không sử dụng cho bầu cử thật hoặc dữ liệu nhạy cảm. Muốn có tính bí mật cần thiết kế riêng (ví dụ commit-reveal hoặc zero-knowledge proof), đánh giá bảo mật và quy trình quản lý khóa.
