@@ -230,4 +230,4 @@
 - Thêm integration test gửi commitment từ Backend tới `ElectionAuditRegistry` trên Hardhat JSON-RPC node và lưu transaction vào PostgreSQL.
 - Kiểm tra publisher owner, chain ID, runtime bytecode hash, commitment on-chain và reconciliation worker cập nhật block metadata/trạng thái CONFIRMED.
 - Thêm job CI độc lập với PostgreSQL 16 và Hardhat local node; dùng khóa test mặc định của Hardhat, không dùng khóa triển khai thật.
-- Đang chờ CI trên nhánh `test/audit-backend-hardhat-postgres-integration`.
+- Mở PR #47; chờ CI xác nhận trước khi merge.
