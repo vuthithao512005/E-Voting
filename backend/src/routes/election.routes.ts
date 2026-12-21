@@ -457,22 +457,24 @@ router.post("/:id/vote", authenticate, async (req, res) => {
 
       // Unique(electionId, studentId) ngan bo phieu hai lan,
       // ke ca khi hai request den gan nhu dong thoi.
-      await tx.voteParticipation.create({
+      const participation = await tx.voteParticipation.create({
         data: {
           electionId,
           studentId: req.user!.id
-        }
-      });
-
-      const ballot = await tx.ballot.create({
-        data: {
-          electionId,
-          candidateId: candidate.id
         },
         select: { id: true, createdAt: true }
       });
 
-      return { ballot };
+      await tx.ballot.create({
+        data: {
+          electionId,
+          candidateId: candidate.id
+        },
+        select: { id: true }
+      });
+
+      // Chi tra ma luot tham gia; khong tra ID cua ban ghi la phieu.
+      return { participation };
     });
 
     if ("error" in result) {
@@ -490,7 +492,7 @@ router.post("/:id/vote", authenticate, async (req, res) => {
 
     return res.status(201).json({
       message: "Bo phieu thanh cong.",
-      data: result.ballot
+      data: { receiptId: result.participation.id, createdAt: result.participation.createdAt }
     });
   } catch (error) {
     // Loi unique constraint cho biet sinh vien da co ban ghi tham gia.
