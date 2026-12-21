@@ -37,3 +37,25 @@ Không đánh dấu kịch bản là đạt nếu chưa thực sự thực hiệ
 | CSV-ROW-05 | Kiểm tra giao diện sau khi API trả về kết quả một phần | Hiển thị tổng số dòng, số thành công, số lỗi và nội dung lỗi theo số dòng | Chưa chạy |
 
 Không đánh dấu các kịch bản runtime là đạt chỉ dựa trên kết quả build CI.
+
+
+## Checklist — Hồ sơ cá nhân và thông báo Student (2026-12-21)
+
+**Trạng thái:** API hồ sơ/đổi mật khẩu đã có PostgreSQL integration tests; CI PR #51 pass. Thông báo được tổng hợp từ trạng thái election; CI PR #52 pass. Các bước UI dưới đây chưa được xác nhận bằng thao tác trình duyệt thủ công.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| STUDENT-ACCOUNT-01 | Sinh viên cập nhật họ tên và email hợp lệ | Lưu thành công, thông tin hiển thị được cập nhật | Chưa chạy UI |
+| STUDENT-ACCOUNT-02 | Cập nhật email đã thuộc tài khoản khác | API trả lỗi xung đột; dữ liệu cũ được giữ nguyên | Có API test |
+| STUDENT-ACCOUNT-03 | Thử sửa mã sinh viên hoặc vai trò | Không có trường chỉnh sửa; API chỉ cập nhật họ tên/email | Có kiểm thử API |
+| STUDENT-ACCOUNT-04 | Đổi mật khẩu với mật khẩu hiện tại sai | Từ chối, không thay đổi mật khẩu | Có API test |
+| STUDENT-ACCOUNT-05 | Đổi mật khẩu thành công rồi đăng nhập bằng mật khẩu mới | Đăng nhập bằng mật khẩu mới thành công; mật khẩu cũ không còn hợp lệ | Có kiểm thử hash/API; cần xác nhận UI |
+| STUDENT-NOTI-01 | Có election SCHEDULED/DRAFT trong tương lai | Hiển thị thông báo sắp diễn ra | Chưa chạy UI |
+| STUDENT-NOTI-02 | Election OPEN trong thời gian nhận phiếu, chưa bỏ phiếu | Hiển thị thông báo đang mở và lời nhắc tham gia | Chưa chạy UI |
+| STUDENT-NOTI-03 | Election OPEN và sinh viên đã bỏ phiếu | Hiển thị trạng thái đã bỏ phiếu | Chưa chạy UI |
+| STUDENT-NOTI-04 | Election CLOSED hoặc đã qua endAt | Hiển thị trạng thái đã kết thúc | Chưa chạy UI |
+| STUDENT-NOTI-05 | Nhấn một thông báo | Đóng popover và mở đúng election tương ứng | Chưa chạy UI |
+| STUDENT-NOTI-06 | Không có election phù hợp | Hiển thị trạng thái rỗng, không báo có thông báo giả | Chưa chạy UI |
+| STUDENT-NOTI-07 | Mở thông báo ở màn hình nhỏ và dark mode | Popover không tràn màn hình; nội dung đọc được | Chưa chạy UI |
+
+Không đánh dấu các trường hợp “Chưa chạy UI” là đạt chỉ dựa trên CI build/test.
