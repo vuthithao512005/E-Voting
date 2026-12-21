@@ -177,6 +177,39 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     ]);
     assert.equal(voteParticipationCount, 1);
     assert.equal(voteBallotCount, 1);
+
+    const expiredElection = await prisma.election.create({
+      data: {
+        title: "Expired Boundary Integration " + suffix,
+        startAt: new Date(Date.now() - 120_000),
+        endAt: new Date(Date.now() - 1_000),
+        status: "OPEN",
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(expiredElection.id);
+    const expiredCandidate = await prisma.candidate.create({
+      data: {
+        electionId: expiredElection.id,
+        candidateCode: "CAND-EXPIRED",
+        fullName: "Expired Boundary Candidate"
+      }
+    });
+    await prisma.eligibility.create({
+      data: { electionId: expiredElection.id, studentId: student.id }
+    });
+    const expiredVoteResponse = await fetch(
+      "http://127.0.0.1:" + address.port + "/api/elections/" + expiredElection.id + "/vote",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ candidateId: expiredCandidate.id })
+      }
+    );
+    assert.equal(expiredVoteResponse.status, 409, "Voting must be rejected once endAt has passed.");
+    assert.equal(await prisma.voteParticipation.count({ where: { electionId: expiredElection.id } }), 0);
+    assert.equal(await prisma.ballot.count({ where: { electionId: expiredElection.id } }), 0);
+
     // Verify rule snapshot and execution persistence against PostgreSQL, not a mock.
     const persistedRule = await prisma.rule.create({
       data: {
