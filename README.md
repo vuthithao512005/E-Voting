@@ -230,7 +230,7 @@ npm run dev
 
 Tất cả API Rules yêu cầu đăng nhập Admin.
 
-**Phạm vi Blockchain:** repository hiện mới có bộ khung Hardhat/Solidity; hợp đồng E-Voting chưa có logic bỏ phiếu thực tế. Module Rules hiện được thực thi và ghi lịch sử ở Backend/PostgreSQL, chưa được xác nhận bởi Smart Contract.
+**Phạm vi Blockchain:** repository có prototype Smart Contract `contracts/EVoting.sol` và bộ kiểm thử Hardhat; contract hiện chưa tích hợp với Backend và chưa triển khai Sepolia. Module Rules được thực thi ở Backend/PostgreSQL; chưa được thực thi bởi Smart Contract.
 
 
 ## 13. Nhật ký hệ thống và sao lưu PostgreSQL
@@ -247,6 +247,29 @@ npm run db:backup
 ```
 
 File backup định dạng PostgreSQL custom được tạo trong `backend/backups/`. Lệnh chỉ tạo bản sao lưu, không sửa hoặc xóa dữ liệu database đang sử dụng. Không commit thư mục backup lên GitHub.
+
+Backup cũ đúng mẫu tên được tự động dọn sau khi tạo bản mới: mặc định giữ 14 ngày, có thể đổi bằng `BACKUP_RETENTION_DAYS` (1–3650). Nếu dọn dẹp lỗi, file backup mới vẫn được giữ.
+
+### Khôi phục vào database kiểm thử
+
+Chỉ chạy khi `DATABASE_URL` trỏ đến database kiểm thử riêng. Ví dụ PowerShell:
+
+```powershell
+$env:DATABASE_URL = "postgresql://USER:PASSWORD@HOST:5432/evoting_test?schema=public"
+$env:BACKUP_FILE = "backups\\evoting-YYYY-MM-DDTHH-mm-ss-sssZ.dump"
+$env:RESTORE_CONFIRM_DATABASE = "evoting_test"
+npm run db:restore
+```
+
+Script yêu cầu tên database xác nhận phải khớp với database trong `DATABASE_URL` và chỉ chấp nhận file nằm trong `backend/backups/`. Restore sẽ ghi đè các object ở database đích; tuyệt đối không chạy trên database local/production đang dùng nếu chưa có phê duyệt và backup an toàn.
+
+### Báo cáo request
+
+```powershell
+npm run report:requests
+```
+
+Script đọc `backend/logs/requests-*.log`, bỏ qua dòng JSONL lỗi định dạng và tạo CSV tổng hợp theo ngày, method, HTTP status, số request và thời gian xử lý trung bình trong `backend/reports/`.
 
 Khôi phục thử trên một database kiểm thử đã tạo sẵn bằng `pg_restore --clean --if-exists --no-owner --no-privileges --dbname=<TEST_DATABASE_URL> <FILE_BACKUP>`. Không chạy lệnh này trên database đang sử dụng vì tùy chọn `--clean` xóa các object đích trước khi khôi phục.
 
