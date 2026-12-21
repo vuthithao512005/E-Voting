@@ -730,7 +730,7 @@ function App() {
         ...current,
         [electionId]: { eligible: true, hasVoted: true }
       }));
-      setSelectedCandidateId("");
+      setSelectedCandidateId((current) => current === candidateId ? "" : current);
       void loadMyVoteHistory(token);
       setVoteReceipt({
         electionTitle: election.title,
@@ -762,7 +762,7 @@ function App() {
             ...current,
             [electionId]: { eligible: true, hasVoted: true }
           }));
-          setSelectedCandidateId("");
+          setSelectedCandidateId((current) => current === candidateId ? "" : current);
           setVoteReceipt({
             electionTitle: election.title,
             receiptId: String(confirmedParticipation.receiptId || "N/A"),
