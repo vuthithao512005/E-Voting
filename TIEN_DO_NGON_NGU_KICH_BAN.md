@@ -250,4 +250,19 @@ Mỗi khi hoàn thành một đầu việc:
 - Event chỉ phát ra mã tham chiếu opaque và commitment; không nhận hoặc phát tán mã sinh viên, địa chỉ ví cử tri, ứng viên, lá phiếu hay salt.
 - Bổ sung 7 Hardhat tests: quyền publisher, giá trị zero, lưu và phát event, idempotency, chống ghi đè và cô lập dữ liệu giữa các mã cuộc bầu cử.
 - Giới hạn: contract chỉ kiểm soát quyền ghi và tính bất biến của commitment; không tự xác minh cuộc bầu cử đã đóng, snapshot có đúng hay phép kiểm phiếu có chính xác. Backend phải chỉ gọi sau khi trạng thái đóng và Rules Engine cho phép công bố.
-- Trạng thái: đã tạo trên nhánh `feat/election-audit-registry`; chờ GitHub Actions xác nhận trước khi merge. Chưa triển khai Sepolia hoặc tích hợp Backend.
+- Trạng thái: đã merge vào `main` qua PR #35; GitHub Actions xác nhận Backend, Frontend và Blockchain đều thành công. Chưa triển khai Sepolia.
+
+
+### 3.17. Tích hợp Backend với Smart Contract kiểm toán Blockchain
+
+- Thêm Prisma model `ElectionAuditAnchor` và migration để lưu electionRef opaque, commitment, chain ID, contract address, transaction hash, block number, trạng thái PENDING/CONFIRMED/FAILED và dữ liệu xác minh được mã hóa.
+- Thêm snapshot kết quả phiên bản 1; chỉ chứa số liệu tổng hợp và mã tham chiếu ứng viên đã băm, không chứa mã sinh viên, tên/mã ứng viên hoặc lựa chọn của từng cử tri.
+- Tạo salt 32 byte bằng CSPRNG; canonicalize JSON; tính commitment Keccak-256 có domain separation.
+- Mã hóa snapshot và salt bằng AES-256-GCM trước khi lưu PostgreSQL; không lưu salt dạng rõ.
+- Thêm ethers.js publisher adapter: xác minh chain ID, runtime bytecode hash theo allowlist, địa chỉ owner/publisher và commitment đã tồn tại trước khi gửi giao dịch.
+- Thêm API Admin `POST /api/elections/:id/audit-anchor` và `GET /api/elections/:id/audit-anchor`; chỉ neo khi election CLOSED, participationCount khớp ballotCount và Rules Engine cho phép công bố.
+- Lưu transaction hash ngay sau khi broadcast; chỉ chuyển CONFIRMED khi receipt thành công và đủ confirmations. Giao dịch chưa rõ kết quả được giữ PENDING để tránh gửi trùng.
+- Bổ sung 6 unit tests cho canonical JSON, commitment xác định, thay đổi snapshot/salt, AES-GCM round-trip, phát hiện sửa dữ liệu và input không hợp lệ.
+- CI run #50792258544: Backend Prisma generate/migrate/build và 47 tests thành công; Frontend build và Blockchain build/test/deploy mô phỏng thành công.
+- Giới hạn còn lại: chưa chạy Sepolia thật; chưa có job đối soát PENDING và API xác minh on-chain độc lập; khóa mã hóa/publisher key cần KMS/HSM hoặc secret manager khi triển khai production.
+- Trạng thái: PR #36 đang mở, chờ review và merge; chưa yêu cầu cập nhật code local.

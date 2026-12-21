@@ -26,7 +26,8 @@
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.16.3",
-    "zod": "^4.1.12"
+    "zod": "^4.1.12",
+    "ethers": "^6.17.0"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

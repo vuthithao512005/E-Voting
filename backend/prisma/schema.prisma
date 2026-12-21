@@ -42,6 +42,12 @@ enum RuleGroupOperator {
   SEQUENCE
 }
 
+enum AuditAnchorStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+}
+
 model Student {
   id             String              @id @default(uuid()) @db.Uuid
   classId        String?             @db.Uuid
@@ -85,6 +91,7 @@ model Election {
   ballots        Ballot[]
   ruleSet        ElectionRuleSet?
   ruleExecutions RuleExecution[]
+  auditAnchor    ElectionAuditAnchor?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
@@ -249,4 +256,27 @@ model RuleExecution {
   @@index([electionId, createdAt])
   @@index([ruleSetId, phase])
   @@index([ruleId])
+}
+
+
+model ElectionAuditAnchor {
+  id                        String            @id @default(uuid()) @db.Uuid
+  electionId                String            @unique @db.Uuid
+  electionRef               String            @unique @db.VarChar(66)
+  commitment                String            @db.VarChar(66)
+  snapshotVersion           Int               @default(1)
+  chainId                   BigInt
+  contractAddress           String            @db.VarChar(42)
+  contractCodeHash          String            @db.VarChar(66)
+  transactionHash           String?           @db.VarChar(66)
+  blockNumber               BigInt?
+  status                    AuditAnchorStatus @default(PENDING)
+  encryptedVerificationData String            @db.Text
+  errorMessage              String?
+  confirmedAt               DateTime?
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+  election                  Election          @relation(fields: [electionId], references: [id], onDelete: Cascade)
+
+  @@index([status, updatedAt])
 }

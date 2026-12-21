@@ -142,3 +142,11 @@
 ## [Unreleased] – Đồng bộ Prisma Client và quản lý lớp học
 - Đồng bộ mã Prisma Client được sinh từ schema hiện tại, bổ sung các model còn thiếu, bao gồm Class và các model liên quan.
 - Cập nhật hỗ trợ quản lý lớp học, gán lớp cho sinh viên và lọc sinh viên theo lớp.
+
+## [Unreleased] – Tích hợp Backend với Blockchain Audit Registry
+- Thêm model và migration lưu trạng thái neo commitment kết quả bầu cử trong PostgreSQL.
+- Thêm canonical snapshot phiên bản 1, salt CSPRNG, commitment Keccak-256 có domain separation và mã hóa AES-256-GCM cho dữ liệu xác minh off-chain.
+- Thêm ethers.js publisher adapter với kiểm tra chain ID, contract bytecode, quyền owner, commitment xung đột và confirmation.
+- Thêm API quản trị để neo commitment và xem trạng thái giao dịch; chỉ cho phép sau khi cuộc bầu cử đóng, số lượt tham gia khớp số phiếu và Rules Engine cho phép công bố.
+- Không đưa thông tin định danh cử tri hoặc lựa chọn từng lá phiếu lên Blockchain.
+- Chưa bật publisher nếu thiếu cấu hình AUDIT_*; chưa triển khai testnet thật hoặc KMS/HSM.
