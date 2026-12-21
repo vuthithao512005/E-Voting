@@ -91,6 +91,13 @@ test("student role cannot access administrator student and class APIs", async ()
   assert.equal(classResponse.status, 403);
 });
 
+test("student voting history API rejects administrator access", async () => {
+  const response = await request("/api/elections/my/participations", { token: adminToken });
+
+  assert.equal(response.status, 403);
+  assert.equal(response.body.message, "Chi sinh vien moi duoc xem lich su tham gia cua minh.");
+});
+
 test("administrator election creation rejects invalid input before database access", async () => {
   const response = await request("/api/elections", {
     method: "POST",
