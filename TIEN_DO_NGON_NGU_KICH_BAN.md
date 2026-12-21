@@ -85,7 +85,7 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 | P0 | Viết bộ kiểm thử cho API và bỏ phiếu | Có test cho quyền truy cập, token, CRUD, bỏ phiếu trùng, gửi đồng thời, trạng thái bầu cử và rollback. |
 | P1 | Hoàn thiện Automation bằng Node.js | CI đã xác nhận retention backup quá hạn, backup PostgreSQL 16, từ chối restore khi tên xác nhận sai, restore thành công vào database tạm riêng và xuất CSV request report đúng với log mẫu. Còn lịch tự động và kiểm thử vận hành trên môi trường triển khai. |
 | P1 | Hoàn thiện test Rules Engine | Đã có 10 test đơn vị AND/OR/NOT/SEQUENCE, 3 test mock Prisma và test PostgreSQL thật cho snapshot, khóa idempotent, RuleExecution, API mở election đạt/không đạt, rollback transaction khi lỗi PostgreSQL và API công bố kết quả theo snapshot đạt/không đạt; còn rà soát giới hạn độ sâu/kích thước nhóm luật. |
-| P2 | Phát triển Smart Contract | Đã có prototype contract, 13 test Hardhat pass và script deploy chạy thành công trên mạng mô phỏng; còn tích hợp Backend, deploy Sepolia và đánh giá bảo mật/quyền riêng tư. |
+| P2 | Phát triển Smart Contract | Prototype bỏ phiếu có 13 test Mocha; bổ sung `ElectionAuditRegistry.sol` độc lập với 7 test về quyền publisher, dữ liệu zero, commitment bất biến và idempotency; còn cần CI xác nhận, tích hợp Backend, deploy Sepolia và đánh giá bảo mật. |
 | P2 | Tích hợp ethers.js | Backend gửi giao dịch, nhận transaction hash, theo dõi receipt/trạng thái và xử lý lỗi RPC. |
 | P2 | Kiểm thử và tài liệu cuối kỳ | API docs, báo cáo học phần, hướng dẫn demo và video demo. |
 
@@ -240,3 +240,14 @@ Mỗi khi hoàn thành một đầu việc:
 - Bổ sung yêu cầu salt ngẫu nhiên mật mã, canonicalization có version, idempotency, theo dõi transaction confirmation, xử lý RPC/reorg và quản lý khóa riêng.
 - Ghi rõ giới hạn: commitment chứng minh snapshot không đổi sau khi neo, không tự chứng minh quy trình kiểm phiếu đúng và không phải ZKP/ẩn danh.
 - Đây là tài liệu kiến trúc trước triển khai; chưa thêm ethers.js hoặc thay đổi luồng bỏ phiếu hiện tại.
+
+
+### 3.16. Xây dựng hợp đồng neo commitment kiểm toán kết quả
+
+- Thêm contract độc lập `contracts/ElectionAuditRegistry.sol`; không sửa `EVoting.sol` và không thay đổi luồng bỏ phiếu hiện tại.
+- Chỉ owner của contract được quyền gửi commitment; dữ liệu on-chain chỉ gồm mã cuộc bầu cử dạng `bytes32` ngẫu nhiên/opaque và commitment `bytes32` đã được tạo từ snapshot + salt ở Backend.
+- Từ chối mã cuộc bầu cử hoặc commitment bằng zero; cùng một commitment gửi lặp lại được xử lý idempotent; commitment khác cho cùng mã cuộc bầu cử bị từ chối, không thể ghi đè.
+- Event chỉ phát ra mã tham chiếu opaque và commitment; không nhận hoặc phát tán mã sinh viên, địa chỉ ví cử tri, ứng viên, lá phiếu hay salt.
+- Bổ sung 7 Hardhat tests: quyền publisher, giá trị zero, lưu và phát event, idempotency, chống ghi đè và cô lập dữ liệu giữa các mã cuộc bầu cử.
+- Giới hạn: contract chỉ kiểm soát quyền ghi và tính bất biến của commitment; không tự xác minh cuộc bầu cử đã đóng, snapshot có đúng hay phép kiểm phiếu có chính xác. Backend phải chỉ gọi sau khi trạng thái đóng và Rules Engine cho phép công bố.
+- Trạng thái: đã tạo trên nhánh `feat/election-audit-registry`; chờ GitHub Actions xác nhận trước khi merge. Chưa triển khai Sepolia hoặc tích hợp Backend.

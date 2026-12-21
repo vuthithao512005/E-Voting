@@ -105,3 +105,17 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - [ ] Xây Backend adapter, hàng đợi/retry và lưu transaction receipt.
 - [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả.
 - [ ] Đánh giá bảo mật trước khi tuyên bố hoàn thiện.
+
+
+## Hợp đồng neo commitment kiểm toán kết quả
+
+Đã bổ sung `contracts/ElectionAuditRegistry.sol` độc lập với prototype `EVoting.sol`.
+
+- Chỉ địa chỉ owner được phép công bố commitment.
+- Mỗi mã cuộc bầu cử opaque (`bytes32`) chỉ gắn với một commitment (`bytes32`) duy nhất.
+- Gửi lại cùng commitment là thao tác idempotent; gửi commitment khác cho cùng mã tham chiếu bị từ chối, không ghi đè dữ liệu cũ.
+- Từ chối mã tham chiếu zero và commitment zero.
+- Event chỉ chứa mã tham chiếu opaque và commitment. Contract không nhận lá phiếu, candidate ID, mã sinh viên, địa chỉ ví cử tri hoặc salt.
+- Có 7 kiểm thử Hardhat cho phân quyền, dữ liệu không hợp lệ, event, idempotency, tính bất biến và cô lập giữa các election.
+
+**Lưu ý:** Contract không thể tự biết Backend đã đóng election hoặc Rules Engine đã cho phép công bố. Đây là trách nhiệm của Backend và quy trình vận hành. Commitment cũng không chứng minh phép kiểm phiếu đúng; salt phải được tạo bằng CSPRNG và được bảo vệ ngoài blockchain.
