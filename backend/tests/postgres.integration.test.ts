@@ -513,6 +513,51 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
         body: JSON.stringify({ status: "OPEN" })
       });
       assert.equal(openResponse.status, 200);
+      const lockedCandidateCreate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates", {
+        method: "POST",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ candidateCode: "LOCKED-" + label, fullName: "Should Not Be Added" })
+      });
+      assert.equal(lockedCandidateCreate.status, 409);
+      const lockedCandidateUpdate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates/" + resultCandidate.id, {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ fullName: "Should Not Be Updated" })
+      });
+      assert.equal(lockedCandidateUpdate.status, 409);
+      const lockedCandidateDelete = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates/" + resultCandidate.id, {
+        method: "DELETE",
+        headers: { authorization: "Bearer " + openingAdminToken }
+      });
+      assert.equal(lockedCandidateDelete.status, 409);
+      const lockedCandidateBulk = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates/bulk", {
+        method: "POST",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ rows: [{ candidateCode: "LOCKED-BULK", fullName: "Should Not Be Imported" }] })
+      });
+      assert.equal(lockedCandidateBulk.status, 409);
+      const lockedEligibilityCreate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/eligibility", {
+        method: "POST",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ studentCode: student.studentCode })
+      });
+      assert.equal(lockedEligibilityCreate.status, 409);
+      const lockedEligibilityDelete = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/eligibility/" + student.id, {
+        method: "DELETE",
+        headers: { authorization: "Bearer " + openingAdminToken }
+      });
+      assert.equal(lockedEligibilityDelete.status, 409);
+      const lockedElectionDelete = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id, {
+        method: "DELETE",
+        headers: { authorization: "Bearer " + openingAdminToken }
+      });
+      assert.equal(lockedElectionDelete.status, 409);
+      const lockedStatusRewind = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/status", {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ status: "DRAFT" })
+      });
+      assert.equal(lockedStatusRewind.status, 409);
       if (submitVote) {
         const voteResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/vote", {
           method: "POST",
