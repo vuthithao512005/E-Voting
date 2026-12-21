@@ -534,3 +534,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Khóa nút trong khi một trong hai yêu cầu tải đang chạy để tránh thao tác làm mới chồng lấn từ giao diện.
 - Sửa hai trường họ tên/email trong Hồ sơ cá nhân dùng trực tiếp state của form. Trước đây toán tử fallback về dữ liệu cũ khi người dùng xóa trắng trường khiến họ không thể nhập lại thuận tiện.
 - Kiểm thử UI tương ứng đã được thêm vào `docs/TESTING.md`; chưa đánh dấu đạt vì chưa có thao tác trình duyệt thực tế.
+
+
+### 3.44. Xuất báo cáo kết quả bầu cử chi tiết
+- Bổ sung nút **Xuất kết quả CSV** tại phần kết quả của Admin sau khi API trả dữ liệu hợp lệ.
+- File CSV gồm tên cuộc bầu cử, tổng số phiếu, số cử tri đủ điều kiện, số người tham gia, tỷ lệ tham gia và bảng số phiếu/tỷ lệ theo từng ứng viên.
+- File sử dụng UTF-8 BOM để Excel nhận diện tiếng Việt; các ô được escape dấu ngoặc kép theo định dạng CSV.
+- Không xuất danh tính cử tri, lịch sử tham gia hoặc nội dung lá phiếu.
+- Trạng thái: đã cập nhật mã nguồn; cần CI build và kiểm tra tải/mở file trên Excel hoặc LibreOffice trước khi xác nhận hoàn tất.

@@ -1356,7 +1356,31 @@ function App() {
                     <article className="metric-card"><strong>{electionResults.summary.participationCount}</strong><span className="metric-label">Số người đã tham gia</span></article>
                     <article className="metric-card"><strong>{electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">Tỷ lệ tham gia</span></article>
                   </div>
-                  <div className="panel-heading"><div><h3>Kết quả theo ứng viên</h3><p>{electionResults.election.title}</p></div></div>
+                  <div className="panel-heading"><div><h3>Kết quả theo ứng viên</h3><p>{electionResults.election.title}</p></div><button type="button" className="secondary-button" onClick={() => {
+                    const csvRows = [
+                      ["Loại dữ liệu", "Nội dung", "Giá trị"],
+                      ["Cuộc bầu cử", "Tên", electionResults.election.title],
+                      ["Tổng hợp", "Tổng số phiếu", String(electionResults.summary.totalVotes)],
+                      ["Tổng hợp", "Cử tri đủ điều kiện", String(electionResults.summary.eligibleCount)],
+                      ["Tổng hợp", "Số người đã tham gia", String(electionResults.summary.participationCount)],
+                      ["Tổng hợp", "Tỷ lệ tham gia", String(electionResults.summary.turnoutPercentage) + "%"],
+                      [],
+                      ["Ứng viên", "Mã ứng viên", "Họ và tên", "Số phiếu", "Tỷ lệ"]
+                    ];
+                    electionResults.candidates.forEach((candidate: any) => csvRows.push([
+                      "Ứng viên", candidate.candidateCode, candidate.fullName, String(candidate.votes), String(candidate.percentage) + "%"
+                    ]));
+                    const escapeCsv = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+                    const csv = "\\uFEFF" + csvRows.map(row => row.map(escapeCsv).join(",")).join("\\r\\n");
+                    const blobUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+                    const link = document.createElement("a");
+                    link.href = blobUrl;
+                    link.download = "ket-qua-bau-cu.csv";
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    URL.revokeObjectURL(blobUrl);
+                  }}>Xuất kết quả CSV</button></div>
                   {electionResults.candidates.length === 0 ? <div className="empty-state">Cuộc bầu cử không có ứng viên.</div> : <div className="status-breakdown">
                     {electionResults.candidates.map((candidate: any) => <div className="status-breakdown-row" key={candidate.id}>
                       <div><span>{candidate.fullName} ({candidate.candidateCode})</span><strong>{candidate.votes} phiếu · {candidate.percentage}%</strong></div>
