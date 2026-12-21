@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { createServer, type Server } from "node:http";
+import jwt from "jsonwebtoken";
+import app from "../src/app.js";
+import { env } from "../src/config/env.js";
+
+let server: Server;
+let baseUrl: string;
+let adminToken: string;
+let studentToken: string;
+
+before(async () => {
+  adminToken = jwt.sign(
+    { studentCode: "ADMIN001", role: "ADMIN" },
+    env.JWT_SECRET,
+    { subject: "00000000-0000-4000-8000-000000000001", expiresIn: "5m" }
+  );
+  studentToken = jwt.sign(
+    { studentCode: "SV001", role: "STUDENT" },
+    env.JWT_SECRET,
+    { subject: "00000000-0000-4000-8000-000000000002", expiresIn: "5m" }
+  );
+
+  server = createServer(app);
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => resolve());
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Could not determine test server address.");
+  baseUrl = `http://127.0.0.1:${address.port}`;
+});
+
+after(async () => {
+  if (!server) return;
+  await new Promise<void>((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  });
+});
+
+async function request(path: string, options: {
+  method?: string;
+  token?: string;
+  body?: unknown;
+} = {}) {
+  const headers: Record<string, string> = {};
+  if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: options.method || "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+  return {
+    status: response.status,
+    body: await response.json() as Record<string, unknown>
+  };
+}
+
+test("login rejects a request with missing credentials before database access", async () => {
+  const response = await request("/api/auth/login", {
+    method: "POST",
+    body: {}
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Du lieu dang nhap khong hop le.");
+});
+
+test("student and class management APIs reject unauthenticated requests", async () => {
+  const studentResponse = await request("/api/students");
+  const classResponse = await request("/api/classes");
+
+  assert.equal(studentResponse.status, 401);
+  assert.equal(classResponse.status, 401);
+});
+
+test("rules API rejects unauthenticated requests", async () => {
+  const response = await request("/api/rules");
+
+  assert.equal(response.status, 401);
+});
+
+test("student role cannot access administrator student and class APIs", async () => {
+  const studentResponse = await request("/api/students", { token: studentToken });
+  const classResponse = await request("/api/classes", { token: studentToken });
+
+  assert.equal(studentResponse.status, 403);
+  assert.equal(classResponse.status, 403);
+});
+
+test("administrator election creation rejects invalid input before database access", async () => {
+  const response = await request("/api/elections", {
+    method: "POST",
+    token: adminToken,
+    body: { title: "x" }
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Du lieu cuoc bau cu khong hop le.");
+});
+
+test("administrator rule creation rejects invalid input before database access", async () => {
+  const response = await request("/api/rules", {
+    method: "POST",
+    token: adminToken,
+    body: { code: "x" }
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Thông tin luật không hợp lệ.");
+});
