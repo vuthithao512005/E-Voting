@@ -216,3 +216,10 @@ Mỗi khi hoàn thành một đầu việc:
 - Backend vẫn là nơi quyết định cuối cùng: API chỉ nhận phiếu trong cửa sổ thời gian `[startAt, endAt)`; đồng hồ Frontend chỉ phục vụ hiển thị và trải nghiệm.
 - Phạm vi thay đổi: `frontend/src/App.tsx`; không thay đổi API, database hoặc Smart Contract.
 - Trạng thái: đã triển khai trên nhánh `fix/voting-window-live-refresh`, PR #31; chờ GitHub Actions xác nhận build.
+
+### 3.13. Kiểm thử chặn bỏ phiếu trước giờ bắt đầu
+
+- Bổ sung PostgreSQL integration test gọi trực tiếp API bỏ phiếu với cuộc bầu cử đã ở trạng thái `OPEN` nhưng thời điểm hiện tại vẫn trước `startAt`.
+- Xác nhận API trả HTTP 409 và không tạo `VoteParticipation` hoặc `Ballot`.
+- Bổ sung trường hợp ID cuộc bầu cử đúng định dạng UUID nhưng không tồn tại: API phải trả HTTP 404.
+- Các kiểm thử chạy trong transaction/database PostgreSQL CI; không thay đổi logic nghiệp vụ hoặc giao diện.
