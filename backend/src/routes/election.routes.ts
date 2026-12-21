@@ -868,7 +868,7 @@ router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, r
     data: {
       offChainValid,
       onChainMatches,
-      verified: offChainValid && onChainMatches,
+      verified: anchor.status === "CONFIRMED" && offChainValid && onChainMatches,
       status: anchor.status,
       electionRef: anchor.electionRef,
       commitment: anchor.commitment,
