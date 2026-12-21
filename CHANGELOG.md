@@ -164,3 +164,10 @@
 - Hỗ trợ tạo/neo commitment, xem trạng thái, đối soát giao dịch PENDING và xác minh off-chain/on-chain.
 - Hiển thị metadata giao dịch nhưng không hiển thị snapshot giải mã hoặc salt.
 - Hỗ trợ tiếng Việt/tiếng Anh và theme sáng/tối.
+
+
+## [Unreleased] – Worker đối soát Blockchain tự động
+- Thêm worker nền quét tối đa 20 giao dịch PENDING mỗi 60 giây và cập nhật trạng thái theo receipt, commitment và confirmations.
+- Lỗi RPC được ghi log và thử lại ở chu kỳ sau; một bản ghi lỗi không chặn các bản ghi còn lại.
+- Worker chỉ đọc chain, không gửi giao dịch và không cần publisher private key.
+- Bổ sung unit tests cho kết quả CONFIRMED/PENDING/FAILED và xử lý RPC lỗi.
