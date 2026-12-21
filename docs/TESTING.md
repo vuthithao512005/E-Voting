@@ -178,5 +178,7 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
-| CLASS-API-CONFIG-01 | Chạy frontend với VITE_API_URL trỏ tới API khác localhost | Tải danh sách, thêm/sửa/xóa và nhập lớp đều gọi đúng host cấu hình | Chưa chạy UI |
+| CLASS-API-CONFIG-01 | Chạy frontend với VITE_API_URL trỏ tới API khác localhost | Quản lý lớp, Rules và Audit Blockchain đều gọi đúng host cấu hình cho các thao tác API | Chưa chạy UI |
 | CLASS-API-CONFIG-02 | Mở form thêm lớp và form sửa lớp | Nút lần lượt hiển thị Thêm lớp và Lưu thay đổi | Chưa chạy UI |
+
+| CLASS-API-CONFIG-03 | Tìm kiếm toàn bộ frontend/src/components về URL localhost | Không còn component nào tự hardcode API host; các module dùng cấu hình chung | Đã rà soát mã nguồn |
