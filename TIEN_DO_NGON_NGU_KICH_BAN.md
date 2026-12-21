@@ -462,3 +462,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - CI PR #52 (run #478) pass 4/4 jobs. CI main sau merge run #479 đang chờ tại thời điểm ghi nhận.
 - Đây là thông báo suy diễn từ trạng thái dữ liệu hiện tại, không phải sự kiện được lưu bền vững, push notification hoặc hệ thống đã đọc/chưa đọc. Admin chưa có feed cảnh báo riêng.
 - Cần kiểm thử trực tiếp trên trình duyệt với election ở từng trạng thái và xác nhận điều hướng đến đúng election.
+
+
+### 3.37. Đồng nhất kiểm tra mã ứng viên ở API
+
+- API tạo cuộc bầu cử kiểm tra mã ứng viên trùng sau khi loại khoảng trắng đầu/cuối và không phân biệt chữ hoa/chữ thường.
+- API thêm ứng viên kiểm tra mã đã tồn tại trong cùng cuộc bầu cử trước khi ghi dữ liệu; trả HTTP 409 nếu trùng.
+- API sửa ứng viên cũng kiểm tra trùng mã không phân biệt hoa/thường, loại trừ chính ứng viên đang sửa.
+- Bổ sung kiểm thử tích hợp PostgreSQL cho trường hợp thêm mới và cập nhật mã ứng viên trùng khác kiểu chữ.
+- Không thay đổi quy tắc khóa chỉnh sửa ứng viên khi cuộc bầu cử đã mở/đóng hoặc đã phát sinh lượt bỏ phiếu.
+- Trạng thái: chờ CI kiểm tra; chưa đánh dấu hoàn thành trước khi CI thành công.
