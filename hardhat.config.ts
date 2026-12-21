@@ -28,6 +28,12 @@ export default defineConfig({
       type: "edr-simulated",
       chainType: "op",
     },
+    localRpc: {
+      type: "http",
+      chainType: "l1",
+      url: "http://127.0.0.1:8545",
+      accounts: [configVariable("LOCAL_RPC_PRIVATE_KEY")],
+    },
     sepolia: {
       type: "http",
       chainType: "l1",
