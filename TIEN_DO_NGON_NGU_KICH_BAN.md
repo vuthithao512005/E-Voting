@@ -308,4 +308,4 @@ Mỗi khi hoàn thành một đầu việc:
 - Thêm lệnh `npm run deploy:audit-registry` và `npm run deploy:audit-registry:local`; CI chạy deploy mô phỏng để kiểm tra script.
 - Bổ sung tài liệu cấu hình Hardhat keystore, chuyển quyền owner sang publisher wallet chuyên dụng và điền các biến `AUDIT_*` của Backend.
 - Không triển khai Sepolia thật trong CI; không lưu RPC/private key/AES key trong repository.
-- Trạng thái: đang triển khai trên nhánh `feat/deploy-audit-registry-script`; chờ CI.
+- Trạng thái: đã merge vào `main` qua PR #40 (commit `49fc25f`); CI run #50795630752 thành công ở Backend, Frontend và Blockchain; Backend 52/52 tests; script deploy Audit Registry chạy thành công trên Hardhat mô phỏng.
