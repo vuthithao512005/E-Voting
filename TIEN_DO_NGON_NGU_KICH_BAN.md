@@ -274,7 +274,7 @@ Mỗi khi hoàn thành một đầu việc:
 - Giao dịch chưa có receipt hoặc chưa đủ confirmation tiếp tục giữ trạng thái PENDING; chỉ chuyển CONFIRMED khi receipt thành công, registry lưu đúng commitment và đạt ngưỡng confirmations.
 - Giao dịch revert, commitment xung đột hoặc receipt thành công nhưng registry không có đúng commitment được đánh dấu FAILED để quản trị viên kiểm tra.
 - Thêm API Admin `GET /api/elections/:id/audit-anchor/verify`: giải mã payload nội bộ, tính lại commitment từ snapshot + salt, sau đó đọc commitment trên Blockchain và trả hai kết quả off-chain/on-chain.
-- API xác minh không trả snapshot hoặc salt ra client; chỉ trả trạng thái kiểm tra và metadata công khai của bản ghi.
+- API xác minh không trả snapshot hoặc salt ra client; chỉ trả trạng thái kiểm tra và metadata. Trường `verified` chỉ true khi bản ghi đã CONFIRMED và cả commitment off-chain/on-chain đều khớp.
 - Đối soát/xác minh bắt buộc dùng đúng chain ID, contract address và runtime bytecode hash đã lưu trong bản ghi; từ chối nếu cấu hình môi trường trỏ sang mạng hoặc contract khác.
 - Còn cần kiểm thử API với RPC giả lập và tình huống reorg/RPC timeout; hiện chưa chạy testnet thật.
 - Trạng thái: đang triển khai trên nhánh `feat/audit-verification-reconciliation`, PR tiếp theo sẽ được tạo sau khi CI xác nhận.
