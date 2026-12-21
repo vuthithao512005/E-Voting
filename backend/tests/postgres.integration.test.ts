@@ -793,6 +793,20 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       const resultCandidate = await prisma.candidate.create({
         data: { electionId: resultElection.id, candidateCode: "RESULT-" + label, fullName: "Result Candidate " + label }
       });
+      let removedEligibleStudentId: string | null = null;
+      if (submitVote) {
+        const extraEligibleStudent = await prisma.student.create({
+          data: {
+            studentCode: "EXTRA" + safeSuffix.slice(0, 8).toUpperCase(),
+            fullName: "Extra Eligible Student",
+            email: "extra-" + suffix + "@example.test",
+            passwordHash: student.passwordHash
+          }
+        });
+        createdStudentIds.push(extraEligibleStudent.id);
+        removedEligibleStudentId = extraEligibleStudent.id;
+        await prisma.eligibility.create({ data: { electionId: resultElection.id, studentId: extraEligibleStudent.id } });
+      }
       const apiCandidateCreate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates", {
         method: "POST",
         headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
@@ -978,6 +992,15 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
         body: JSON.stringify({ status: "CLOSED" })
       });
       assert.equal(closeResponse.status, 200);
+      if (removedEligibleStudentId) {
+        const deleteEligibleStudent = await fetch(apiBaseUrl + "/api/students/" + removedEligibleStudentId, {
+          method: "DELETE",
+          headers: { authorization: "Bearer " + openingAdminToken }
+        });
+        assert.equal(deleteEligibleStudent.status, 200);
+        assert.equal(await prisma.eligibility.count({ where: { electionId: resultElection.id } }), 1);
+        assert.equal((await prisma.election.findUniqueOrThrow({ where: { id: resultElection.id } })).eligibleVoterCountSnapshot, 2);
+      }
       const reopenResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/status", {
         method: "PATCH",
         headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
@@ -1006,9 +1029,11 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       assert.ok(resultExecution);
       assert.equal(resultExecution.passed, submitVote);
       if (submitVote) {
-        const resultBody = await resultsResponse.json() as { data?: { summary?: { totalVotes?: number } } };
+        const resultBody = await resultsResponse.json() as { data?: { summary?: { totalVotes?: number; eligibleCount?: number; turnoutPercentage?: number } } };
         assert.equal(resultBody.data?.summary?.totalVotes, 1);
         assert.equal(resultBody.data?.summary?.participationCount, 1);
+        assert.equal(resultBody.data?.summary?.eligibleCount, 2);
+        assert.equal(resultBody.data?.summary?.turnoutPercentage, 50);
         assert.equal((resultBody.data as any)?.participations, undefined);
         assert.equal(JSON.stringify(resultBody.data).includes(student.studentCode), false);
       }
