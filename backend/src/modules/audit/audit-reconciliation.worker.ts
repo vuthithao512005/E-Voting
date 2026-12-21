@@ -7,6 +7,7 @@ import {
 
 export type PendingAuditAnchor = {
   id: string;
+  status: "PENDING" | "CONFIRMED";
   electionRef: string;
   commitment: string;
   chainId: bigint;
@@ -41,6 +42,7 @@ const defaultDependencies: AuditReconciliationDependencies = {
     take,
     select: {
       id: true,
+      status: true,
       electionRef: true,
       commitment: true,
       chainId: true,
@@ -105,7 +107,10 @@ export async function reconcilePendingAuditAnchors(
       );
       const blockNumber = result.blockNumber === null ? null : BigInt(result.blockNumber);
       const blockHash = result.blockHash;
-      const confirmedAt = result.status === "CONFIRMED" ? (anchor.confirmedAt ?? new Date()) : null;
+      const blockChanged = Boolean(anchor.blockHash && result.blockHash && anchor.blockHash.toLowerCase() !== result.blockHash.toLowerCase());
+      const confirmedAt = result.status === "CONFIRMED"
+        ? (blockChanged ? new Date() : anchor.confirmedAt ?? new Date())
+        : null;
       const errorMessage = result.reason ?? null;
       await dependencies.update(anchor.id, {
         status: result.status,
