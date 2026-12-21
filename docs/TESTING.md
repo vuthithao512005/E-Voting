@@ -264,3 +264,15 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 - Với luồng bỏ phiếu, xác minh số bản ghi trong DB và biên nhận; không chỉ dựa vào thông báo trên UI.
 - Với CSV, mở file bằng Excel hoặc LibreOffice và kiểm tra nội dung tiếng Việt.
 - Chỉ cập nhật trạng thái từng ca sau khi thực thi; các ca chưa chạy phải giữ nguyên trạng thái.
+
+
+## Browser smoke tests — Playwright Chromium
+
+Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend/tests/e2e-smoke.mjs`.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| BROWSER-ADMIN-01 | Đăng nhập giả lập vai trò Admin và mở lần lượt các menu quản trị | Không lỗi điều hướng; menu Admin hiển thị | Chờ CI |
+| BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Chờ CI |
+
+**Giới hạn:** API được mock để kiểm tra giao diện và điều hướng. Các test này không xác minh JWT thật, quyền Backend, dữ liệu PostgreSQL, tạo cuộc bầu cử hoặc giao dịch bỏ phiếu. Các kịch bản nghiệp vụ đó vẫn cần integration/E2E riêng.
