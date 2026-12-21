@@ -285,7 +285,7 @@ npx hardhat build
 npm test
 ```
 
-GitHub Actions hiện compile bằng Solidity 0.8.39 và chạy bộ test Hardhat. CI chỉ dùng mạng mô phỏng cùng RPC/private key giả; **chưa triển khai Sepolia và chưa kết nối contract với Backend**.
+GitHub Actions compile bằng Solidity 0.8.39, chạy test Hardhat và kiểm tra deploy mô phỏng cho cả `EVoting` lẫn `ElectionAuditRegistry`. Backend đã có ethers.js adapter, API neo/xác minh và worker đối soát; CI chỉ dùng mạng mô phỏng cùng RPC/private key giả, **chưa triển khai Sepolia thật**.
 
 Lệnh triển khai prototype:
 
@@ -301,3 +301,21 @@ npm run deploy:evoting
 Sau khi triển khai Sepolia, cần lưu lại contract address và chain ID để cấu hình tích hợp Backend ở bước tiếp theo. Không dùng private key của ví có tài sản thật.
 
 **Cảnh báo quyền riêng tư:** prototype này không bảo đảm bỏ phiếu ẩn danh. Địa chỉ gửi transaction và `candidateId` trong calldata có thể quan sát công khai trên blockchain; không sử dụng cho bầu cử thật hoặc dữ liệu nhạy cảm. Muốn có tính bí mật cần thiết kế riêng (ví dụ commit-reveal hoặc zero-knowledge proof), đánh giá bảo mật và quy trình quản lý khóa.
+
+
+### Triển khai Smart Contract kiểm toán
+
+Để triển khai riêng `ElectionAuditRegistry` lên Sepolia:
+
+```bash
+# Lưu RPC và ví test trong Hardhat keystore, không ghi private key vào file Git
+npx hardhat keystore set SEPOLIA_RPC_URL
+npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+
+# Triển khai và in ra chain ID, contract address, transaction hash và runtime code hash
+npm run deploy:audit-registry
+```
+
+Có thể kiểm tra nhanh trên mạng Hardhat mô phỏng bằng `npm run deploy:audit-registry:local`.
+
+Sau khi triển khai, lấy `contractAddress`, `chainId` và `runtimeCodeHash` từ JSON output để cấu hình Backend theo hướng dẫn trong [tài liệu triển khai Audit Registry](docs/tien-do/08_AUDIT_REGISTRY_DEPLOYMENT.md). Backend publisher phải dùng private key của owner hiện tại; nên chuyển quyền owner sang ví publisher chuyên dụng trước khi vận hành. Không commit RPC key, publisher private key hoặc AES key.

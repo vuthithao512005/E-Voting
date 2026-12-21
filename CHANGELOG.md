@@ -171,3 +171,9 @@
 - Kiểm tra chain ID, contract address, runtime code hash, transaction receipt, commitment và confirmations trước khi cập nhật trạng thái.
 - Giữ PENDING khi RPC chưa có receipt/chưa đủ confirmations; đánh dấu FAILED khi transaction revert hoặc commitment sai.
 - Thêm cấu hình chu kỳ/batch và unit tests cho các kết quả đối soát.
+
+
+## [Unreleased] – Script triển khai ElectionAuditRegistry
+- Thêm script deploy audit registry lên Sepolia hoặc Hardhat local.
+- Xuất chain ID, contract address, runtime code hash, transaction hash và block number.
+- Bổ sung lệnh npm, CI local deployment check và tài liệu cấu hình Backend/owner publisher.

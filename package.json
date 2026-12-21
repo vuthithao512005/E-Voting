@@ -9,7 +9,9 @@
   "scripts": {
     "test": "hardhat test",
     "deploy:evoting": "hardhat run scripts/deploy-evoting.ts --network sepolia",
-    "deploy:evoting:local": "hardhat run scripts/deploy-evoting.ts --network hardhatMainnet"
+    "deploy:evoting:local": "hardhat run scripts/deploy-evoting.ts --network hardhatMainnet",
+    "deploy:audit-registry": "hardhat run scripts/deploy-audit-registry.ts --network sepolia",
+    "deploy:audit-registry:local": "hardhat run scripts/deploy-audit-registry.ts --network hardhatMainnet"
   },
   "keywords": [],
   "author": "",

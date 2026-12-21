@@ -170,3 +170,11 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 
 
 - PR #39 đã merge worker tự động vào `main`; CI run #50795121902 thành công với Backend 52/52 tests, Frontend build và Blockchain build/test/deploy mô phỏng.
+
+
+## Script triển khai Registry
+
+- Có script `scripts/deploy-audit-registry.ts` và lệnh deploy Sepolia/local riêng cho `ElectionAuditRegistry`.
+- Script in chain ID, contract address, runtime bytecode hash, owner, transaction hash và block number để cấu hình Backend.
+- CI kiểm tra deploy trên Hardhat mô phỏng; không dùng RPC hoặc private key thật.
+- Xem hướng dẫn từng bước tại [08_AUDIT_REGISTRY_DEPLOYMENT.md](08_AUDIT_REGISTRY_DEPLOYMENT.md).
