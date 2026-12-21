@@ -961,7 +961,7 @@ function App() {
               </> : <>
                 {(() => {
                   const eligibleElections = elections.filter((item) => voteStatuses[item.id]?.eligible);
-                  const openElections = eligibleElections.filter((item) => item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() <= new Date(item.endAt).getTime());
+                  const openElections = eligibleElections.filter((item) => item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() < new Date(item.endAt).getTime());
                   const votedCount = eligibleElections.filter((item) => voteStatuses[item.id]?.hasVoted).length;
                   const pendingCount = eligibleElections.filter((item) => !voteStatuses[item.id]?.hasVoted).length;
                   return <>
@@ -979,7 +979,7 @@ function App() {
                       <div className="panel-heading"><div><h3>Cuộc bầu cử dành cho bạn</h3><p>Trạng thái tham gia được cập nhật từ hệ thống.</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Xem tất cả →</button></div>
                       {electionLoading ? <div className="empty-state">Đang tải danh sách cuộc bầu cử...</div> : eligibleElections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào cấp quyền tham gia cho tài khoản của bạn.</div> : <div className="student-election-cards">
                         {eligibleElections.slice(0,4).map((item) => {
-                          const isOpen = item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() <= new Date(item.endAt).getTime();
+                          const isOpen = item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() < new Date(item.endAt).getTime();
                           const hasVoted = Boolean(voteStatuses[item.id]?.hasVoted);
                           return <article className="student-election-item" key={item.id}><div className="student-election-item-top"><span className={`status-pill ${hasVoted ? "closed" : isOpen ? "open" : "draft"}`}>{hasVoted ? "Đã bỏ phiếu" : isOpen ? "Đang mở" : "Chưa mở / Đã kết thúc"}</span><span>{item.candidates?.length || 0} ứng viên</span></div><h4>{item.title}</h4><p>{item.description || "Không có mô tả."}</p><small>{new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")}</small><button className={`student-election-action ${isOpen && !hasVoted ? "ready" : ""}`} onClick={() => setActiveSection("Lá phiếu")}>{isOpen && !hasVoted ? "Tham gia bỏ phiếu →" : "Xem trạng thái →"}</button></article>;
                         })}
@@ -1158,7 +1158,7 @@ function App() {
                 {elections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào.</div> : <div className="voting-election-list">
                   {elections.map((election: any) => {
                     const status = voteStatuses[election.id];
-                    const isOpen = election.status === "OPEN" && Date.now() >= new Date(election.startAt).getTime() && Date.now() <= new Date(election.endAt).getTime();
+                    const isOpen = election.status === "OPEN" && Date.now() >= new Date(election.startAt).getTime() && Date.now() < new Date(election.endAt).getTime();
                     const selected = selectedVoteElectionId === election.id;
                     return <article className={`voting-election-card ${selected ? "selected" : ""}`} key={election.id}>
                       <div className="voting-election-header">
