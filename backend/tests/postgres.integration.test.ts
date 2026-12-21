@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import { createServer, type Server } from "node:http";
+import jwt from "jsonwebtoken";
+import app from "../src/app.js";
+import { env } from "../src/config/env.js";
 
 const integrationEnabled = process.env.EVOTING_INTEGRATION_TEST === "1";
 
@@ -15,6 +19,7 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
   const createdElectionIds: string[] = [];
   let classId: string | undefined;
   let studentId: string | undefined;
+  let httpServer: Server | undefined;
 
   try {
     const schoolClass = await prisma.class.create({
@@ -107,7 +112,70 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       where: { title: rollbackTitle }
     });
     assert.equal(rolledBack, null);
+
+    // Exercise the real Express vote endpoint against the ephemeral CI PostgreSQL database.
+    const voteElection = await prisma.election.create({
+      data: {
+        title: `Concurrent Vote Integration ${suffix}`,
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 60_000),
+        status: "OPEN",
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(voteElection.id);
+    const voteCandidate = await prisma.candidate.create({
+      data: {
+        electionId: voteElection.id,
+        candidateCode: "CAND-CONCURRENT",
+        fullName: "Concurrent Vote Candidate"
+      }
+    });
+    await prisma.eligibility.create({
+      data: { electionId: voteElection.id, studentId: student.id }
+    });
+
+    const token = jwt.sign(
+      { studentCode: student.studentCode, role: "STUDENT" },
+      env.JWT_SECRET,
+      { subject: student.id, expiresIn: "5m" }
+    );
+    httpServer = createServer(app);
+    await new Promise<void>((resolve, reject) => {
+      httpServer!.once("error", reject);
+      httpServer!.listen(0, "127.0.0.1", resolve);
+    });
+    const address = httpServer.address();
+    assert.ok(address && typeof address !== "string");
+    const voteUrl = "http://127.0.0.1:" + address.port + "/api/elections/" + voteElection.id + "/vote";
+    const sendVote = () => fetch(voteUrl, {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ candidateId: voteCandidate.id })
+    });
+
+    const concurrentResponses = await Promise.all([sendVote(), sendVote()]);
+    const statuses = concurrentResponses.map(response => response.status).sort((a, b) => a - b);
+    assert.deepEqual(statuses, [201, 409]);
+    const successfulResponse = concurrentResponses.find(response => response.status === 201)!;
+    const successfulBody = await successfulResponse.json() as {
+      data?: { receiptId?: string; createdAt?: string; ballotId?: string };
+    };
+    assert.ok(successfulBody.data?.receiptId);
+    assert.equal(successfulBody.data?.ballotId, undefined);
+
+    const [voteParticipationCount, voteBallotCount] = await Promise.all([
+      prisma.voteParticipation.count({ where: { electionId: voteElection.id, studentId: student.id } }),
+      prisma.ballot.count({ where: { electionId: voteElection.id } })
+    ]);
+    assert.equal(voteParticipationCount, 1);
+    assert.equal(voteBallotCount, 1);
   } finally {
+    if (httpServer?.listening) {
+      await new Promise<void>((resolve, reject) => {
+        httpServer!.close(error => error ? reject(error) : resolve());
+      });
+    }
     if (createdElectionIds.length) {
       await prisma.election.deleteMany({
         where: { id: { in: createdElectionIds } }
