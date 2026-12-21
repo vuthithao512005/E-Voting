@@ -231,3 +231,12 @@ Mỗi khi hoàn thành một đầu việc:
 - Kiểm tra cấp lại quyền sau khi thu hồi cập nhật đúng mapping và `eligibleVoterCount`.
 - Chỉ bổ sung kiểm thử, không thay đổi logic contract hoặc dữ liệu đang triển khai.
 - Chờ CI Blockchain chạy thành công trước khi xác nhận đầu việc.
+
+
+### 3.15. Rà soát kiến trúc tích hợp Backend – Blockchain
+
+- Xác nhận contract prototype hiện tại là minh bạch, không ẩn danh: `candidateId` xuất hiện trong calldata và địa chỉ gửi giao dịch công khai.
+- Chốt định hướng giai đoạn đầu: PostgreSQL tiếp tục là nguồn dữ liệu nghiệp vụ; Blockchain chỉ nhận commitment của snapshot kết quả đã chốt, không nhận từng lá phiếu hoặc dữ liệu định danh.
+- Bổ sung yêu cầu salt ngẫu nhiên mật mã, canonicalization có version, idempotency, theo dõi transaction confirmation, xử lý RPC/reorg và quản lý khóa riêng.
+- Ghi rõ giới hạn: commitment chứng minh snapshot không đổi sau khi neo, không tự chứng minh quy trình kiểm phiếu đúng và không phải ZKP/ẩn danh.
+- Đây là tài liệu kiến trúc trước triển khai; chưa thêm ethers.js hoặc thay đổi luồng bỏ phiếu hiện tại.

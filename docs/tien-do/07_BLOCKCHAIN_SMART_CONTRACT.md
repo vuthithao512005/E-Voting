@@ -55,3 +55,53 @@ npm run deploy:evoting
 ```
 
 Chỉ dùng ví testnet. Ghi lại chain ID và contract address do script in ra; không đưa private key vào repository hoặc chat.
+
+
+## Thiết kế tích hợp Backend – Blockchain (ADR, bản đề xuất)
+
+### 1. Quyết định kiến trúc
+
+Trong giai đoạn tích hợp đầu tiên, PostgreSQL tiếp tục là nguồn dữ liệu nghiệp vụ chính (system of record). Backend xử lý đăng nhập, quyền tham gia, nhận phiếu, chống bỏ phiếu trùng, khóa dữ liệu và tính kết quả. Blockchain đóng vai trò lớp kiểm toán độc lập: ghi nhận dấu vết bất biến cho trạng thái/cuộc bầu cử và cam kết dữ liệu kết quả sau khi đóng.
+
+Không gửi từng lá phiếu, mã sinh viên, email, JWT, địa chỉ ví gắn với danh tính hoặc danh sách cử tri lên public chain.
+
+### 2. Vì sao chưa nối trực tiếp API bỏ phiếu vào `EVoting.vote()`
+
+Prototype hiện tại nhận `candidateId` trong calldata và lưu địa chỉ ví gửi giao dịch trong lịch sử chain. Dữ liệu giao dịch công khai có thể cho phép quan sát lựa chọn và liên hệ hoạt động của ví; `hasVoted` và `isEligible` cũng là mapping đọc công khai. Việc ẩn số phiếu qua hàm getter trước khi đóng election không che được calldata, transaction hoặc event.
+
+Vì vậy không dùng hàm `vote()` hiện tại để xử lý phiếu của sinh viên trong hệ thống thật và không gọi thiết kế này là bỏ phiếu ẩn danh.
+
+### 3. Luồng tích hợp đề xuất
+
+1. Admin tạo và cấu hình election trong Backend/PostgreSQL; backend khóa danh sách ứng viên, điều kiện và cấu hình trước khi mở.
+2. Backend tạo một manifest chuẩn hóa từ metadata không định danh (mã cuộc bầu cử nội bộ ngẫu nhiên, thời gian, phiên bản quy tắc, danh sách mã ứng viên công khai). Không đưa tên/mã sinh viên, email hoặc thông tin cá nhân vào manifest.
+3. Khi election đóng và kết quả đã được Rules Engine cho phép công bố, backend tạo snapshot kết quả chuẩn hóa. Tạo salt ngẫu nhiên mật mã đủ mạnh; tính commitment từ snapshot + salt theo định dạng có version/domain separation. Salt và snapshot được lưu ở Backend với quyền truy cập kiểm soát.
+4. Tài khoản vận hành riêng gửi giao dịch ghi commitment lên contract audit. Contract chỉ lưu commitment `bytes32`, mã election dạng định danh ngẫu nhiên và thời điểm; không nhận ballot hoặc candidate choice.
+5. Backend lưu chain ID, contract address, transaction hash, block number, commitment version và trạng thái xác nhận. Giao dịch phải có idempotency key để retry RPC không tạo bản ghi kiểm toán trùng.
+6. Khi cần kiểm chứng, người có quyền nhận snapshot và salt; tự tính lại commitment và đối chiếu với giá trị trên chain. Việc công bố salt chỉ thực hiện sau khi snapshot đã được chốt và theo chính sách công bố kết quả.
+
+### 4. Điều kiện kỹ thuật trước khi triển khai
+
+- Chốt schema manifest/snapshot có version, quy tắc canonical JSON hoặc encoding nhị phân rõ ràng; thống nhất xử lý Unicode, số, thời gian UTC và thứ tự phần tử.
+- Dùng CSPRNG tạo salt; không dùng hash trần của kết quả vì không gian kết quả nhỏ có thể bị dò vét.
+- Tách ví vận hành khỏi tài khoản Admin đăng nhập; khóa ký không nằm trong source code, frontend, database plaintext hoặc log. Ưu tiên signer/KMS phù hợp môi trường triển khai.
+- Cấu hình allowlist chain ID và contract address; kiểm tra bytecode/deployment trước khi ghi.
+- Xử lý pending/reverted transaction, RPC timeout, confirmation depth, reorg và retry idempotent.
+- Lưu audit record theo trạng thái (PENDING, CONFIRMED, FAILED) và có tác vụ đối soát; không đánh dấu hoàn tất chỉ vì RPC trả transaction hash.
+- Có kiểm thử unit/integration với RPC giả lập, testnet và kiểm thử phục hồi; không dùng dữ liệu thật trên public testnet.
+- Đánh giá threat model, quyền đọc snapshot/salt, lưu trữ khóa và quy trình vận hành trước khi triển khai.
+
+### 5. Phạm vi và giới hạn
+
+Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam kết tại một thời điểm và không bị âm thầm thay đổi sau đó. Nó **không chứng minh** backend đã nhận mọi phiếu hợp lệ, không chứng minh phép đếm là đúng nếu đầu vào sai, và không tạo ra bỏ phiếu ẩn danh/ZKP. Muốn chứng minh tính hợp lệ của từng lá phiếu mà vẫn bảo vệ quyền riêng tư cần thiết kế cryptographic voting riêng (ví dụ commitment/nullifier và proof verifier), audit độc lập và bộ test bảo mật.
+
+### 6. Trạng thái
+
+- [x] Rà soát contract và xác định rủi ro công khai calldata/địa chỉ ví.
+- [x] Chọn PostgreSQL làm nguồn nghiệp vụ trong giai đoạn tích hợp đầu tiên.
+- [x] Đề xuất mô hình neo commitment kết quả có salt, không ghi từng phiếu.
+- [ ] Chốt schema dữ liệu và canonicalization.
+- [ ] Thiết kế contract audit commitment và kiểm thử.
+- [ ] Xây Backend adapter, hàng đợi/retry và lưu transaction receipt.
+- [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả.
+- [ ] Đánh giá bảo mật trước khi tuyên bố hoàn thiện.
