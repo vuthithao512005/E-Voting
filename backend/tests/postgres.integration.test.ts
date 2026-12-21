@@ -479,7 +479,7 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     ]);
     assert.ok(savedVersion);
     const snapshot = savedVersion.snapshot as Record<string, any>;
-    assert.equal(snapshot.BEFORE_ELECTION_OPEN.items[0].rule.conditions[0].value, 2);
+    assert.equal(snapshot.BEFORE_ELECTION_OPEN.group.items[0].rule.conditions[0].value, 2);
     assert.equal(versionCount, 1, "Locking an already locked rule set must not create another version.");
     assert.equal(executionRows.length, 1);
     assert.equal(executionRows[0].passed, true);
@@ -604,6 +604,83 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       body: JSON.stringify({ status: "CLOSED" })
     });
     assert.equal(closeDraftResponse.status, 409);
+
+    // A GLOBAL rule must apply even when this election has no rule group or rule set.
+    const globalRuleElection = await prisma.election.create({
+      data: {
+        title: "Global Rule Integration " + suffix,
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(globalRuleElection.id);
+    await prisma.candidate.create({
+      data: { electionId: globalRuleElection.id, candidateCode: "GLOBAL-1", fullName: "Global Rule Candidate" }
+    });
+    const globalOpeningRule = await prisma.rule.create({
+      data: {
+        code: "GLOBAL_" + suffix.replace(/-/g, "").slice(0, 12).toUpperCase(),
+        name: "Global minimum candidate count",
+        phase: "BEFORE_ELECTION_OPEN",
+        scope: "GLOBAL",
+        failureMessage: "Global candidate count requirement failed.",
+        conditions: { create: [{ field: "election.candidateCount", operator: "GREATER_THAN_OR_EQUAL", value: 2, conditionOrder: 0 }] }
+      }
+    });
+    createdRuleIds.push(globalOpeningRule.id);
+    const globalOpenResponse = await fetch(apiBaseUrl + "/api/elections/" + globalRuleElection.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ status: "OPEN" })
+    });
+    assert.equal(globalOpenResponse.status, 409);
+    const [globalBlockedElection, globalRuleSet, globalVersionCount, globalExecutions] = await Promise.all([
+      prisma.election.findUniqueOrThrow({ where: { id: globalRuleElection.id } }),
+      prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: globalRuleElection.id } }),
+      prisma.ruleVersion.count({ where: { ruleSet: { electionId: globalRuleElection.id } } }),
+      prisma.ruleExecution.findMany({ where: { electionId: globalRuleElection.id } })
+    ]);
+    assert.equal(globalBlockedElection.status, "DRAFT");
+    assert.equal(globalRuleSet.isLocked, false);
+    assert.equal(globalVersionCount, 0);
+    assert.ok(globalExecutions.some(item => item.ruleId === globalOpeningRule.id && !item.passed));
+
+    // Soft delete retains the rule record and history; restore leaves it inactive.
+    const softDeleteRule = await prisma.rule.create({
+      data: {
+        code: "SOFTDEL_" + suffix.replace(/-/g, "").slice(0, 10).toUpperCase(),
+        name: "Soft delete integration rule",
+        phase: "BEFORE_ELECTION_OPEN",
+        scope: "GROUP_ONLY",
+        failureMessage: "Soft delete test rule.",
+        conditions: { create: [{ field: "election.candidateCount", operator: "GREATER_THAN", value: 0, conditionOrder: 0 }] }
+      }
+    });
+    createdRuleIds.push(softDeleteRule.id);
+    const softDeleteResponse = await fetch(apiBaseUrl + "/api/rules/" + softDeleteRule.id, {
+      method: "DELETE",
+      headers: { authorization: "Bearer " + openingAdminToken }
+    });
+    assert.equal(softDeleteResponse.status, 200);
+    const deletedRule = await prisma.rule.findUniqueOrThrow({ where: { id: softDeleteRule.id } });
+    assert.ok(deletedRule.deletedAt);
+    assert.equal(deletedRule.isActive, false);
+    const editDeletedRuleResponse = await fetch(apiBaseUrl + "/api/rules/" + softDeleteRule.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ name: "Should not edit deleted rule" })
+    });
+    assert.equal(editDeletedRuleResponse.status, 409);
+    const restoreRuleResponse = await fetch(apiBaseUrl + "/api/rules/" + softDeleteRule.id + "/restore", {
+      method: "POST",
+      headers: { authorization: "Bearer " + openingAdminToken }
+    });
+    assert.equal(restoreRuleResponse.status, 200);
+    const restoredRule = await prisma.rule.findUniqueOrThrow({ where: { id: softDeleteRule.id } });
+    assert.equal(restoredRule.deletedAt, null);
+    assert.equal(restoredRule.isActive, false);
+
     // Force a database error after Rules evaluation to prove the opening transaction rolls back all writes.
     const rollbackElection = await prisma.election.create({
       data: {
@@ -614,9 +691,10 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       }
     });
     createdElectionIds.push(rollbackElection.id);
-    await prisma.candidate.create({
-      data: { electionId: rollbackElection.id, candidateCode: "ROLLBACK-1", fullName: "Rollback Candidate" }
-    });
+    await prisma.candidate.createMany({ data: [
+      { electionId: rollbackElection.id, candidateCode: "ROLLBACK-1", fullName: "Rollback Candidate One" },
+      { electionId: rollbackElection.id, candidateCode: "ROLLBACK-2", fullName: "Rollback Candidate Two" }
+    ] });
     const rollbackRule = await prisma.rule.create({
       data: {
         code: "OPENROLLBACK_" + suffix.replace(/-/g, "").slice(0, 10).toUpperCase(),
@@ -698,6 +776,9 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
         headers: { authorization: "Bearer " + openingAdminToken }
       });
       assert.equal(apiCandidateDelete.status, 200);
+      await prisma.candidate.create({
+        data: { electionId: resultElection.id, candidateCode: "GLOBAL-SECOND-" + label, fullName: "Global Rule Candidate " + label }
+      });
 
       const adminAccount = await prisma.student.create({
         data: {

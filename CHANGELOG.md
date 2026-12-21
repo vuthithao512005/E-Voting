@@ -177,3 +177,11 @@
 - Thêm script deploy audit registry lên Sepolia hoặc Hardhat local.
 - Xuất chain ID, contract address, runtime code hash, transaction hash và block number.
 - Bổ sung lệnh npm, CI local deployment check và tài liệu cấu hình Backend/owner publisher.
+
+
+## [Unreleased] – Global/Group Rules và soft delete
+- Bổ sung phạm vi GLOBAL tự áp dụng theo phase và GROUP_ONLY chỉ áp dụng qua nhóm luật.
+- Rules Engine đánh giá luật toàn cục và cây luật theo nhóm, đồng thời snapshot riêng hai phần và tương thích snapshot cũ.
+- Bổ sung xóa mềm bằng deletedAt, ngừng áp dụng luật đã xóa, giữ nguyên dữ liệu/lịch sử và API khôi phục ở trạng thái tắt.
+- Bổ sung giao diện chọn scope, lọc trạng thái và khôi phục luật.
+- Gia cố thao tác mở bầu cử bằng transaction Serializable và kiểm thử rollback snapshot.
