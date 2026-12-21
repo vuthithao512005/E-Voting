@@ -745,7 +745,8 @@ function App() {
         });
         const historyData = await historyResponse.json();
         if (!historyResponse.ok) {
-          throw new Error(historyData.message || "Không thể đối chiếu trạng thái phiếu.");
+          setActionError(historyData.message || "Không thể đối chiếu trạng thái phiếu. Hãy kiểm tra kết nối và tải lại lịch sử tham gia trước khi thử gửi lại.");
+          return;
         }
 
         const confirmedParticipation = (Array.isArray(historyData.data) ? historyData.data : [])
