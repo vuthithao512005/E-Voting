@@ -26,6 +26,9 @@ const electionSchema = z.object({
 
 router.get("/", authenticate, async (req, res) => {
   const elections = await prisma.election.findMany({
+    where: req.user!.role === "STUDENT"
+      ? { eligibilities: { some: { studentId: req.user!.id } } }
+      : undefined,
     include: req.user!.role === "ADMIN"
       ? { candidates: true, _count: { select: { eligibilities: true, ballots: true, participations: true } } }
       : { candidates: true },
