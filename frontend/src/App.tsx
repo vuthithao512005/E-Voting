@@ -759,14 +759,20 @@ function App() {
         fetch(`${API_URL}/api/students`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API_URL}/api/classes`, { headers: { Authorization: `Bearer ${token}` } })
       ]);
-      const electionData = await electionResponse.json();
+      const [electionData, studentData, classData] = await Promise.all([
+        electionResponse.json(),
+        studentResponse.json(),
+        classResponse.json()
+      ]);
       if (!electionResponse.ok) throw new Error(electionData.message || "Không tải được dữ liệu bầu cử.");
+      if (!studentResponse.ok) throw new Error(studentData.message || "Không tải được danh sách sinh viên.");
+      if (!classResponse.ok) throw new Error(classData.message || "Không tải được danh sách lớp học.");
+
+      // Commit the dashboard data together so a failed request cannot leave a
+      // misleading mixture of fresh and stale sections on the admin screen.
       setElections(electionData.data || []);
-      if (studentResponse.ok) {
-        const studentData = await studentResponse.json();
-        setStudents(studentData.data || []);
-      }
-      if (classResponse.ok) { const classData = await classResponse.json(); setSchoolClasses(classData.data || []); }
+      setStudents(studentData.data || []);
+      setSchoolClasses(classData.data || []);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu tổng quan.");
     } finally {
