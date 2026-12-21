@@ -159,3 +159,10 @@ Mỗi khi hoàn thành một đầu việc:
 - Bỏ nhãn “Tài khoản đang hoạt động” khỏi hồ sơ vì giao diện chưa lấy trạng thái hoạt động từ một trường dữ liệu chuyên biệt; tránh hiển thị trạng thái không có căn cứ.
 - Phạm vi thay đổi chỉ nằm ở giao diện frontend/src/App.tsx; không sửa API, cơ sở dữ liệu, xác thực hoặc nghiệp vụ bỏ phiếu.
 - **Cần xác minh sau cập nhật:** tìm kiếm nhanh với các từ khóa “lịch sử”, “hồ sơ”, “lá phiếu”; kiểm tra lời chào ở hai vai trò ADMIN/STUDENT.
+
+
+## 3.6. Điều hướng nhanh từ tổng quan đến lá phiếu
+
+- Khi sinh viên chọn **Tham gia bỏ phiếu** trên thẻ cuộc bầu cử đang mở, giao diện lưu đúng mã cuộc bầu cử, xóa lựa chọn ứng viên cũ và chuyển sang trang Lá phiếu.
+- Với cuộc bầu cử chưa mở, đã kết thúc hoặc sinh viên đã bỏ phiếu, nút vẫn chỉ mở trang trạng thái chung, không tự chọn cuộc bầu cử để gửi phiếu.
+- Không thay đổi API hoặc quy tắc xác thực; Backend vẫn là nơi quyết định quyền và thời gian bỏ phiếu.
