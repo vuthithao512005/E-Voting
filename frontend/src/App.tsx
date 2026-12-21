@@ -79,6 +79,11 @@ function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [englishMode, setEnglishMode] = useState(false);
   const [voteStatuses, setVoteStatuses] = useState<Record<string, { eligible: boolean; hasVoted: boolean }>>({});
+  const [profileForm, setProfileForm] = useState({ fullName: "", email: "" });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [passwordSaving, setPasswordSaving] = useState(false);
+
   const [voteHistory, setVoteHistory] = useState<any[]>([]);
   const [voteHistoryLoading, setVoteHistoryLoading] = useState(false);
   const [voteHistoryError, setVoteHistoryError] = useState("");
@@ -886,6 +891,64 @@ function App() {
     };
   }, []);
 
+
+  async function saveStudentProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token || !user) return;
+    setActionMessage("");
+    setActionError("");
+    setProfileSaving(true);
+    try {
+      const response = await fetch(`${API_URL}/api/auth/me/profile`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ fullName: profileForm.fullName.trim(), email: profileForm.email.trim() })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể cập nhật hồ sơ.");
+      setUser(data.user);
+      setProfileForm({ fullName: data.user.fullName, email: data.user.email });
+      setActionMessage(data.message || "Cập nhật hồ sơ thành công.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không thể cập nhật hồ sơ.");
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
+  async function changeStudentPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionMessage("");
+    setActionError("");
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setActionError("Mật khẩu xác nhận không khớp.");
+      return;
+    }
+    if (passwordForm.newPassword.length < 8) {
+      setActionError("Mật khẩu mới phải có ít nhất 8 ký tự.");
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      const response = await fetch(`${API_URL}/api/auth/me/password`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể đổi mật khẩu.");
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setActionMessage(data.message || "Đổi mật khẩu thành công.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không thể đổi mật khẩu.");
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
+
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -1254,19 +1317,33 @@ function App() {
                 <p className="muted-note">Mã biên nhận chỉ xác nhận lượt tham gia. Hệ thống không hiển thị hoặc liên kết lịch sử này với lựa chọn ứng viên.</p>
               </section>}
 
+
               {activeSection === "Hồ sơ cá nhân" && !isAdmin && <section className="panel-card student-profile-panel">
-                <div className="panel-heading"><div><h3>Hồ sơ cá nhân</h3><p>Thông tin tài khoản sinh viên đang đăng nhập.</p></div></div>
+                <div className="panel-heading"><div><h3>Hồ sơ cá nhân</h3><p>Quản lý thông tin liên hệ và bảo mật tài khoản của bạn.</p></div></div>
                 <div className="student-profile-header">
                   <div className="student-profile-avatar">{(user.fullName || "S").trim().charAt(0).toLocaleUpperCase("vi-VN")}</div>
                   <div><h2>{user.fullName}</h2><p>{user.studentCode}</p></div>
                 </div>
-                <div className="student-profile-grid">
-                  <div><span>Mã sinh viên</span><strong>{user.studentCode}</strong></div>
-                  <div><span>Họ và tên</span><strong>{user.fullName}</strong></div>
-                  <div><span>Email</span><strong>{user.email || "Chưa cập nhật"}</strong></div>
-                  <div><span>Vai trò</span><strong>Sinh viên</strong></div>
-                </div>
-                <p className="muted-note">Thông tin hồ sơ hiện ở chế độ chỉ xem. Việc thay đổi mã sinh viên, email hoặc thông tin tài khoản cần được quản trị viên cập nhật để bảo đảm tính nhất quán dữ liệu.</p>
+                <form className="student-account-form" onSubmit={saveStudentProfile}>
+                  <h4>Thông tin cá nhân</h4>
+                  <div className="student-account-fields">
+                    <label>Mã sinh viên<input value={user.studentCode} disabled /></label>
+                    <label>Họ và tên<input required minLength={2} maxLength={120} value={profileForm.fullName || user.fullName} onChange={(e) => setProfileForm(current => ({ ...current, fullName: e.target.value }))} /></label>
+                    <label>Email<input required type="email" maxLength={254} value={profileForm.email || user.email} onChange={(e) => setProfileForm(current => ({ ...current, email: e.target.value }))} /></label>
+                    <label>Vai trò<input value="Sinh viên" disabled /></label>
+                  </div>
+                  <div className="student-account-actions"><button className="primary-button" type="submit" disabled={profileSaving}>{profileSaving ? "Đang lưu..." : "Lưu thay đổi"}</button></div>
+                </form>
+                <form className="student-account-form" onSubmit={changeStudentPassword}>
+                  <h4>Đổi mật khẩu</h4>
+                  <div className="student-account-fields">
+                    <label>Mật khẩu hiện tại<input type="password" autoComplete="current-password" required value={passwordForm.currentPassword} onChange={(e) => setPasswordForm(current => ({ ...current, currentPassword: e.target.value }))} /></label>
+                    <label>Mật khẩu mới<input type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={passwordForm.newPassword} onChange={(e) => setPasswordForm(current => ({ ...current, newPassword: e.target.value }))} /></label>
+                    <label>Xác nhận mật khẩu mới<input type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={passwordForm.confirmPassword} onChange={(e) => setPasswordForm(current => ({ ...current, confirmPassword: e.target.value }))} /></label>
+                  </div>
+                  <div className="student-account-actions"><button className="secondary-button" type="submit" disabled={passwordSaving}>{passwordSaving ? "Đang cập nhật..." : "Đổi mật khẩu"}</button></div>
+                  <p className="muted-note">Mật khẩu mới cần có ít nhất 8 ký tự. Hệ thống yêu cầu xác nhận mật khẩu hiện tại trước khi thay đổi.</p>
+                </form>
               </section>}
 
               {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card voting-workspace">
