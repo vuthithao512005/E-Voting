@@ -57,7 +57,7 @@ Tab “Kiểm thử luật” là mô phỏng/dry-run: quản trị viên chọn
 - Kiểm tra trường hợp thiếu dữ liệu, nhóm rỗng, luật tắt/đã xóa, luật GLOBAL, AND/OR/NOT/SEQUENCE, snapshot và rollback.
 - Kiểm tra API mở bầu cử: trường hợp đạt phải mở; trường hợp không đạt phải trả 409 và không đổi trạng thái.
 
-**Trạng thái:** các thay đổi Rules Engine đã được đẩy lên nhánh tính năng; PR #30 có CI thành công cho generate/test/build. Kiểm thử gần nhất trên máy phát triển ghi nhận 12/12 test và build backend/frontend thành công. Vẫn cần kiểm thử API với PostgreSQL thực tế và kiểm tra giao diện sau khi đồng bộ mã nguồn.
+**Trạng thái:** Global/Group scope, soft delete/restore và transaction mở bầu cử Serializable đã merge vào `main` qua PR #41. CI run #50798006933 xác nhận Prisma generate/migrate/build, 54/54 Backend tests, Frontend build và Blockchain build/test/deploy mô phỏng đều thành công. Còn rà soát giới hạn độ sâu/kích thước nhóm luật, kiểm thử tải và review bảo mật.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
