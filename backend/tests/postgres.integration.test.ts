@@ -691,9 +691,10 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       }
     });
     createdElectionIds.push(rollbackElection.id);
-    await prisma.candidate.create({
-      data: { electionId: rollbackElection.id, candidateCode: "ROLLBACK-1", fullName: "Rollback Candidate" }
-    });
+    await prisma.candidate.createMany({ data: [
+      { electionId: rollbackElection.id, candidateCode: "ROLLBACK-1", fullName: "Rollback Candidate One" },
+      { electionId: rollbackElection.id, candidateCode: "ROLLBACK-2", fullName: "Rollback Candidate Two" }
+    ] });
     const rollbackRule = await prisma.rule.create({
       data: {
         code: "OPENROLLBACK_" + suffix.replace(/-/g, "").slice(0, 10).toUpperCase(),
