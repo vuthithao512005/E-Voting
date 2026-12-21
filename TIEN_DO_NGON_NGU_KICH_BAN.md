@@ -71,9 +71,9 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 | Sao chép nhiều bản ghi | Đã triển khai | Sao chép các bản ghi đã chọn vào clipboard dưới dạng JSON. |
 | Nhập/xuất dữ liệu | Đã có/hoàn thiện | Nhập CSV/Excel; xuất danh sách sinh viên thành CSV hoặc JSON. |
 | Ẩn/hiện cột | Đã triển khai | Tùy chọn hiển thị mã, họ tên, email, lớp và vai trò. |
-| Phím tắt CRUD | Đã triển khai một phần | Alt + Shift + N: mở form thêm; Alt + Shift + F: focus tìm kiếm; Ctrl + Shift + E: xuất JSON. |
+| Phím tắt CRUD | Đã triển khai | Alt + Shift + N: thêm; Alt + Shift + U: sửa sinh viên đã chọn; Alt + Shift + D: xóa sinh viên đã chọn (có xác nhận); Alt + Shift + F: tìm kiếm; Ctrl + Shift + E: xuất JSON. Phím tắt không chạy khi đang nhập trong ô biểu mẫu. |
 
-**Lưu ý kiểm thử:** Các thay đổi giao diện và thao tác đã được ghi nhận trên GitHub. Cần chạy build Frontend và kiểm thử trực tiếp các thao tác với Backend/PostgreSQL trước khi xác nhận hoàn thành toàn bộ module. Phím tắt hiện hỗ trợ thao tác thêm, tìm kiếm và xuất; chưa gán phím tắt riêng cho sửa/xóa để tránh kích hoạt nhầm khi người dùng đang nhập biểu mẫu.
+**Lưu ý kiểm thử:** Các thay đổi giao diện và thao tác đã được ghi nhận trên GitHub. Cần chạy build Frontend và kiểm thử trực tiếp các thao tác với Backend/PostgreSQL trước khi xác nhận hoàn thành toàn bộ module. Chọn tất cả chỉ áp dụng cho các bản ghi trên trang hiện tại; bộ lọc tìm kiếm/lớp đưa phân trang về trang đầu. Sao chép một sinh viên không tự đặt mật khẩu mặc định; quản trị viên phải nhập mật khẩu tạm thời trước khi tạo tài khoản.
 
 ## 4. Các đầu việc tiếp theo theo thứ tự ưu tiên
 
