@@ -52,3 +52,9 @@ test("audit commitment rejects malformed salt and non-finite snapshot numbers", 
   assert.throws(() => createAuditCommitment(snapshot, "0x1234"));
   assert.throws(() => canonicalJson({ invalid: Number.NaN }));
 });
+
+
+test("audit verification returns false when the expected commitment differs", () => {
+  const payload = { snapshot, salt };
+  assert.equal(verifyAuditCommitment(payload, `0x${"99".repeat(32)}`), false);
+});
