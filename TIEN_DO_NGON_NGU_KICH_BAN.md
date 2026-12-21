@@ -173,3 +173,12 @@ Mỗi khi hoàn thành một đầu việc:
 - Khi đăng xuất, giao diện xóa lịch sử tham gia, lỗi tải lịch sử, biên nhận đang mở, trạng thái quyền bỏ phiếu và lựa chọn cuộc bầu cử/ứng viên đang chọn khỏi state phía trình duyệt.
 - Mục đích: tránh hiển thị tạm dữ liệu của tài khoản trước nếu một sinh viên khác đăng nhập trên cùng trình duyệt.
 - Không thay đổi dữ liệu lịch sử trên máy chủ hoặc bản ghi bỏ phiếu trong cơ sở dữ liệu.
+
+
+## 3.8. Giữ nguyên trang đang mở sau khi tải lại
+
+- Lưu tên trang hiện tại vào `sessionStorage` với khóa `evoting_active_section` khi người dùng đã đăng nhập.
+- Khi tải lại trình duyệt, khôi phục trang gần nhất thay vì luôn quay về **Tổng quan**.
+- Kiểm tra danh sách trang hợp lệ theo vai trò ADMIN/STUDENT; nếu trang đã lưu không thuộc quyền truy cập của tài khoản hiện tại thì chuyển về **Tổng quan**.
+- Khi đăng xuất, xóa khóa trang đã lưu để không mang trạng thái điều hướng sang tài khoản khác.
+- Chỉ lưu tên trang; không lưu token, dữ liệu cá nhân, lá phiếu hoặc lựa chọn ứng viên bổ sung vào khóa này.
