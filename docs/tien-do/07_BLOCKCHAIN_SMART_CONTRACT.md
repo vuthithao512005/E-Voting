@@ -100,11 +100,13 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - [x] Rà soát contract và xác định rủi ro công khai calldata/địa chỉ ví.
 - [x] Chọn PostgreSQL làm nguồn nghiệp vụ trong giai đoạn tích hợp đầu tiên.
 - [x] Đề xuất mô hình neo commitment kết quả có salt, không ghi từng phiếu.
-- [ ] Chốt schema dữ liệu và canonicalization.
-- [ ] Thiết kế contract audit commitment và kiểm thử.
-- [ ] Xây Backend adapter, hàng đợi/retry và lưu transaction receipt.
-- [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả.
-- [ ] Đánh giá bảo mật trước khi tuyên bố hoàn thiện.
+- [x] Chốt schema snapshot phiên bản 1, canonical JSON, salt CSPRNG và commitment có domain separation.
+- [x] Thiết kế contract audit commitment, phân quyền publisher và 7 kiểm thử Hardhat.
+- [x] Bổ sung Prisma model/migration cho trạng thái neo, mã tham chiếu, commitment, transaction hash/receipt và payload xác minh được mã hóa AES-256-GCM.
+- [x] Bổ sung Backend adapter ethers.js, kiểm tra chain ID, bytecode contract, quyền owner, commitment xung đột và số confirmation.
+- [ ] Bổ sung đối soát tự động cho giao dịch PENDING và API xác minh độc lập snapshot/salt với dữ liệu on-chain.
+- [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả sau khi cấu hình RPC, publisher key và contract address an toàn.
+- [ ] Đánh giá bảo mật, đặc biệt quy trình quản lý/backup khóa mã hóa và publisher key, trước khi tuyên bố hoàn thiện.
 
 
 ## Hợp đồng neo commitment kiểm toán kết quả
@@ -119,3 +121,14 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Có 7 kiểm thử Hardhat cho phân quyền, dữ liệu không hợp lệ, event, idempotency, tính bất biến và cô lập giữa các election.
 
 **Lưu ý:** Contract không thể tự biết Backend đã đóng election hoặc Rules Engine đã cho phép công bố. Đây là trách nhiệm của Backend và quy trình vận hành. Commitment cũng không chứng minh phép kiểm phiếu đúng; salt phải được tạo bằng CSPRNG và được bảo vệ ngoài blockchain.
+
+
+## Backend – neo commitment kết quả (đang triển khai)
+
+- Endpoint quản trị `POST /api/elections/:id/audit-anchor` chỉ hoạt động khi cuộc bầu cử đã CLOSED, số lượt tham gia khớp số lá phiếu và Rules Engine cho phép công bố kết quả.
+- Snapshot phiên bản 1 chỉ gồm số liệu tổng hợp và mã tham chiếu ứng viên được băm; không đưa mã sinh viên, lựa chọn từng cử tri, tên ứng viên, mã ứng viên hoặc địa chỉ ví lên Blockchain.
+- Salt 32 byte được tạo bằng CSPRNG; commitment dùng Keccak-256 với domain separation. Snapshot và salt được mã hóa AES-256-GCM trước khi lưu trong PostgreSQL; không lưu salt dạng rõ.
+- Backend kiểm tra chain ID, bytecode tại contract address và quyền owner trước khi gửi giao dịch. Chỉ chuyển trạng thái CONFIRMED sau khi transaction receipt thành công và đủ số confirmation cấu hình.
+- Bản ghi lưu trạng thái PENDING/CONFIRMED/FAILED, transaction hash, block number, chain ID và contract address. Gửi lại cùng commitment là idempotent; không ghi đè commitment khác.
+- Cấu hình RPC, publisher private key và AES key chỉ qua biến môi trường/secret manager; không commit khóa thật. Không bật publish nếu thiếu cấu hình.
+- Giới hạn hiện tại: chưa chạy testnet thật; giao dịch PENDING cần bước đối soát tiếp theo; khóa AES trong biến môi trường chỉ phù hợp giai đoạn phát triển, production cần KMS/HSM hoặc cơ chế quản lý bí mật tương đương.
