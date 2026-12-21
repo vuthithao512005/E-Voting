@@ -88,3 +88,30 @@ describe("ElectionAuditRegistry", function () {
     expect(await registry.commitments(secondElection)).to.equal(secondCommitment);
   });
 });
+
+
+  it("supports two-step publisher ownership transfer and rejects a zero owner", async function () {
+    const { registry, owner, other } = await deployRegistry();
+
+    await expect(
+      registry.transferOwnership(ethers.ZeroAddress)
+    ).to.be.revertedWithCustomError(registry, "InvalidOwner");
+
+    await registry.transferOwnership(other.address);
+    expect(await registry.owner()).to.equal(owner.address);
+    expect(await registry.pendingOwner()).to.equal(other.address);
+
+    await expect(
+      registry.connect(owner).acceptOwnership()
+    ).to.be.revertedWithCustomError(registry, "NotPendingOwner");
+
+    await expect(registry.connect(other).acceptOwnership())
+      .to.emit(registry, "OwnershipTransferred")
+      .withArgs(owner.address, other.address);
+
+    expect(await registry.owner()).to.equal(other.address);
+    expect(await registry.pendingOwner()).to.equal(ethers.ZeroAddress);
+    await expect(
+      registry.publishCommitment(ethers.id("election"), ethers.id("snapshot"))
+    ).to.be.revertedWithCustomError(registry, "Unauthorized");
+  });
