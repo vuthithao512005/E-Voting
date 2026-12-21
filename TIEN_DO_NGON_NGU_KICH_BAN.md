@@ -298,4 +298,4 @@ Mỗi khi hoàn thành một đầu việc:
 - RPC lỗi hoặc cấu hình chain/contract không khớp không làm thay đổi bản ghi; worker ghi log và tiếp tục ở chu kỳ sau.
 - Có cấu hình `AUDIT_RECONCILE_INTERVAL_MS` và `AUDIT_RECONCILE_BATCH_SIZE`; worker không chạy nếu chưa cấu hình Blockchain reader.
 - Bổ sung 4 unit tests cho trạng thái CONFIRMED, FAILED, PENDING và bỏ qua bản ghi khác chain/contract.
-- Trạng thái: đang triển khai trên nhánh `feat/audit-reconciliation-worker`; chờ CI.
+- Trạng thái: đã merge vào `main` qua PR #39 (commit `2417048`); CI run #50795121902 thành công ở Backend, Frontend và Blockchain; Backend 52/52 tests.
