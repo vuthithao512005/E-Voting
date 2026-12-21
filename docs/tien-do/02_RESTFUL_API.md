@@ -139,3 +139,9 @@ try { Invoke-RestMethod "$base/api/students" -Headers @{ Authorization = "Bearer
 - Thêm sinh viên vào danh sách đủ điều kiện, lấy danh sách, xóa quyền đủ điều kiện và thêm lại qua API.
 - Các request sử dụng JWT Admin và được kiểm tra trong luồng tích hợp mở election/công bố kết quả.
 - Chưa bao phủ mọi nhánh lỗi, nhập hàng loạt và các thao tác bị khóa sau khi đã có phiếu.
+
+
+## Khóa nghiệp vụ sau khi election mở (PostgreSQL 16, 21/12/2026)
+- Sau khi trạng thái chuyển sang `OPEN`, API từ chối thêm/sửa/xóa ứng viên, nhập ứng viên hàng loạt, thêm/xóa sinh viên đủ điều kiện và xóa election (HTTP 409).
+- Không cho phép chuyển election từ `OPEN` ngược về `DRAFT`/`SCHEDULED`; chỉ được đóng. Không cho phép đóng election khi chưa từng mở; election `CLOSED` không được mở lại.
+- CI kiểm tra các nhánh trên qua Express API và xác nhận dữ liệu không bị thay đổi giữa cuộc bầu cử.
