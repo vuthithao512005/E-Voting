@@ -63,7 +63,7 @@ Cấu hình các biến sau trong secret manager của môi trường Backend (k
 | `AUDIT_ENCRYPTION_KEY` | Khóa AES-256 ngẫu nhiên 32 byte, mã hóa hex 64 ký tự |
 | `AUDIT_CONFIRMATIONS` | Số confirmation yêu cầu, mặc định 2 |
 | `AUDIT_RECONCILE_INTERVAL_MS` | Chu kỳ worker, mặc định 60000 ms |
-| `AUDIT_RECONCILE_BATCH_SIZE` | Số bản ghi PENDING xử lý mỗi chu kỳ, mặc định 20 |
+| `AUDIT_RECONCILE_BATCH_SIZE` | Số bản ghi PENDING và CONFIRMED được kiểm tra mỗi chu kỳ, mặc định 20 |
 
 Sau khi cấu hình, khởi động lại Backend. Worker chỉ hoạt động khi có đủ RPC URL, chain ID, contract address và runtime code hash; API publish còn yêu cầu publisher key và AES key.
 
@@ -74,11 +74,12 @@ Sau khi cấu hình, khởi động lại Backend. Worker chỉ hoạt động k
 - Xác nhận `owner()` đúng bằng địa chỉ publisher.
 - Tạo một election thử nghiệm đã đóng, bảo đảm số lượt tham gia khớp số phiếu và Rules Engine cho phép công bố.
 - Gọi API neo từ trang Báo cáo Admin; đợi worker hoặc dùng nút đối soát.
+- Kiểm tra `blockNumber` và `blockHash` của giao dịch đã xác nhận. Worker định kỳ kiểm tra lại receipt/block canonical cho cả anchor PENDING và CONFIRMED; nếu receipt biến mất sau reorg, trạng thái được hạ về PENDING để đối soát lại.
 - Dùng nút xác minh để kiểm tra off-chain commitment và on-chain commitment.
 
 ## 6. Giới hạn an toàn
 
 - CI chỉ chạy deploy trên Hardhat mô phỏng; chưa thực hiện deploy Sepolia thật.
 - Commitment không chứng minh quy trình kiểm phiếu đúng, không cung cấp ZKP và không làm prototype bỏ phiếu hiện tại trở thành ẩn danh.
-- Không dùng cho bầu cử thật trước khi kiểm thử reorg/RPC timeout, review threat model và đánh giá độc lập.
+- Worker đã có logic kiểm tra canonical block hash và hạ trạng thái khi receipt biến mất, nhưng vẫn cần integration test tạo reorg thực tế trên local chain/testnet, kiểm thử RPC timeout và review threat model trước khi dùng cho môi trường thật.
 - Production cần KMS/HSM hoặc secret manager phù hợp để bảo vệ publisher key và AES key; phải có quy trình backup/rotation.
