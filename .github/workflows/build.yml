@@ -90,7 +90,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p logs
-          printf '%s\\n' '{"timestamp":"2026-12-21T10:00:00.000Z","requestId":"ci-1","method":"GET","path":"/api/health","statusCode":200,"durationMs":10}' '{"timestamp":"2026-12-21T10:00:01.000Z","requestId":"ci-2","method":"GET","path":"/api/health","statusCode":200,"durationMs":30}' '{"timestamp":"2026-12-21T10:00:02.000Z","requestId":"ci-3","method":"POST","path":"/api/auth/login","statusCode":401,"durationMs":5}' 'not-json' > logs/requests-2026-12-21.log
+          printf '%s\n' '{"timestamp":"2026-12-21T10:00:00.000Z","requestId":"ci-1","method":"GET","path":"/api/health","statusCode":200,"durationMs":10}' '{"timestamp":"2026-12-21T10:00:01.000Z","requestId":"ci-2","method":"GET","path":"/api/health","statusCode":200,"durationMs":30}' '{"timestamp":"2026-12-21T10:00:02.000Z","requestId":"ci-3","method":"POST","path":"/api/auth/login","statusCode":401,"durationMs":5}' 'not-json' > logs/requests-2026-12-21.log
           npm run report:requests
           REPORT_FILE="$(find reports -maxdepth 1 -type f -name 'request-summary-*.csv' -print -quit)"
           test -s "$REPORT_FILE"
