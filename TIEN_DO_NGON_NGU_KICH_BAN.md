@@ -573,3 +573,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Chụp cố định electionId/candidateId tại thời điểm xác nhận; luồng gửi phiếu và đối chiếu biên nhận không bị lệch sang cuộc bầu cử khác nếu người dùng đổi lựa chọn trong lúc request đang chạy.
 - Khóa được giải phóng trong finally cho cả trường hợp thành công, lỗi hoặc đối chiếu thất bại; Backend unique constraint vẫn là lớp chống ghi nhận trùng cuối cùng.
 - Trạng thái: chờ CI; kiểm thử thao tác nhanh trên trình duyệt vẫn cần thực hiện.
+
+
+## 3.49. Giữ lựa chọn mới khi request bỏ phiếu cũ hoàn tất
+
+- Khi Student đang gửi phiếu cho cuộc bầu cử A, giao diện vẫn cho phép chuyển sang cuộc bầu cử B; request và bước đối chiếu biên nhận tiếp tục gắn với A.
+- Trước đây, khi request A thành công hoặc đối chiếu được biên nhận, Frontend xóa selectedCandidateId vô điều kiện. Nếu Student đã chọn ứng viên ở B trong lúc chờ, lựa chọn mới có thể bị xóa nhầm.
+- Chuyển sang cập nhật state theo điều kiện: chỉ xóa candidateId nếu lựa chọn hiện tại vẫn chính là ứng viên đã gửi cho A; không ảnh hưởng lựa chọn khác vừa được chọn.
+- Cần kiểm thử trình duyệt với request chậm và chuyển A → B; CI build không thay thế kiểm thử thao tác thực tế.
