@@ -233,6 +233,120 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(executionRows.length, 1);
     assert.equal(executionRows[0].passed, true);
     assert.deepEqual(executionRows[0].context, { election: { candidateCount: 3 } });
+    // Exercise the election-opening API: a passing rule opens and locks; a failing rule blocks and unlocks.
+    const openingAdminToken = jwt.sign(
+      { studentCode: student.studentCode, role: "ADMIN" },
+      env.JWT_SECRET,
+      { subject: student.id, expiresIn: "5m" }
+    );
+    const apiBaseUrl = new URL(voteUrl).origin;
+    const openingPassElection = await prisma.election.create({
+      data: {
+        title: "Opening Rules Pass " + suffix,
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(openingPassElection.id);
+    await prisma.candidate.createMany({
+      data: [1, 2, 3].map(index => ({
+        electionId: openingPassElection.id,
+        candidateCode: "PASS-" + index,
+        fullName: "Opening Pass Candidate " + index
+      }))
+    });
+    const openingPassRule = await prisma.rule.create({
+      data: {
+        code: "OPENPASS_" + suffix.replace(/-/g, "").slice(0, 12).toUpperCase(),
+        name: "At least three candidates",
+        phase: "BEFORE_ELECTION_OPEN",
+        failureMessage: "Election needs at least three candidates.",
+        conditions: { create: [{ field: "election.candidateCount", operator: "GREATER_THAN_OR_EQUAL", value: 3, conditionOrder: 0 }] }
+      }
+    });
+    createdRuleIds.push(openingPassRule.id);
+    const openingPassGroup = await prisma.ruleGroup.create({
+      data: {
+        name: "Opening pass group " + suffix,
+        phase: "BEFORE_ELECTION_OPEN",
+        operator: "AND",
+        items: { create: [{ ruleId: openingPassRule.id, executionOrder: 0 }] }
+      }
+    });
+    createdRuleGroupIds.push(openingPassGroup.id);
+    await prisma.electionRuleSet.create({
+      data: { electionId: openingPassElection.id, openGroupId: openingPassGroup.id }
+    });
+    const openingPassResponse = await fetch(apiBaseUrl + "/api/elections/" + openingPassElection.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ status: "OPEN" })
+    });
+    assert.equal(openingPassResponse.status, 200);
+    const [openedElection, openedRuleSet, openedVersionCount, openedExecutions] = await Promise.all([
+      prisma.election.findUniqueOrThrow({ where: { id: openingPassElection.id } }),
+      prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: openingPassElection.id } }),
+      prisma.ruleVersion.count({ where: { ruleSet: { electionId: openingPassElection.id } } }),
+      prisma.ruleExecution.findMany({ where: { electionId: openingPassElection.id } })
+    ]);
+    assert.equal(openedElection.status, "OPEN");
+    assert.equal(openedRuleSet.isLocked, true);
+    assert.equal(openedVersionCount, 1);
+    assert.equal(openedExecutions.length, 1);
+    assert.equal(openedExecutions[0].passed, true);
+
+    const openingFailElection = await prisma.election.create({
+      data: {
+        title: "Opening Rules Fail " + suffix,
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(openingFailElection.id);
+    await prisma.candidate.create({
+      data: { electionId: openingFailElection.id, candidateCode: "FAIL-1", fullName: "Opening Fail Candidate" }
+    });
+    const openingFailRule = await prisma.rule.create({
+      data: {
+        code: "OPENFAIL_" + suffix.replace(/-/g, "").slice(0, 12).toUpperCase(),
+        name: "At least six candidates",
+        phase: "BEFORE_ELECTION_OPEN",
+        failureMessage: "Election needs at least six candidates.",
+        conditions: { create: [{ field: "election.candidateCount", operator: "GREATER_THAN_OR_EQUAL", value: 6, conditionOrder: 0 }] }
+      }
+    });
+    createdRuleIds.push(openingFailRule.id);
+    const openingFailGroup = await prisma.ruleGroup.create({
+      data: {
+        name: "Opening fail group " + suffix,
+        phase: "BEFORE_ELECTION_OPEN",
+        operator: "AND",
+        items: { create: [{ ruleId: openingFailRule.id, executionOrder: 0 }] }
+      }
+    });
+    createdRuleGroupIds.push(openingFailGroup.id);
+    await prisma.electionRuleSet.create({
+      data: { electionId: openingFailElection.id, openGroupId: openingFailGroup.id }
+    });
+    const openingFailResponse = await fetch(apiBaseUrl + "/api/elections/" + openingFailElection.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ status: "OPEN" })
+    });
+    assert.equal(openingFailResponse.status, 409);
+    const [blockedElection, blockedRuleSet, blockedVersionCount, blockedExecutions] = await Promise.all([
+      prisma.election.findUniqueOrThrow({ where: { id: openingFailElection.id } }),
+      prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: openingFailElection.id } }),
+      prisma.ruleVersion.count({ where: { ruleSet: { electionId: openingFailElection.id } } }),
+      prisma.ruleExecution.findMany({ where: { electionId: openingFailElection.id } })
+    ]);
+    assert.equal(blockedElection.status, "DRAFT");
+    assert.equal(blockedRuleSet.isLocked, false);
+    assert.equal(blockedVersionCount, 0);
+    assert.equal(blockedExecutions.length, 1);
+    assert.equal(blockedExecutions[0].passed, false);
   } finally {
     if (createdRuleGroupIds.length) {
       await prisma.ruleGroup.deleteMany({ where: { id: { in: createdRuleGroupIds } } });
