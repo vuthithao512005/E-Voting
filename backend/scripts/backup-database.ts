@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { mkdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
