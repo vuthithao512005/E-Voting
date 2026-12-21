@@ -80,24 +80,26 @@ export type AuditReadConfig = {
 
 async function connectReadOnly(config: AuditReadConfig) {
   const provider = new JsonRpcProvider(config.rpcUrl);
-  const network = await provider.getNetwork();
-  if (network.chainId !== BigInt(config.chainId)) {
-    await provider.destroy();
-    throw new Error(`AUDIT_CHAIN_MISMATCH: Expected chain ${config.chainId}, received ${network.chainId}.`);
+  try {
+    const network = await provider.getNetwork();
+    if (network.chainId !== BigInt(config.chainId)) {
+      throw new Error(`AUDIT_CHAIN_MISMATCH: Expected chain ${config.chainId}, received ${network.chainId}.`);
+    }
+    const code = await provider.getCode(config.contractAddress);
+    if (!code || code === "0x") {
+      throw new Error("AUDIT_CONTRACT_NOT_DEPLOYED: No contract bytecode at configured address.");
+    }
+    if (keccak256(code).toLowerCase() !== config.contractCodeHash.toLowerCase()) {
+      throw new Error("AUDIT_CONTRACT_CODE_MISMATCH: Deployed runtime bytecode does not match the configured allowlisted hash.");
+    }
+    return {
+      provider,
+      contract: new Contract(config.contractAddress, AUDIT_ABI, provider) as any
+    };
+  } catch (error) {
+    provider.destroy();
+    throw error;
   }
-  const code = await provider.getCode(config.contractAddress);
-  if (!code || code === "0x") {
-    await provider.destroy();
-    throw new Error("AUDIT_CONTRACT_NOT_DEPLOYED: No contract bytecode at configured address.");
-  }
-  if (keccak256(code).toLowerCase() !== config.contractCodeHash.toLowerCase()) {
-    await provider.destroy();
-    throw new Error("AUDIT_CONTRACT_CODE_MISMATCH: Deployed runtime bytecode does not match the configured allowlisted hash.");
-  }
-  return {
-    provider,
-    contract: new Contract(config.contractAddress, AUDIT_ABI, provider) as any
-  };
 }
 
 export async function readOnChainElectionCommitment(
