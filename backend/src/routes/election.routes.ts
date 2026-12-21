@@ -843,9 +843,18 @@ router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, r
     return res.status(409).json({ message: "Cấu hình chain hoặc Smart Contract khác với bản ghi kiểm toán; từ chối xác minh trên mạng khác." });
   }
 
-  const payload = decryptVerificationPayload(anchor.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
+  let payload;
+  try {
+    payload = decryptVerificationPayload(anchor.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
+  } catch {
+    return res.status(409).json({
+      data: { offChainValid: false, onChainMatches: false, verified: false, status: anchor.status },
+      message: "Không thể giải mã payload kiểm toán hoặc dữ liệu xác minh đã bị thay đổi."
+    });
+  }
   const snapshotReferenceMatches = payload.snapshot.electionRef === anchor.electionRef;
-  const offChainValid = snapshotReferenceMatches && verifyAuditCommitment(payload, anchor.commitment);
+  const snapshotVersionMatches = payload.snapshot.version === anchor.snapshotVersion;
+  const offChainValid = snapshotReferenceMatches && snapshotVersionMatches && verifyAuditCommitment(payload, anchor.commitment);
   const onChain = await readOnChainElectionCommitment({
     rpcUrl: env.AUDIT_RPC_URL!,
     chainId: env.AUDIT_CHAIN_ID!,
