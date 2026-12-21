@@ -145,3 +145,17 @@ Không coi API integration test là kiểm thử giao diện hoặc kiểm toán
 | AUDIT-PUBLISH-HTTP-05 | Kiểm tra response POST | Không trả encryptedVerificationData hoặc salt xác minh | Chờ CI |
 
 Kiểm thử này đi qua Express HTTP route và middleware; chưa thay thế kiểm thử UI trên trình duyệt hoặc đánh giá bảo mật độc lập.
+
+## Checklist — Làm mới trạng thái bỏ phiếu và chỉnh sửa hồ sơ
+
+**Trạng thái:** Đã cập nhật giao diện; cần xác nhận trên trình duyệt sau khi triển khai bản mới.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| STUDENT-VOTE-REFRESH-01 | Mở trang Lá phiếu và nhấn “Làm mới trạng thái” | Danh sách cuộc bầu cử và trạng thái đủ điều kiện/đã bỏ phiếu được tải lại từ Backend | Chưa chạy UI |
+| STUDENT-VOTE-REFRESH-02 | Nhấn làm mới liên tiếp khi yêu cầu trước chưa hoàn tất | Nút bị khóa trong lúc tải; không tạo nhiều thao tác làm mới đồng thời từ nút | Chưa chạy UI |
+| STUDENT-VOTE-REFRESH-03 | Sau khi gửi phiếu hoặc gặp lỗi mạng, làm mới trang Lá phiếu | Trạng thái bỏ phiếu phản ánh dữ liệu Backend; lịch sử tham gia được tải lại | Chưa chạy UI |
+| STUDENT-PROFILE-INPUT-01 | Xóa nội dung trường họ tên/email rồi nhập giá trị mới | Trường giữ đúng nội dung đang nhập, không tự khôi phục giá trị cũ giữa chừng | Chưa chạy UI |
+| STUDENT-PROFILE-INPUT-02 | Để trống trường bắt buộc rồi lưu | Trình duyệt chặn gửi form; không ghi đè thông tin trên Backend | Chưa chạy UI |
+
+Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
