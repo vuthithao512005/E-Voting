@@ -508,3 +508,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Khi kết quả được phép trả về, kiểm tra tổng số phiếu và số lượt tham gia; xác nhận payload không chứa danh sách lượt tham gia hoặc mã sinh viên của người bỏ phiếu.
 - Giữ nguyên chính sách hiện tại: kết quả tổng hợp chỉ dành cho Admin và chỉ sau khi cuộc bầu cử đóng. Chưa thay đổi chính sách hiển thị kết quả cho Student.
 - CI sẽ chạy PostgreSQL integration test; kiểm thử này xác nhận API và payload, không thay thế kiểm thử giao diện trên trình duyệt.
+
+
+## 3.41. Kiểm thử HTTP cho quyền truy cập audit anchor
+
+- Mở rộng audit Blockchain integration test để khởi chạy Express app trên cổng ngẫu nhiên và gọi endpoint thật `GET /api/elections/:id/audit-anchor`.
+- Kiểm tra request ẩn danh nhận HTTP 401; Student nhận HTTP 403; Admin nhận HTTP 200 với trạng thái `CONFIRMED` và transaction hash khớp bản ghi PostgreSQL.
+- Kiểm tra response không trả `encryptedVerificationData` hoặc salt xác minh.
+- Đây là kiểm thử API qua middleware JWT và PostgreSQL sau khi publisher/worker đối soát trên Hardhat; chưa phải kiểm thử toàn bộ thao tác publish qua HTTP, kiểm thử giao diện hay kiểm toán bảo mật độc lập.
+- **Trạng thái:** Chờ CI.
