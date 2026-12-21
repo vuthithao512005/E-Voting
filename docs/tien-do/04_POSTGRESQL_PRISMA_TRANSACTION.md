@@ -16,10 +16,16 @@
 - Sinh Prisma Client sau thay đổi schema.
 - Kiểm tra dữ liệu trước/sau transaction và trường hợp rollback.
 
-**Kiểm thử PostgreSQL trên CI:** workflow khởi tạo PostgreSQL 16 dùng riêng cho từng lần chạy, thực thi `prisma migrate deploy`, sau đó chạy integration test thật với Prisma. Test xác nhận unique constraint của Eligibility và VoteParticipation, ràng buộc Candidate phải thuộc đúng Election khi tạo Ballot, và transaction rollback không để lại Election đã tạo dở. Dữ liệu test dùng mã ngẫu nhiên và được xóa trong `finally`; không kết nối database local của người phát triển.
+**Kiểm thử PostgreSQL trên CI:** workflow khởi tạo PostgreSQL 16 dùng riêng cho từng lần chạy, thực thi `prisma migrate deploy`, sau đó chạy integration test thật với Prisma. Test xác nhận unique constraint của Eligibility và VoteParticipation, ràng buộc Candidate phải thuộc đúng Election khi tạo Ballot, transaction rollback, API bỏ phiếu đồng thời (hai request cùng sinh viên chỉ có một request 201 và một request 409; database có đúng một lượt tham gia và một lá phiếu), cùng vòng đời Rules snapshot/RuleExecution. Dữ liệu test dùng mã ngẫu nhiên và được xóa trong `finally`; không kết nối database local của người phát triển.
 
-**Còn làm:** kiểm thử các luồng API CRUD/bỏ phiếu thực tế, request đồng thời, transaction của quy trình mở election/Rules, backup/restore và triển khai an toàn.
+**Còn làm:** mở rộng kiểm thử CRUD và API mở election theo transaction/rollback; kiểm thử backup/restore độc lập (đang được bổ sung vào CI) và triển khai an toàn.
 
 ## Nhật ký cập nhật
 - 21/12/2026: CI bổ sung PostgreSQL 16 tạm thời, chạy migration và integration test constraint/rollback; workflow hoàn thành Success.
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
+
+
+## Kiểm thử PostgreSQL bổ sung – 21/12/2026
+- Bỏ phiếu đồng thời qua Express: hai request gửi cùng lúc với cùng tài khoản; kết quả mong đợi và đã xác nhận là HTTP 201/409, `VoteParticipation` = 1 và `Ballot` = 1.
+- Rules Engine: tạo Rule, RuleCondition, RuleGroup, ElectionRuleSet; khóa và lưu RuleVersion; sửa điều kiện gốc sau khóa; đánh giá vẫn dùng snapshot cũ; lưu RuleExecution và context vào PostgreSQL; gọi khóa lần hai không tạo thêm version.
+- Workflow PostgreSQL 16: migrate deploy, backend build, frontend build và toàn bộ test đều thành công.
