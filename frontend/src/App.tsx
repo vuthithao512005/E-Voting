@@ -912,6 +912,15 @@ function App() {
     setStudentCode("");
     setPassword("");
     setError("");
+    setVoteHistory([]);
+    setVoteHistoryError("");
+    setVoteHistoryLoading(false);
+    setVoteReceipt(null);
+    setVoteStatuses({});
+    setSelectedVoteElectionId("");
+    setSelectedCandidateId("");
+    setActionMessage("");
+    setActionError("");
   }
 
   if (checking) {
