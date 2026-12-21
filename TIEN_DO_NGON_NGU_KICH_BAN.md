@@ -85,7 +85,7 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 | P0 | Viết bộ kiểm thử cho API và bỏ phiếu | Có test cho quyền truy cập, token, CRUD, bỏ phiếu trùng, gửi đồng thời, trạng thái bầu cử và rollback. |
 | P1 | Hoàn thiện Automation bằng Node.js | CI đã xác nhận retention backup quá hạn, backup PostgreSQL 16, từ chối restore khi tên xác nhận sai, restore thành công vào database tạm riêng và xuất CSV request report đúng với log mẫu. Còn lịch tự động và kiểm thử vận hành trên môi trường triển khai. |
 | P1 | Hoàn thiện test Rules Engine | Đã có 10 test đơn vị AND/OR/NOT/SEQUENCE, 3 test mock Prisma và test PostgreSQL thật cho snapshot, khóa idempotent, RuleExecution, API mở election đạt/không đạt, rollback transaction khi lỗi PostgreSQL và API công bố kết quả theo snapshot đạt/không đạt; còn rà soát giới hạn độ sâu/kích thước nhóm luật. |
-| P2 | Phát triển Smart Contract | Prototype bỏ phiếu có 13 test Mocha; `ElectionAuditRegistry.sol` có 7 test; Backend neo (PR #36), API đối soát/xác minh (PR #37), worker (PR #39), script deploy Registry (PR #40), giao diện Admin (PR #38) đã merge. Đang bổ sung theo dõi reorg và block hash canonical; còn testnet, KMS/HSM và đánh giá bảo mật. |
+| P2 | Phát triển Smart Contract | Prototype bỏ phiếu có 13 test Mocha; `ElectionAuditRegistry.sol` có 7 test; Backend neo (PR #36), API đối soát/xác minh (PR #37), UI (PR #38), worker (PR #39), deploy Registry (PR #40), Global/Group Rules (PR #41), gia cố UI kiểm toán (PR #42) và theo dõi reorg (PR #44) đã merge. CI PR #44: Backend 56/56 tests, Frontend build và Blockchain build/test/deploy mô phỏng đều pass. Còn reorg integration test, testnet, KMS/HSM và đánh giá bảo mật. |
 | P2 | Tích hợp ethers.js | Backend gửi giao dịch, nhận transaction hash, theo dõi receipt/trạng thái và xử lý lỗi RPC. |
 | P2 | Kiểm thử và tài liệu cuối kỳ | API docs, báo cáo học phần, hướng dẫn demo và video demo. |
 
@@ -340,4 +340,4 @@ Mỗi khi hoàn thành một đầu việc:
 - API Admin reconcile cho phép kiểm tra lại cả bản ghi CONFIRMED; giao diện hiển thị block hash để quản trị viên đối chiếu.
 - Bổ sung tests cho reorg làm mất receipt và transaction được re-include ở block mới.
 - Giới hạn: chưa có integration test tạo reorg thực tế trên local chain; worker nhiều replica cần distributed lock/claim nếu triển khai scale-out.
-- Trạng thái: đang triển khai trên nhánh `feat/audit-reorg-monitoring`; chờ CI.
+- Trạng thái: đã merge vào `main` qua PR #44 (commit `cacc21b`). CI run #50801894622 thành công: Backend 56/56 tests, Frontend build và Blockchain build/test/deploy mô phỏng đều pass.
