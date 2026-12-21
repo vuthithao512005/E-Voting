@@ -104,8 +104,13 @@ jobs:
           PGPORT: "5432"
           PGUSER: postgres
           PGPASSWORD: postgres
+          BACKUP_RETENTION_DAYS: "14"
         run: |
+          mkdir -p backups
+          touch backups/evoting-2000-01-01T00-00-00-000Z.dump
+          touch -d "20 days ago" backups/evoting-2000-01-01T00-00-00-000Z.dump
           npm run db:backup
+          test ! -e backups/evoting-2000-01-01T00-00-00-000Z.dump
           BACKUP_FILE="$(find backups -maxdepth 1 -type f -name '*.dump' -print -quit)"
           test -n "$BACKUP_FILE"
           test -s "$BACKUP_FILE"
