@@ -19,9 +19,9 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
   for (const key of requiredEnv) assert.ok(process.env[key], key + " must be configured for the audit integration test.");
 
   const { prisma } = await import("../src/config/database.js");
+  const { createAuditCommitment, encryptVerificationPayload } =
+    await import("../src/modules/audit/audit-commitment.js");
   const {
-    createAuditCommitment,
-    encryptVerificationPayload,
     publishElectionCommitment,
     readOnChainElectionCommitment,
     reconcileElectionAuditTransaction
