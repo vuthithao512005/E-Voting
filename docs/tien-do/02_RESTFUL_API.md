@@ -112,3 +112,9 @@ try { Invoke-RestMethod "$base/api/students" -Headers @{ Authorization = "Bearer
 - 21/12/2026: Thêm 6 kiểm thử HTTP ở cấp Express app cho xác thực, phân quyền và validation; CI thành công.
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
 - 21/12/2026: Bổ sung ma trận endpoint theo router, quyền truy cập, status chính và checklist kiểm thử PowerShell.
+
+
+## Bằng chứng kiểm thử bổ sung (21/12/2026)
+- CI PostgreSQL 16 chạy API bỏ phiếu thật qua Express với hai request đồng thời cho cùng sinh viên: một request thành công HTTP 201, request còn lại HTTP 409.
+- Kiểm tra database sau request: đúng một `VoteParticipation`, một `Ballot`; response chỉ trả `receiptId`, không trả `ballotId`.
+- 6 test HTTP cấp Express tiếp tục kiểm tra 400/401/403. Các test này không thay thế kiểm thử E2E trình duyệt.
