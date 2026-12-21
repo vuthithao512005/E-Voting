@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
+import { createServer, type Server } from "node:http";
+import jwt from "jsonwebtoken";
 import { keccak256, toUtf8Bytes } from "ethers";
+import app from "../src/app.js";
+import { env } from "../src/config/env.js";
 
 const integrationEnabled = process.env.EVOTING_AUDIT_BLOCKCHAIN_INTEGRATION === "1";
 
@@ -31,7 +35,9 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
   const suffix = randomUUID();
   let classId: string | undefined;
   let studentId: string | undefined;
+  let adminId: string | undefined;
   let electionId: string | undefined;
+  let httpServer: Server | undefined;
 
   const chainId = Number(process.env.AUDIT_CHAIN_ID);
   const rpcUrl = process.env.AUDIT_RPC_URL!;
@@ -71,6 +77,18 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
       }
     });
     studentId = student.id;
+
+    const admin = await prisma.student.create({
+      data: {
+        classId,
+        studentCode: "AUDITADMIN" + suffix.slice(0, 6),
+        fullName: "Audit Integration Admin",
+        email: "audit-admin-" + suffix + "@example.test",
+        passwordHash: "integration-test-only",
+        role: "ADMIN"
+      }
+    });
+    adminId = admin.id;
 
     const election = await prisma.election.create({
       data: {
@@ -174,9 +192,56 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
     assert.equal(storedAnchor.transactionHash, submittedTransactionHash);
     assert.equal(storedAnchor.blockNumber, BigInt(published.blockNumber!));
     assert.equal(storedAnchor.blockHash?.toLowerCase(), published.blockHash!.toLowerCase());
+
     assert.ok(storedAnchor.confirmedAt instanceof Date);
+
+    // Exercise the real Express audit-anchor endpoint, not only publisher/worker functions.
+    const studentToken = jwt.sign(
+      { studentCode: student.studentCode, role: "STUDENT" },
+      env.JWT_SECRET,
+      { subject: student.id, expiresIn: "5m" }
+    );
+    const adminToken = jwt.sign(
+      { studentCode: admin.studentCode, role: "ADMIN" },
+      env.JWT_SECRET,
+      { subject: admin.id, expiresIn: "5m" }
+    );
+    httpServer = createServer(app);
+    await new Promise<void>((resolve, reject) => {
+      httpServer!.once("error", reject);
+      httpServer!.listen(0, "127.0.0.1", resolve);
+    });
+    const address = httpServer.address();
+    assert.ok(address && typeof address !== "string");
+    const anchorUrl = `http://127.0.0.1:${address.port}/api/elections/${election.id}/audit-anchor`;
+
+    const anonymousResponse = await fetch(anchorUrl);
+    assert.equal(anonymousResponse.status, 401);
+
+    const studentResponse = await fetch(anchorUrl, {
+      headers: { authorization: "Bearer " + studentToken }
+    });
+    assert.equal(studentResponse.status, 403);
+
+    const adminResponse = await fetch(anchorUrl, {
+      headers: { authorization: "Bearer " + adminToken }
+    });
+    assert.equal(adminResponse.status, 200);
+    const adminBody = await adminResponse.json() as {
+      data?: {
+        status?: string;
+        transactionHash?: string;
+        encryptedVerificationData?: string;
+      };
+    };
+    assert.equal(adminBody.data?.status, "CONFIRMED");
+    assert.equal(adminBody.data?.transactionHash, submittedTransactionHash);
+    assert.equal(adminBody.data?.encryptedVerificationData, undefined,
+      "The HTTP response must not expose encrypted verification payload or its salt.");
   } finally {
+    if (httpServer) await new Promise<void>(resolve => httpServer!.close(() => resolve()));
     if (electionId) await prisma.election.deleteMany({ where: { id: electionId } });
+    if (adminId) await prisma.student.deleteMany({ where: { id: adminId } });
     if (studentId) await prisma.student.deleteMany({ where: { id: studentId } });
     if (classId) await prisma.class.deleteMany({ where: { id: classId } });
     await prisma.$disconnect();
