@@ -545,7 +545,7 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 
 
 ### 3.45. Sửa cấu hình API cho quản lý lớp học
-- Chuyển toàn bộ request trong `ClassesManagement` sang dùng `VITE_API_URL`, mặc định `http://localhost:3000`, đồng bộ với cấu hình của ứng dụng.
-- Tránh trường hợp các màn hình khác gọi đúng API trên môi trường triển khai nhưng màn hình quản lý lớp vẫn gọi cố định localhost.
+- Chuyển toàn bộ request trong `ClassesManagement`, `ElectionAuditPanel` và `RulesManagement` sang dùng `VITE_API_URL`, mặc định `http://localhost:3000`, đồng bộ với cấu hình của ứng dụng.
+- Loại bỏ cấu hình API hardcode riêng lẻ ở các màn hình quản lý lớp, kiểm toán Blockchain và quản lý Rules; tránh lỗi khi triển khai frontend và backend ở hai host khác nhau.
 - Nút lưu lớp hiển thị đúng hành động thêm mới hoặc cập nhật khi đang sửa.
 - Trạng thái: đã cập nhật mã nguồn; chờ CI. Cần kiểm tra thủ công trên môi trường có API URL khác localhost.
