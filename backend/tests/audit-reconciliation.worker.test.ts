@@ -109,6 +109,7 @@ test("worker skips records pinned to a different chain or contract", async () =>
   const fixture = dependencies(anchor, {
     status: "CONFIRMED",
     blockNumber: 120,
+    blockHash: "0x" + "66".repeat(32),
     confirmations: 2,
     onChainCommitment: anchor.commitment
   });
