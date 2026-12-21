@@ -517,3 +517,14 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Kiểm tra response không trả `encryptedVerificationData` hoặc salt xác minh.
 - Đây là kiểm thử API qua middleware JWT và PostgreSQL sau khi publisher/worker đối soát trên Hardhat; chưa phải kiểm thử toàn bộ thao tác publish qua HTTP, kiểm thử giao diện hay kiểm toán bảo mật độc lập.
 - **Trạng thái:** Chờ CI.
+
+
+## 3.42. Kiểm thử publish commitment qua HTTP trong môi trường CI
+
+- Mở rộng audit Blockchain integration test để gọi trực tiếp POST /api/elections/:id/audit-anchor qua Express HTTP server.
+- Dùng một cuộc bầu cử CLOSED với snapshot rỗng nhưng nhất quán (0 cử tri đủ điều kiện, 0 lượt tham gia, 0 lá phiếu) để kiểm thử đường đi publish thực tế mà không tạo dữ liệu bỏ phiếu giả.
+- Kiểm tra ẩn danh nhận 401, Student nhận 403; Admin nhận 200 và commitment được publish lên Hardhat, xác nhận và lưu vào PostgreSQL.
+- Gọi POST lần hai để xác nhận tính idempotent: dùng lại anchor đã CONFIRMED, transaction hash không đổi và chỉ có một bản ghi anchor.
+- Kiểm tra response không làm lộ dữ liệu mã hóa hoặc salt xác minh. CI tạo khóa mã hóa thử nghiệm tạm thời cho job; không dùng khóa production.
+- Giới hạn: đây là tích hợp HTTP–Backend–Hardhat–PostgreSQL trong CI, không phải kiểm thử trình duyệt, kiểm toán hợp đồng thông minh độc lập hoặc chứng nhận bảo mật production.
+- Trạng thái: Chờ CI.
