@@ -719,6 +719,14 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
 
   if (!anchor) return res.status(500).json({ message: "Không thể khởi tạo bản ghi kiểm toán." });
   if (anchor.status !== "CONFIRMED") {
+    if (
+      anchor.snapshotVersion !== 1 ||
+      anchor.chainId !== BigInt(env.AUDIT_CHAIN_ID!) ||
+      anchor.contractAddress.toLowerCase() !== env.AUDIT_CONTRACT_ADDRESS!.toLowerCase() ||
+      anchor.contractCodeHash.toLowerCase() !== env.AUDIT_CONTRACT_CODE_HASH!.toLowerCase()
+    ) {
+      return res.status(409).json({ message: "Cấu hình chain hoặc Smart Contract khác với bản ghi kiểm toán đã tạo. Không tự động chuyển bản ghi sang contract khác." });
+    }
     const previousPayload = decryptVerificationPayload(anchor.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
     if (canonicalJson(previousPayload.snapshot) !== canonicalJson(resultData.snapshot)) {
       return res.status(409).json({ message: "Kết quả hiện tại khác snapshot đã được tạo commitment trước đó. Không tự động tái sử dụng commitment cũ." });
