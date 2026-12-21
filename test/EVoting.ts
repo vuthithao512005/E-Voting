@@ -119,7 +119,7 @@ describe("EVoting", function () {
     expect(election.totalVotes).to.equal(1n);
   });
 
-  it("hides interim vote totals and exposes results only after closing", async function () {
+  it("does not return interim totals through read methods and exposes results only after closing", async function () {
     const { contract, owner, voter, startAt } = await createDraftElection();
     await prepareAndOpen(contract, voter.address, startAt);
 
