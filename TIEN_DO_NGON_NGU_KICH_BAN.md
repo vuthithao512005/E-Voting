@@ -434,10 +434,31 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Test các trường hợp ngoài thời gian, sai ứng viên, không đủ điều kiện và rollback khi ghi Ballot thất bại.
 
 **Còn phải hoàn thiện/đánh giá:**
-- [ ] Trang Hồ sơ cá nhân hiện chỉ xem; chưa có luồng sinh viên tự cập nhật email/thông tin liên hệ hoặc đổi mật khẩu.
-- [ ] Khu vực Thông báo hiện là nội dung tĩnh “chưa có thông báo mới”, chưa kết nối nguồn thông báo sự kiện (cuộc bầu cử mở/đóng, kết quả được công bố).
+- [x] Đã bổ sung trang Hồ sơ cá nhân cho sinh viên tự cập nhật họ tên/email và đổi mật khẩu; API yêu cầu JWT, kiểm tra mật khẩu hiện tại, kiểm tra email trùng và băm mật khẩu mới bằng bcrypt. PR #51 đã merge; CI PR pass 4/4 jobs. Kiểm thử runtime thủ công trên trình duyệt vẫn cần thực hiện.
+- [x] Đã thay phần thông báo tĩnh bằng danh sách cập nhật được tổng hợp từ các cuộc bầu cử sinh viên được phép tham gia: sắp diễn ra, đang mở/chưa bỏ phiếu, đã bỏ phiếu, đã kết thúc. Nhấn mục để mở cuộc bầu cử. PR #52 đã merge; CI PR pass 4/4 jobs. Đây chưa phải thông báo đẩy/lưu lịch sử đã đọc; Admin chưa có nguồn sự kiện riêng.
 - [ ] Chưa xác nhận giao diện thực tế trên trình duyệt cho các trạng thái: mất mạng khi gửi phiếu, gửi trùng, hết thời gian trong lúc đang chọn, reload ngay sau khi gửi phiếu.
 - [ ] Chưa xác nhận toàn bộ thao tác từ Admin UI đến trang Student UI trên cùng một phiên triển khai.
 - [ ] Cần quyết định rõ yêu cầu nghiệp vụ: Student có được xem kết quả tổng hợp sau khi election CLOSED hay kết quả chỉ dành cho Admin. API hiện mô tả route results chỉ dành cho Admin; không tự mở quyền khi chưa có yêu cầu được xác nhận.
 
 **Trạng thái:** nghiệp vụ Backend bỏ phiếu đã có kiểm thử tích hợp đáng kể; các mục UI/UX và quyết định chính sách kết quả vẫn chưa được xác nhận hoàn tất. Không đánh dấu toàn bộ luồng Student là hoàn thành chỉ dựa vào test API.
+
+
+### 3.34. Hồ sơ cá nhân và đổi mật khẩu cho Student
+
+- Đã merge PR #51 vào `main` (head `adc2380777f03d60f5a97d1573528571e0403402`).
+- Sinh viên có thể cập nhật họ tên và email; email được chuẩn hóa chữ thường và kiểm tra trùng.
+- Mã sinh viên và vai trò không cho phép tự sửa.
+- API đổi mật khẩu yêu cầu mật khẩu hiện tại, mật khẩu mới tối thiểu 8 ký tự; từ chối mật khẩu mới trùng mật khẩu cũ; hash bằng bcrypt.
+- Không trả `passwordHash` trong response.
+- Bổ sung PostgreSQL/API integration test cho cập nhật hồ sơ, từ chối mật khẩu hiện tại sai và đổi mật khẩu thành công.
+- CI PR #51 (run #476) pass 4/4 jobs; main sau merge (run #477) pass.
+- Giới hạn xác minh: chưa chạy kiểm thử thao tác thực tế trên trình duyệt ở môi trường staging.
+
+### 3.35. Thông báo cập nhật cuộc bầu cử cho Student
+
+- Đã merge PR #52 vào `main` (merge commit `74558f1b1375780db4652751468e2ecd83dc1929`).
+- Thông báo được tổng hợp từ danh sách election và trạng thái bỏ phiếu hiện có: sắp diễn ra, đang mở/chưa bỏ phiếu, đã bỏ phiếu và đã kết thúc.
+- Có thể nhấn thông báo để mở đúng cuộc bầu cử; bổ sung trạng thái rỗng, giao diện responsive và dark mode.
+- CI PR #52 (run #478) pass 4/4 jobs. CI main sau merge run #479 đang chờ tại thời điểm ghi nhận.
+- Đây là thông báo suy diễn từ trạng thái dữ liệu hiện tại, không phải sự kiện được lưu bền vững, push notification hoặc hệ thống đã đọc/chưa đọc. Admin chưa có feed cảnh báo riêng.
+- Cần kiểm thử trực tiếp trên trình duyệt với election ở từng trạng thái và xác nhận điều hướng đến đúng election.
