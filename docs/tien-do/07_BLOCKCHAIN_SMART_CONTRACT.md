@@ -141,6 +141,6 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Chỉ đánh dấu CONFIRMED khi receipt thành công, registry trả đúng commitment và số confirmation đạt cấu hình.
 - Receipt chưa xuất hiện hoặc chưa đủ confirmation giữ trạng thái PENDING; giao dịch revert hoặc commitment sai được đánh dấu FAILED.
 - Admin có thể gọi `GET /api/elections/:id/audit-anchor/verify` để kiểm tra lại commitment từ payload snapshot + salt được mã hóa trong PostgreSQL và đối chiếu với commitment trên chain.
-- API không trả snapshot hoặc salt; chỉ trả `offChainValid`, `onChainMatches` và `verified`.
+- API không trả snapshot hoặc salt; chỉ trả `offChainValid`, `onChainMatches` và `verified`. `verified` chỉ true khi trạng thái bản ghi là CONFIRMED và cả hai phép đối chiếu đều đúng.
 - Mọi thao tác đọc chain đều kiểm tra chain ID, contract address và runtime bytecode hash theo allowlist đã lưu; không xác minh trên chain/contract khác.
 - Đây là thao tác đối soát do Admin gọi, chưa phải worker tự động định kỳ. Cần kiểm thử RPC timeout/reorg và triển khai testnet trước khi dùng thực tế.
