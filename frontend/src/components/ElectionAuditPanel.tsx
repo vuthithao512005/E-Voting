@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./ElectionAuditPanel.css";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
@@ -39,6 +39,8 @@ const statusLabels: Record<AuditStatus, { vi: string; en: string }> = {
 
 export default function ElectionAuditPanel({ token, electionId, electionTitle, englishMode = false }: Props) {
   const [anchor, setAnchor] = useState<AuditAnchor | null>(null);
+  const refreshRequestId = useRef(0);
+  const currentElectionId = useRef(electionId);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<"anchor" | "reconcile" | "verify" | null>(null);
   const [message, setMessage] = useState("");
@@ -48,31 +50,39 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
 
   const refresh = useCallback(async () => {
     if (!token || !electionId) return;
+    const requestId = ++refreshRequestId.current;
+    const requestedElectionId = electionId;
     setLoading(true);
     setError("");
     try {
       const response = await fetch(API_URL + "/api/elections/" + electionId + "/audit-anchor", {
         headers: { Authorization: "Bearer " + token }
       });
+      if (requestId !== refreshRequestId.current || currentElectionId.current !== requestedElectionId) return;
       if (response.status === 404) {
         setAnchor(null);
         return;
       }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Không thể tải trạng thái kiểm toán.");
-      setAnchor(data.data as AuditAnchor);
+      if (requestId === refreshRequestId.current && currentElectionId.current === requestedElectionId) setAnchor(data.data as AuditAnchor);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tải trạng thái kiểm toán.");
+      if (requestId === refreshRequestId.current && currentElectionId.current === requestedElectionId) {
+        setError(err instanceof Error ? err.message : "Không thể tải trạng thái kiểm toán.");
+      }
     } finally {
-      setLoading(false);
+      if (requestId === refreshRequestId.current && currentElectionId.current === requestedElectionId) setLoading(false);
     }
   }, [token, electionId]);
 
   useEffect(() => {
+    currentElectionId.current = electionId;
+    refreshRequestId.current += 1;
+    setAnchor(null);
     setVerification(null);
     setMessage("");
     void refresh();
-  }, [refresh]);
+  }, [refresh, electionId]);
 
   async function runAction(action: "anchor" | "reconcile" | "verify") {
     if (!token || !electionId) return;

@@ -549,3 +549,10 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Loại bỏ cấu hình API hardcode riêng lẻ ở các màn hình quản lý lớp, kiểm toán Blockchain và quản lý Rules; tránh lỗi khi triển khai frontend và backend ở hai host khác nhau.
 - Nút lưu lớp hiển thị đúng hành động thêm mới hoặc cập nhật khi đang sửa.
 - Trạng thái: đã cập nhật mã nguồn; chờ CI. Cần kiểm tra thủ công trên môi trường có API URL khác localhost.
+
+
+### 3.46. Ngăn dữ liệu kiểm toán cũ ghi đè khi đổi cuộc bầu cử
+- Bổ sung mã định danh cho từng yêu cầu tải trạng thái Audit Blockchain.
+- Khi Admin chuyển nhanh giữa các cuộc bầu cử, chỉ phản hồi của yêu cầu mới nhất cho đúng cuộc bầu cử đang chọn mới được cập nhật giao diện.
+- Hủy hiệu lực phản hồi cũ khi đổi cuộc bầu cử hoặc token; xóa trạng thái neo cũ trong lúc tải dữ liệu mới để tránh hiển thị nhầm commitment.
+- Trạng thái: đã cập nhật mã nguồn; chờ CI và kiểm tra chuyển đổi nhanh giữa nhiều cuộc bầu cử trên trình duyệt.
