@@ -179,3 +179,14 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - CI kiểm tra deploy trên Hardhat mô phỏng; không dùng RPC hoặc private key thật.
 - PR #40 đã merge vào `main`; CI run #50795630752 thành công, Backend 52/52 tests và Hardhat local deployment cho cả hai contract đều pass.
 - Xem hướng dẫn từng bước tại [08_AUDIT_REGISTRY_DEPLOYMENT.md](08_AUDIT_REGISTRY_DEPLOYMENT.md).
+
+
+## Theo dõi reorg và block hash canonical
+
+- `ElectionAuditAnchor` lưu thêm `blockHash` để ghi nhận block cụ thể chứa transaction neo commitment.
+- Reconciler kiểm tra `getTransactionReceipt`, sau đó lấy block theo số block và so sánh hash với `receipt.blockHash`; block không còn canonical được coi là PENDING để chờ đối soát lại.
+- Worker định kỳ kiểm tra cả PENDING và CONFIRMED. Nếu receipt của một bản ghi CONFIRMED biến mất, worker hạ trạng thái về PENDING, xóa block number/hash cũ và xóa thời điểm xác nhận.
+- Nếu transaction được đưa lại vào block khác, worker cập nhật block hash/number và làm mới thời điểm xác nhận sau khi đạt confirmations.
+- API reconcile cho phép Admin kiểm tra lại cả bản ghi CONFIRMED; UI hiển thị block hash.
+- Đã bổ sung unit tests cho tình huống receipt biến mất sau reorg và transaction được đưa lại vào block mới. Chưa có integration test tạo reorg thật trên local chain/testnet.
+- Khi chạy nhiều Backend replicas, cần distributed lock/claim để tránh các worker cùng xử lý một batch; hiện việc cập nhật trùng lặp là idempotent nhưng chưa tối ưu.
