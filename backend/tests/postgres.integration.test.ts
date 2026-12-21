@@ -425,7 +425,47 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       const resultCandidate = await prisma.candidate.create({
         data: { electionId: resultElection.id, candidateCode: "RESULT-" + label, fullName: "Result Candidate " + label }
       });
-      await prisma.eligibility.create({ data: { electionId: resultElection.id, studentId: student.id } });
+      const apiCandidateCreate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates", {
+        method: "POST",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ candidateCode: "API-ADD-" + label, fullName: "API Candidate " + label })
+      });
+      assert.equal(apiCandidateCreate.status, 201);
+      const apiCandidateBody = await apiCandidateCreate.json() as { data?: { candidate?: { id?: string }; id?: string } };
+      const apiCandidateId = apiCandidateBody.data?.candidate?.id || apiCandidateBody.data?.id;
+      assert.ok(apiCandidateId);
+      const apiCandidateUpdate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates/" + apiCandidateId, {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ fullName: "API Candidate Updated " + label })
+      });
+      assert.equal(apiCandidateUpdate.status, 200);
+      const apiCandidateDelete = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates/" + apiCandidateId, {
+        method: "DELETE",
+        headers: { authorization: "Bearer " + openingAdminToken }
+      });
+      assert.equal(apiCandidateDelete.status, 200);
+
+      const eligibilityCreate = () => fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/eligibility", {
+        method: "POST",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ studentCode: student.studentCode })
+      });
+      const eligibilityCreated = await eligibilityCreate();
+      assert.equal(eligibilityCreated.status, 201);
+      const eligibilityList = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/eligibility", {
+        headers: { authorization: "Bearer " + openingAdminToken }
+      });
+      assert.equal(eligibilityList.status, 200);
+      const eligibilityBody = await eligibilityList.json() as { data?: Array<{ id: string }> };
+      assert.ok(eligibilityBody.data?.some(item => item.id === student.id));
+      const eligibilityDelete = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/eligibility/" + student.id, {
+        method: "DELETE",
+        headers: { authorization: "Bearer " + openingAdminToken }
+      });
+      assert.equal(eligibilityDelete.status, 200);
+      const eligibilityRestored = await eligibilityCreate();
+      assert.equal(eligibilityRestored.status, 201);
       const resultOpenRule = await prisma.rule.create({
         data: {
           code: "RESOPEN" + label + "_" + safeSuffix.slice(0, 8).toUpperCase(),
