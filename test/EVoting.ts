@@ -119,6 +119,23 @@ describe("EVoting", function () {
     expect(election.totalVotes).to.equal(1n);
   });
 
+  it("rejects a vote exactly at endAt because the voting window is end-exclusive", async function () {
+    const { contract, voter, startAt, endAt } = await createDraftElection();
+    await prepareAndOpen(contract, voter.address, startAt);
+
+    await networkHelpers.time.increaseTo(Number(endAt));
+
+    await expect(
+      contract.connect(voter).vote(1n, 1n)
+    ).to.be.revertedWithCustomError(contract, "ElectionNotInVotingWindow");
+
+    expect(await contract.hasVoted(1n, voter.address)).to.equal(false);
+    const election = await contract.getElection(1n);
+    expect(election.totalVotes).to.equal(0n);
+    const [, visibleVotes] = await contract.getCandidate(1n, 1n);
+    expect(visibleVotes).to.equal(0n);
+  });
+
   it("does not return interim totals through read methods and exposes results only after closing", async function () {
     const { contract, owner, voter, startAt } = await createDraftElection();
     await prepareAndOpen(contract, voter.address, startAt);
