@@ -7,6 +7,22 @@ on:
     branches: [main]
 
 jobs:
+  blockchain:
+    runs-on: ubuntu-latest
+    env:
+      SEPOLIA_RPC_URL: http://127.0.0.1:8545
+      SEPOLIA_PRIVATE_KEY: 0x0000000000000000000000000000000000000000000000000000000000000001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npx hardhat build
+      - run: npm test
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
