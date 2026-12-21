@@ -23,6 +23,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
   let classId: string | undefined;
   let studentId: string | undefined;
   let httpServer: Server | undefined;
+  let rollbackTriggerName: string | undefined;
+  let rollbackFunctionName: string | undefined;
 
   try {
     const schoolClass = await prisma.class.create({
@@ -347,7 +349,73 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(blockedVersionCount, 0);
     assert.equal(blockedExecutions.length, 1);
     assert.equal(blockedExecutions[0].passed, false);
+    // Force a database error after Rules evaluation to prove the opening transaction rolls back all writes.
+    const rollbackElection = await prisma.election.create({
+      data: {
+        title: "Opening Transaction Rollback " + suffix,
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(rollbackElection.id);
+    await prisma.candidate.create({
+      data: { electionId: rollbackElection.id, candidateCode: "ROLLBACK-1", fullName: "Rollback Candidate" }
+    });
+    const rollbackRule = await prisma.rule.create({
+      data: {
+        code: "OPENROLLBACK_" + suffix.replace(/-/g, "").slice(0, 10).toUpperCase(),
+        name: "Rollback integration rule",
+        phase: "BEFORE_ELECTION_OPEN",
+        failureMessage: "A candidate is required.",
+        conditions: { create: [{ field: "election.candidateCount", operator: "GREATER_THAN", value: 0, conditionOrder: 0 }] }
+      }
+    });
+    createdRuleIds.push(rollbackRule.id);
+    const rollbackGroup = await prisma.ruleGroup.create({
+      data: {
+        name: "Opening rollback group " + suffix,
+        phase: "BEFORE_ELECTION_OPEN",
+        operator: "AND",
+        items: { create: [{ ruleId: rollbackRule.id, executionOrder: 0 }] }
+      }
+    });
+    createdRuleGroupIds.push(rollbackGroup.id);
+    await prisma.electionRuleSet.create({
+      data: { electionId: rollbackElection.id, openGroupId: rollbackGroup.id }
+    });
+    const safeSuffix = suffix.replace(/-/g, "");
+    rollbackTriggerName = "it_fail_open_" + safeSuffix;
+    rollbackFunctionName = "it_fail_open_fn_" + safeSuffix;
+    await prisma.$executeRawUnsafe(
+      `CREATE FUNCTION "${rollbackFunctionName}"() RETURNS trigger AS $ BEGIN IF NEW."title" = 'Opening Transaction Rollback ${suffix}' AND NEW."status" = 'OPEN' THEN RAISE EXCEPTION 'INTENTIONAL_OPEN_TRANSACTION_ROLLBACK'; END IF; RETURN NEW; END; $ LANGUAGE plpgsql`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER "${rollbackTriggerName}" BEFORE UPDATE OF "status" ON "Election" FOR EACH ROW EXECUTE FUNCTION "${rollbackFunctionName}"()`
+    );
+    const rollbackResponse = await fetch(apiBaseUrl + "/api/elections/" + rollbackElection.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ status: "OPEN" })
+    });
+    assert.equal(rollbackResponse.status, 500);
+    const [rolledBackOpeningElection, rolledBackOpeningRuleSet, rolledBackVersionCount, rolledBackExecutions] = await Promise.all([
+      prisma.election.findUniqueOrThrow({ where: { id: rollbackElection.id } }),
+      prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: rollbackElection.id } }),
+      prisma.ruleVersion.count({ where: { ruleSet: { electionId: rollbackElection.id } } }),
+      prisma.ruleExecution.count({ where: { electionId: rollbackElection.id } })
+    ]);
+    assert.equal(rolledBackOpeningElection.status, "DRAFT");
+    assert.equal(rolledBackOpeningRuleSet.isLocked, false);
+    assert.equal(rolledBackVersionCount, 0);
+    assert.equal(rolledBackExecutions, 0);
   } finally {
+    if (rollbackTriggerName) {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS "${rollbackTriggerName}" ON "Election"`);
+    }
+    if (rollbackFunctionName) {
+      await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${rollbackFunctionName}"()`);
+    }
     if (createdRuleGroupIds.length) {
       await prisma.ruleGroup.deleteMany({ where: { id: { in: createdRuleGroupIds } } });
     }
