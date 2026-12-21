@@ -278,3 +278,13 @@ Mỗi khi hoàn thành một đầu việc:
 - Đối soát/xác minh bắt buộc dùng đúng chain ID, contract address và runtime bytecode hash đã lưu trong bản ghi; từ chối nếu cấu hình môi trường trỏ sang mạng hoặc contract khác.
 - Còn cần kiểm thử API với RPC giả lập và tình huống reorg/RPC timeout; hiện chưa chạy testnet thật.
 - Trạng thái: đã merge vào `main` qua PR #37 (commit `ac6d9b1`); CI run #50793861281 thành công ở Backend, Frontend và Blockchain; Backend 48/48 tests. Đây là đối soát do Admin chủ động gọi, chưa có worker định kỳ tự động.
+
+
+### 3.19. Tích hợp giao diện Admin kiểm toán Blockchain
+
+- Thêm `ElectionAuditPanel` vào trang Báo cáo, chỉ hiển thị khi Admin chọn cuộc bầu cử đã đóng.
+- Cho phép Admin tạo/neo commitment, xem trạng thái PENDING/CONFIRMED/FAILED, transaction hash, block number, chain ID, contract address và runtime bytecode hash.
+- Cho phép Admin đối soát giao dịch PENDING và xác minh commitment; hiển thị riêng kết quả kiểm tra off-chain và on-chain.
+- Không hiển thị snapshot giải mã hoặc salt trên giao diện; không thêm dữ liệu lá phiếu/cử tri lên Blockchain.
+- Hỗ trợ nội dung tiếng Việt/tiếng Anh và giao diện sáng/tối; hiển thị lỗi khi Backend chưa cấu hình RPC/contract/key.
+- Trạng thái: đang triển khai trên nhánh `feat/admin-election-audit-ui`; chờ CI Frontend/Backend/Blockchain.
