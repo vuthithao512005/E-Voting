@@ -35,6 +35,10 @@ function App() {
   const [studentClassFilter, setStudentClassFilter] = useState("");
   const [studentSearch, setStudentSearch] = useState("");
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [studentPage, setStudentPage] = useState(1);
+  const [studentColumns, setStudentColumns] = useState({ code:true, name:true, email:true, className:true, role:true });
+  const [showStudentColumns, setShowStudentColumns] = useState(false);
+  const [studentDetail, setStudentDetail] = useState<any>(null);
   const [editingStudentId, setEditingStudentId] = useState("");
   const [editingStudentForm, setEditingStudentForm] = useState({ studentCode: "", fullName: "", email: "", classId: "" });
   const [eligibleClassFilter, setEligibleClassFilter] = useState("");
@@ -89,6 +93,48 @@ function App() {
 
 
   const translate = (vi: string, en: string) => englishMode ? en : vi;
+
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (activeSection !== "Sinh viên" || user?.role !== "ADMIN") return;
+      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "n") { event.preventDefault(); setShowStudentForm(true); }
+      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "f") { event.preventDefault(); document.querySelector<HTMLInputElement>(".student-directory-toolbar input")?.focus(); }
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "e") { event.preventDefault(); exportStudentData("json"); }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [activeSection, user, students]);
+
+  function exportStudentData(format: "json" | "csv") {
+    const rows = students.map((s:any) => ({ studentCode:s.studentCode, fullName:s.fullName, email:s.email, classCode:s.class?.code || "", className:s.class?.name || "", role:s.role }));
+    const csv = ["Mã sinh viên,Họ và tên,Email,Mã lớp,Tên lớp,Vai trò", ...rows.map((r:any) => [r.studentCode,r.fullName,r.email,r.classCode,r.className,r.role].map((v:any) => '"' + String(v ?? "").replace(/"/g,'""') + '"').join(","))].join("\r\n");
+    const blob = new Blob([format === "json" ? JSON.stringify(rows,null,2) : "\uFEFF" + csv], {type:format === "json" ? "application/json;charset=utf-8" : "text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href=url; a.download="danh-sach-sinh-vien." + format; a.click(); URL.revokeObjectURL(url);
+  }
+
+  async function copySelectedStudentRows() {
+    const rows = students.filter((s:any) => selectedStudentIds.includes(s.id)).map((s:any) => ({studentCode:s.studentCode,fullName:s.fullName,email:s.email,classCode:s.class?.code || ""}));
+    try { await navigator.clipboard.writeText(JSON.stringify(rows,null,2)); setActionMessage("Đã sao chép " + rows.length + " bản ghi."); }
+    catch { setActionError("Không thể truy cập clipboard. Hãy cấp quyền sao chép cho trình duyệt."); }
+  }
+
+  async function bulkDeleteStudents() {
+    const rows = students.filter((s:any) => selectedStudentIds.includes(s.id));
+    if (!rows.length || !window.confirm("Xóa " + rows.length + " sinh viên đã chọn? Lịch sử tham gia bầu cử sẽ được bảo toàn.")) return;
+    const token = sessionStorage.getItem("evoting_token"); if (!token) return;
+    let deleted = 0; const errors:string[] = [];
+    for (const s of rows) {
+      try { const response = await fetch(API_URL + "/api/students/" + s.id,{method:"DELETE",headers:{Authorization:"Bearer " + token}}); const data = await response.json(); if (!response.ok) throw new Error(data.message || "Không thể xóa"); deleted++; }
+      catch (error) { errors.push(s.studentCode + ": " + (error instanceof Error ? error.message : "Lỗi")); }
+    }
+    setSelectedStudentIds([]); setActionMessage("Đã xóa " + deleted + "/" + rows.length + " sinh viên.");
+    if (errors.length) setActionError(errors.join(" | ")); await loadStudents();
+  }
+
+  function copyStudent(student:any) {
+    setStudentForm({studentCode:student.studentCode + "-COPY",fullName:student.fullName + " (Bản sao)",email:"copy." + student.email,password:"TamThoi123",classId:student.classId || ""});
+    setShowStudentForm(true); setActionMessage("Đã sao chép thông tin. Kiểm tra mã và email trước khi tạo tài khoản.");
+  }
 
 
   async function loadElections(token: string) {
@@ -997,7 +1043,7 @@ function App() {
                   </form>
                 </div>}
                 <div className="student-directory-toolbar">
-                  <input aria-label="Tìm sinh viên" placeholder="Tìm theo mã, họ tên hoặc email..." value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} />
+                  <input aria-label="Tìm sinh viên" placeholder="Tìm theo mã, họ tên hoặc email..." value={studentSearch} onChange={e=>{setStudentSearch(e.target.value);setStudentPage(1);}} />
                   <select aria-label="Lọc theo lớp" value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select>
                 </div>
                 {(() => {
@@ -1010,25 +1056,37 @@ function App() {
                     const matchesSearch = !query || searchableText.includes(query);
                     return matchesClass && matchesSearch;
                   });
-                  const allVisibleSelected = filteredStudents.length > 0 && filteredStudents.every((item:any)=>selectedStudentIds.includes(item.id));
+                  const pageSize = 10;
+                  const pageCount = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
+                  const currentPage = Math.min(studentPage, pageCount);
+                  const pageStudents = filteredStudents.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+                  const allVisibleSelected = pageStudents.length > 0 && pageStudents.every((item:any)=>selectedStudentIds.includes(item.id));
                   return <>
                     <div className="student-list-summary">
                       <span><strong>{filteredStudents.length}</strong> / <strong>{students.length}</strong> sinh viên</span>
                       <span>{selectedStudentIds.length} đã chọn</span>
                       <button type="button" className="text-action" onClick={()=>setSelectedStudentIds([])} disabled={!selectedStudentIds.length}>Bỏ chọn</button>
+                      <button type="button" className="danger-action" onClick={bulkDeleteStudents} disabled={!selectedStudentIds.length}>Xóa đã chọn</button>
+                      <button type="button" className="secondary-button" onClick={copySelectedStudentRows} disabled={!selectedStudentIds.length}>Sao chép đã chọn</button>
+                      <button type="button" className="secondary-button" onClick={()=>exportStudentData("csv")}>Xuất CSV</button>
+                      <button type="button" className="secondary-button" onClick={()=>exportStudentData("json")}>Xuất JSON</button>
+                      <div className="student-column-picker"><button type="button" className="secondary-button" onClick={()=>setShowStudentColumns(!showStudentColumns)}>Ẩn/hiện cột ▾</button>{showStudentColumns && <div className="student-column-menu">{([{key:"code",label:"Mã sinh viên"},{key:"name",label:"Họ và tên"},{key:"email",label:"Email"},{key:"className",label:"Lớp"},{key:"role",label:"Vai trò"}] as const).map(col=><label key={col.key}><input type="checkbox" checked={studentColumns[col.key]} onChange={e=>setStudentColumns(current=>({...current,[col.key]:e.target.checked}))}/>{col.label}</label>)}</div>}</div>
                     </div>
+                    <p className="muted-note">Phím tắt: Alt + Shift + N thêm mới · Alt + Shift + F tìm kiếm · Ctrl + Shift + E xuất JSON.</p>
                     <div className="table-wrap student-directory-table"><table><thead><tr>
                       <th className="student-check-cell"><input aria-label="Chọn tất cả sinh viên đang hiển thị" type="checkbox" checked={allVisibleSelected} onChange={e=>setSelectedStudentIds(e.target.checked ? Array.from(new Set([...selectedStudentIds,...filteredStudents.map((s:any)=>s.id)])) : selectedStudentIds.filter(id=>!filteredStudents.some((s:any)=>s.id===id)))} /></th>
-                      <th>MÃ SINH VIÊN</th><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>LỚP</th><th>VAI TRÒ</th><th>THAO TÁC</th>
+                      {studentColumns.code && <th>MÃ SINH VIÊN</th>}{studentColumns.name && <th>HỌ VÀ TÊN</th>}{studentColumns.email && <th>EMAIL</th>}{studentColumns.className && <th>LỚP</th>}{studentColumns.role && <th>VAI TRÒ</th>}<th>THAO TÁC</th>
                     </tr></thead><tbody>
-                      {filteredStudents.map((s:any)=><tr key={s.id} className={selectedStudentIds.includes(s.id)?"student-row-selected":""}>
+                      {pageStudents.map((s:any)=><tr key={s.id} className={selectedStudentIds.includes(s.id)?"student-row-selected":""}>
                         <td className="student-check-cell"><input aria-label={`Chọn sinh viên ${s.studentCode}`} type="checkbox" checked={selectedStudentIds.includes(s.id)} onChange={e=>setSelectedStudentIds(current=>e.target.checked?[...current,s.id]:current.filter(id=>id!==s.id))} /></td>
-                        <td><strong>{s.studentCode}</strong></td><td><strong>{s.fullName}</strong></td><td>{s.email}</td>
-                        <td>{s.class ? <><strong>{s.class.code}</strong><small>{s.class.name}</small></> : <span className="muted-note">Chưa phân lớp</span>}</td>
-                        <td><span className="status-pill student-role">Sinh viên</span></td>
-                        <td><div className="row-actions"><button type="button" className={editingStudentId===s.id?"student-edit-active-button":"secondary-button"} aria-pressed={editingStudentId===s.id} onClick={()=>startEditStudent(s)}>Sửa</button><button type="button" className="danger-action" onClick={()=>deleteStudent(s)}>Xóa</button></div></td>
+                        {studentColumns.code && <td><strong>{s.studentCode}</strong></td>}{studentColumns.name && <td><strong>{s.fullName}</strong></td>}{studentColumns.email && <td>{s.email}</td>}
+                        {studentColumns.className && <td>{s.class ? <><strong>{s.class.code}</strong><small>{s.class.name}</small></> : <span className="muted-note">Chưa phân lớp</span>}</td>}
+                        {studentColumns.role && <td><span className="status-pill student-role">Sinh viên</span></td>}
+                        <td><div className="row-actions"><button type="button" className="secondary-button" onClick={()=>setStudentDetail(s)}>Chi tiết</button><button type="button" className="secondary-button" onClick={()=>copyStudent(s)}>Sao chép</button><button type="button" className={editingStudentId===s.id?"student-edit-active-button":"secondary-button"} aria-pressed={editingStudentId===s.id} onClick={()=>startEditStudent(s)}>Sửa</button><button type="button" className="danger-action" onClick={()=>deleteStudent(s)}>Xóa</button></div></td>
                       </tr>)}
                     </tbody></table></div>
+                    {filteredStudents.length > 0 && <div className="student-pagination"><span>Trang {currentPage}/{pageCount} · {pageStudents.length} / {filteredStudents.length} bản ghi</span><div><button type="button" className="secondary-button" disabled={currentPage<=1} onClick={()=>setStudentPage(p=>Math.max(1,p-1))}>Trước</button><button type="button" className="secondary-button" disabled={currentPage>=pageCount} onClick={()=>setStudentPage(p=>Math.min(pageCount,p+1))}>Sau</button></div></div>}
+                    {studentDetail && <div className="student-edit-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setStudentDetail(null);}}><section className="student-edit-modal" role="dialog" aria-modal="true"><div className="student-edit-modal-heading"><div><h3>Chi tiết sinh viên</h3><p>Thông tin bản ghi được chọn.</p></div><button type="button" className="student-edit-close" onClick={()=>setStudentDetail(null)}>×</button></div><p><strong>Mã sinh viên:</strong> {studentDetail.studentCode}</p><p><strong>Họ tên:</strong> {studentDetail.fullName}</p><p><strong>Email:</strong> {studentDetail.email}</p><p><strong>Lớp:</strong> {studentDetail.class ? studentDetail.class.code + " - " + studentDetail.class.name : "Chưa phân lớp"}</p><p><strong>Ngày tạo:</strong> {studentDetail.createdAt ? new Date(studentDetail.createdAt).toLocaleString("vi-VN") : "—"}</p><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>setStudentDetail(null)}>Đóng</button></div></section></div>}
                     {filteredStudents.length===0 && <div className="empty-state">{students.length===0?"Chưa có sinh viên hoặc chưa tải được dữ liệu.":"Không tìm thấy sinh viên phù hợp."}</div>}
                   </>;
                 })()}
