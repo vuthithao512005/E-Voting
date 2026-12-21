@@ -8,6 +8,7 @@ CREATE TABLE "ElectionAuditAnchor" (
   "snapshotVersion" INTEGER NOT NULL DEFAULT 1,
   "chainId" BIGINT NOT NULL,
   "contractAddress" VARCHAR(42) NOT NULL,
+  "contractCodeHash" VARCHAR(66) NOT NULL,
   "transactionHash" VARCHAR(66),
   "blockNumber" BIGINT,
   "status" "AuditAnchorStatus" NOT NULL DEFAULT 'PENDING',
