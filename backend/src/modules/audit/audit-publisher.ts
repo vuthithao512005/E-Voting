@@ -153,6 +153,7 @@ export async function reconcileElectionAuditTransaction(
       return {
         status: "PENDING",
         blockNumber: null,
+        blockHash: null,
         confirmations: 0,
         onChainCommitment
       };
@@ -171,6 +172,7 @@ export async function reconcileElectionAuditTransaction(
       return {
         status: "FAILED",
         blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
         confirmations: 0,
         onChainCommitment,
         reason: "AUDIT_COMMITMENT_MISSING: Successful transaction receipt does not match the registry state."
