@@ -33,16 +33,19 @@ Remove-Item Env:RESTORE_CONFIRM_DATABASE
 
 Thay tên file và database bằng giá trị thực tế. Không chạy lệnh restore trên database đang sử dụng nếu chưa chủ động chấp nhận việc dữ liệu hiện tại bị thay thế. Máy chạy cần có PostgreSQL client tools (`pg_dump`, `pg_restore`) trong PATH.
 
-**Kiểm thử tự động đã bổ sung:** test tạo metadata log và ghi/đọc nhiều dòng JSONL trong thư mục tạm. Test này kiểm tra hàm ghi log; chưa thay thế kiểm thử tích hợp middleware trong server đang chạy.
+**Kiểm thử đã xác nhận trên GitHub Actions (21/12/2026):** CI dùng PostgreSQL 16 tạm thời và client tools cùng phiên bản; chạy `npm run db:backup` tạo file custom dump; xác nhận restore từ chối khi tên database xác nhận sai; tạo database dùng riêng `evoting_restore_ci`, chạy `npm run db:restore` thành công và xác minh database phục hồi có bảng. CI cũng tạo log mẫu gồm 2 request GET 200, 1 request POST 401 và 1 dòng lỗi; chạy `npm run report:requests`, kiểm tra CSV có số lượng và thời gian trung bình đúng (GET 200: 2 request, trung bình 20 ms; POST 401: 1 request, trung bình 5 ms). Unit test JSONL vẫn được giữ nguyên. Đây là kiểm thử CI trên database tạm, không thao tác database local hoặc production.
 
 **Còn làm:**
-- Chạy backup và restore thực tế trên database kiểm thử độc lập, xác minh số lượng/bản ghi sau phục hồi.
-- Chạy thử xuất CSV từ log thật và kiểm tra nội dung.
-- Bổ sung chính sách lưu trữ/xóa backup cũ và lịch chạy tự động phù hợp môi trường.
+- Kiểm tra lại backup/restore trên môi trường triển khai thực tế trước khi vận hành; không chạy restore trên database đang sử dụng nếu chưa có phê duyệt và bản backup an toàn.
+- Chạy báo cáo trên request log phát sinh từ môi trường thật và đối chiếu số liệu.
+- Bổ sung chính sách lưu trữ/xóa backup cũ và lịch chạy tự động phù hợp môi trường; không tự động lên lịch backup production khi chưa có thông tin kết nối và chính sách vận hành.
 - Kiểm thử middleware logger khi ghi file lỗi/thiếu quyền và khi request kết thúc.
 
-**Trạng thái:** đã có các thành phần backup, restore có xác nhận, log và xuất báo cáo CSV trong mã nguồn; chưa xác nhận hoàn thành vận hành cho đến khi chạy thử trên môi trường PostgreSQL thực tế.
+**Trạng thái:** mã nguồn backup, restore có xác nhận, request logger và xuất báo cáo CSV đã được kiểm thử tự động với PostgreSQL 16 tạm thời trên CI. Chưa xác nhận triển khai vận hành định kỳ trên môi trường local/production.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
 - 21/12/2026: Bổ sung lệnh restore có bước xác nhận database đích, script tổng hợp request log ra CSV và unit test cho thao tác ghi JSON Lines.
+
+
+- 21/12/2026: CI xác nhận backup PostgreSQL 16, chặn restore khi xác nhận sai, restore thành công vào database tạm riêng và xác minh bảng sau phục hồi; CI cũng xác nhận CSV request report từ log mẫu có số lượng/thời gian trung bình đúng.
