@@ -248,6 +248,6 @@ Mỗi khi hoàn thành một đầu việc:
 - Chỉ owner của contract được quyền gửi commitment; dữ liệu on-chain chỉ gồm mã cuộc bầu cử dạng `bytes32` ngẫu nhiên/opaque và commitment `bytes32` đã được tạo từ snapshot + salt ở Backend.
 - Từ chối mã cuộc bầu cử hoặc commitment bằng zero; cùng một commitment gửi lặp lại được xử lý idempotent; commitment khác cho cùng mã cuộc bầu cử bị từ chối, không thể ghi đè.
 - Event chỉ phát ra mã tham chiếu opaque và commitment; không nhận hoặc phát tán mã sinh viên, địa chỉ ví cử tri, ứng viên, lá phiếu hay salt.
-- Bổ sung 6 Hardhat tests: quyền publisher, giá trị zero, lưu và phát event, idempotency, chống ghi đè và cô lập dữ liệu giữa các mã cuộc bầu cử.
+- Bổ sung 7 Hardhat tests: quyền publisher, giá trị zero, lưu và phát event, idempotency, chống ghi đè và cô lập dữ liệu giữa các mã cuộc bầu cử.
 - Giới hạn: contract chỉ kiểm soát quyền ghi và tính bất biến của commitment; không tự xác minh cuộc bầu cử đã đóng, snapshot có đúng hay phép kiểm phiếu có chính xác. Backend phải chỉ gọi sau khi trạng thái đóng và Rules Engine cho phép công bố.
 - Trạng thái: đã tạo trên nhánh `feat/election-audit-registry`; chờ GitHub Actions xác nhận trước khi merge. Chưa triển khai Sepolia hoặc tích hợp Backend.
