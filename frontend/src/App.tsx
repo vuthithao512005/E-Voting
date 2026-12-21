@@ -59,6 +59,7 @@ function App() {
   const [eligibleStudentSearch, setEligibleStudentSearch] = useState("");
   const [newEligibleStudentIds, setNewEligibleStudentIds] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem("evoting_active_section") || "Tổng quan");
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [selectedElectionId, setSelectedElectionId] = useState("");
@@ -98,6 +99,12 @@ function App() {
 
 
   const translate = (vi: string, en: string) => englishMode ? en : vi;
+
+  // Refresh time-window labels while a page stays open across election start/end.
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -1015,10 +1022,10 @@ function App() {
               </> : <>
                 {(() => {
                   const eligibleElections = elections.filter((item) => voteStatuses[item.id]?.eligible);
-                  const openElections = eligibleElections.filter((item) => item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() < new Date(item.endAt).getTime());
+                  const openElections = eligibleElections.filter((item) => item.status === "OPEN" && clockNow >= new Date(item.startAt).getTime() && clockNow < new Date(item.endAt).getTime());
                   const votedCount = eligibleElections.filter((item) => voteStatuses[item.id]?.hasVoted).length;
                   const pendingCount = eligibleElections.filter((item) => {
-                    const now = Date.now();
+                    const now = clockNow;
                     return !voteStatuses[item.id]?.hasVoted && item.status === "OPEN" &&
                       now >= new Date(item.startAt).getTime() && now < new Date(item.endAt).getTime();
                   }).length;
@@ -1037,7 +1044,7 @@ function App() {
                       <div className="panel-heading"><div><h3>Cuộc bầu cử dành cho bạn</h3><p>Trạng thái tham gia được cập nhật từ hệ thống.</p></div><button className="text-action" onClick={() => setActiveSection("Cuộc bầu cử")}>Xem tất cả →</button></div>
                       {electionLoading ? <div className="empty-state">Đang tải danh sách cuộc bầu cử...</div> : eligibleElections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào cấp quyền tham gia cho tài khoản của bạn.</div> : <div className="student-election-cards">
                         {eligibleElections.slice(0,4).map((item) => {
-                          const isOpen = item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() < new Date(item.endAt).getTime();
+                          const isOpen = item.status === "OPEN" && clockNow >= new Date(item.startAt).getTime() && clockNow < new Date(item.endAt).getTime();
                           const hasVoted = Boolean(voteStatuses[item.id]?.hasVoted);
                           return <article className="student-election-item" key={item.id}><div className="student-election-item-top"><span className={`status-pill ${hasVoted ? "closed" : isOpen ? "open" : "draft"}`}>{hasVoted ? "Đã bỏ phiếu" : isOpen ? "Đang mở" : "Chưa mở / Đã kết thúc"}</span><span>{item.candidates?.length || 0} ứng viên</span></div><h4>{item.title}</h4><p>{item.description || "Không có mô tả."}</p><small>{new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")}</small><button className={`student-election-action ${isOpen && !hasVoted ? "ready" : ""}`} onClick={() => { if (isOpen && !hasVoted) { setSelectedVoteElectionId(item.id); setSelectedCandidateId(""); } setActiveSection("Lá phiếu"); }}>{isOpen && !hasVoted ? "Tham gia bỏ phiếu →" : "Xem trạng thái →"}</button></article>;
                         })}
@@ -1098,7 +1105,7 @@ function App() {
 
 
 
-              {detailElectionId && (()=>{const item=elections.find(e=>e.id===detailElectionId);if(!item)return null;const locked=item.status==="CLOSED"||(item._count?.ballots||0)>0||(item._count?.participations||0)>0;return <div className="detail-overlay" role="dialog" aria-modal="true" aria-label="Chi tiết cuộc bầu cử"><section className="panel-card election-detail-modal"><div className="panel-heading"><div><h3>Chi tiết cuộc bầu cử</h3><p>{item.title}</p></div><button type="button" className="secondary-button" onClick={()=>setDetailElectionId("")}>Đóng</button></div><p>{item.description||"Chưa có mô tả."}</p><div className="stats-grid report-stats-grid"><article className="metric-card"><strong>{item.candidates?.length||0}</strong><span className="metric-label">Ứng viên</span></article>{isAdmin && <><article className="metric-card"><strong>{item._count?.eligibilities||0}</strong><span className="metric-label">Cử tri đủ điều kiện</span></article><article className="metric-card"><strong>{item._count?.participations||0}</strong><span className="metric-label">Lượt tham gia</span></article><article className="metric-card"><strong>{item._count?.ballots||0}</strong><span className="metric-label">Lá phiếu</span></article></>}</div><p><strong>Thời gian:</strong> {new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")}</p><p><strong>Trạng thái:</strong> {({DRAFT:"Bản nháp",SCHEDULED:"Sắp diễn ra",OPEN:"Đang mở",CLOSED:"Đã kết thúc"} as Record<string,string>)[item.status] || item.status}</p>{locked&&isAdmin&&<p className="muted-note">Cuộc bầu cử đã khóa. Không thể chỉnh sửa danh sách ứng viên hoặc xóa dữ liệu có phiếu.</p>}{!isAdmin && (voteStatuses[item.id]?.hasVoted ? <p className="voting-success">✓ Bạn đã tham gia cuộc bầu cử này. Có thể xem lại biên nhận trong mục Lịch sử bỏ phiếu.</p> : item.status === "OPEN" && Date.now() >= new Date(item.startAt).getTime() && Date.now() < new Date(item.endAt).getTime() ? <button type="button" className="primary-button" onClick={() => { setSelectedVoteElectionId(item.id); setSelectedCandidateId(""); setActiveSection("Lá phiếu"); setDetailElectionId(""); }}>Đến trang bỏ phiếu →</button> : <p className="muted-note">Hiện chưa trong thời gian nhận phiếu. Bạn có thể quay lại khi cuộc bầu cử mở.</p>)}<h4>Danh sách ứng viên</h4>{!item.candidates?.length?<div className="empty-state">Cuộc bầu cử chưa có ứng viên.</div>:item.candidates.map((c:any)=><div className="election-row" key={c.id}><div className="election-info"><strong>{c.fullName}</strong><small>{c.candidateCode}</small><p>{c.manifesto||"Chưa có chương trình hành động."}</p></div></div>)}</section></div>;})()}
+              {detailElectionId && (()=>{const item=elections.find(e=>e.id===detailElectionId);if(!item)return null;const locked=item.status==="CLOSED"||(item._count?.ballots||0)>0||(item._count?.participations||0)>0;return <div className="detail-overlay" role="dialog" aria-modal="true" aria-label="Chi tiết cuộc bầu cử"><section className="panel-card election-detail-modal"><div className="panel-heading"><div><h3>Chi tiết cuộc bầu cử</h3><p>{item.title}</p></div><button type="button" className="secondary-button" onClick={()=>setDetailElectionId("")}>Đóng</button></div><p>{item.description||"Chưa có mô tả."}</p><div className="stats-grid report-stats-grid"><article className="metric-card"><strong>{item.candidates?.length||0}</strong><span className="metric-label">Ứng viên</span></article>{isAdmin && <><article className="metric-card"><strong>{item._count?.eligibilities||0}</strong><span className="metric-label">Cử tri đủ điều kiện</span></article><article className="metric-card"><strong>{item._count?.participations||0}</strong><span className="metric-label">Lượt tham gia</span></article><article className="metric-card"><strong>{item._count?.ballots||0}</strong><span className="metric-label">Lá phiếu</span></article></>}</div><p><strong>Thời gian:</strong> {new Date(item.startAt).toLocaleString("vi-VN")} – {new Date(item.endAt).toLocaleString("vi-VN")}</p><p><strong>Trạng thái:</strong> {({DRAFT:"Bản nháp",SCHEDULED:"Sắp diễn ra",OPEN:"Đang mở",CLOSED:"Đã kết thúc"} as Record<string,string>)[item.status] || item.status}</p>{locked&&isAdmin&&<p className="muted-note">Cuộc bầu cử đã khóa. Không thể chỉnh sửa danh sách ứng viên hoặc xóa dữ liệu có phiếu.</p>}{!isAdmin && (voteStatuses[item.id]?.hasVoted ? <p className="voting-success">✓ Bạn đã tham gia cuộc bầu cử này. Có thể xem lại biên nhận trong mục Lịch sử bỏ phiếu.</p> : item.status === "OPEN" && clockNow >= new Date(item.startAt).getTime() && clockNow < new Date(item.endAt).getTime() ? <button type="button" className="primary-button" onClick={() => { setSelectedVoteElectionId(item.id); setSelectedCandidateId(""); setActiveSection("Lá phiếu"); setDetailElectionId(""); }}>Đến trang bỏ phiếu →</button> : <p className="muted-note">Hiện chưa trong thời gian nhận phiếu. Bạn có thể quay lại khi cuộc bầu cử mở.</p>)}<h4>Danh sách ứng viên</h4>{!item.candidates?.length?<div className="empty-state">Cuộc bầu cử chưa có ứng viên.</div>:item.candidates.map((c:any)=><div className="election-row" key={c.id}><div className="election-info"><strong>{c.fullName}</strong><small>{c.candidateCode}</small><p>{c.manifesto||"Chưa có chương trình hành động."}</p></div></div>)}</section></div>;})()}
               {activeSection === "Ứng viên" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{translate("Quản lý ứng viên","Candidate Management")}</h3><p>{translate("Thêm và xóa hồ sơ ứng viên theo từng cuộc bầu cử.","Add and remove candidate profiles for each election.")}</p></div></div>{renderBulkImport("candidates")}
                 <div className="election-form"><label>Chọn cuộc bầu cử<select value={selectedElectionId} onChange={e=>setSelectedElectionId(e.target.value)}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label><div className="list-toolbar"><input placeholder="Tìm ứng viên theo mã hoặc họ tên..." value={candidateSearch} onChange={e=>setCandidateSearch(e.target.value)} /></div>
@@ -1260,7 +1267,7 @@ function App() {
                 {elections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào.</div> : <div className="voting-election-list">
                   {elections.map((election: any) => {
                     const status = voteStatuses[election.id];
-                    const isOpen = election.status === "OPEN" && Date.now() >= new Date(election.startAt).getTime() && Date.now() < new Date(election.endAt).getTime();
+                    const isOpen = election.status === "OPEN" && clockNow >= new Date(election.startAt).getTime() && clockNow < new Date(election.endAt).getTime();
                     const selected = selectedVoteElectionId === election.id;
                     return <article className={`voting-election-card ${selected ? "selected" : ""}`} key={election.id}>
                       <div className="voting-election-header">
