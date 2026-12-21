@@ -16,7 +16,7 @@ describe("EVoting", function () {
     return { contract, owner, voter, other, startAt, endAt };
   }
 
-  async function prepareAndOpen(contract: Awaited<ReturnType<typeof ethers.deployContract>>, voter: string, startAt: bigint) {
+  async function prepareAndOpen(contract: any, voter: string, startAt: bigint) {
     await contract.addCandidate(1n, "Candidate A");
     await contract.addCandidate(1n, "Candidate B");
     await contract.setEligibility(1n, voter, true);
@@ -89,7 +89,7 @@ describe("EVoting", function () {
   });
 
   it("accepts one vote from each eligible voter and rejects duplicate or invalid votes", async function () {
-    const { contract, voter, other, startAt } = await createDraftElection();
+    const { contract, owner, voter, other, startAt } = await createDraftElection();
     await contract.addCandidate(1n, "Candidate A");
     await contract.addCandidate(1n, "Candidate B");
     await contract.setEligibility(1n, voter.address, true);
@@ -98,7 +98,7 @@ describe("EVoting", function () {
     await contract.openElection(1n);
 
     await expect(
-      contract.connect(ethers.provider.getSigner ? voter : voter).vote(1n, 1n)
+      contract.connect(owner).vote(1n, 1n)
     ).to.be.revertedWithCustomError(contract, "NotEligible");
 
     await expect(
