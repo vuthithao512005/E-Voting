@@ -192,18 +192,25 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     status: z.enum(["DRAFT", "SCHEDULED", "OPEN", "CLOSED"])
   });
   const parsed = schema.safeParse(req.body);
-
-  if (!parsed.success) {
-    return res.status(400).json({ message: "Trang thai khong hop le." });
-  }
+  if (!parsed.success) return res.status(400).json({ message: "Trang thai khong hop le." });
 
   const election = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
     const current = await tx.election.findUnique({
       where: { id: electionId },
       select: {
-        id: true, status: true, startAt: true, endAt: true,
-        _count: { select: { candidates: true, eligibilities: true, ballots: true, participations: true } }
+        id: true,
+        status: true,
+        startAt: true,
+        endAt: true,
+        _count: {
+          select: {
+            candidates: true,
+            eligibilities: true,
+            ballots: true,
+            participations: true
+          }
+        }
       }
     });
     if (!current) return { error: "NOT_FOUND" as const };
@@ -221,11 +228,13 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
       return { error: "HAS_VOTES" as const };
     }
 
-    if (parsed.data.status === "OPEN") {
-      const previousRuleSet = await tx.electionRuleSet.findUnique({
+    if (parsed.data.status === "OPEN" && current.status !== "OPEN") {
+      const ruleSetBeforeLock = await tx.electionRuleSet.findUnique({
         where: { electionId },
         select: { id: true, version: true, isLocked: true }
       });
+      const wasAlreadyLocked = Boolean(ruleSetBeforeLock?.isLocked);
+
       await lockElectionRules(tx, electionId);
       const ruleCheck = await evaluateElectionRules(tx, electionId, "BEFORE_ELECTION_OPEN", {
         election: {
@@ -234,16 +243,25 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
           durationHours: (current.endAt.getTime() - current.startAt.getTime()) / 3_600_000
         }
       });
+
       if (!ruleCheck.passed) {
-        // Keep the failed evaluation log, but allow admins to edit and retry a newly locked rule set.
-        if (previousRuleSet && !previousRuleSet.isLocked) {
-          await tx.ruleVersion.deleteMany({
-            where: { ruleSetId: previousRuleSet.id, version: previousRuleSet.version }
+        if (!wasAlreadyLocked) {
+          const ruleSetToUnlock = ruleSetBeforeLock || await tx.electionRuleSet.findUnique({
+            where: { electionId },
+            select: { id: true, version: true }
           });
-          await tx.electionRuleSet.update({
-            where: { id: previousRuleSet.id },
-            data: { isLocked: false, lockedAt: null }
-          });
+          if (ruleSetToUnlock) {
+            await tx.ruleVersion.deleteMany({
+              where: {
+                ruleSetId: ruleSetToUnlock.id,
+                version: ruleSetToUnlock.version
+              }
+            });
+            await tx.electionRuleSet.update({
+              where: { id: ruleSetToUnlock.id },
+              data: { isLocked: false, lockedAt: null }
+            });
+          }
         }
         return { error: "RULES_FAILED" as const, ruleResults: ruleCheck.evaluations };
       }
@@ -254,13 +272,19 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
       data: { status: parsed.data.status }
     });
     return { election: updated };
-  });
+  }, { isolationLevel: "Serializable" });
+
   if ("error" in election) {
     if (election.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
     if (election.error === "CLOSED_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai." });
     if (election.error === "OPEN_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da mo; chi duoc phep dong, khong the quay lai trang thai truoc khi mo." });
     if (election.error === "NOT_OPEN") return res.status(409).json({ message: "Chi co the dong cuoc bau cu sau khi da mo." });
-    if (election.error === "RULES_FAILED") return res.status(409).json({ message: "Cuoc bau cu chua dap ung cac dieu kien mo.", ruleResults: election.ruleResults });
+    if (election.error === "RULES_FAILED") {
+      return res.status(409).json({
+        message: "Khong the mo cuoc bau cu vi co luat dong chua duoc dap ung.",
+        ruleResults: election.ruleResults
+      });
+    }
     return res.status(409).json({ message: "Cuoc bau cu da co phieu, khong the thay doi trang thai theo cach nay." });
   }
 
