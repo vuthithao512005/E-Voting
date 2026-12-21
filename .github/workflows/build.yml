@@ -2,7 +2,7 @@ name: Build and test verification
 
 on:
   push:
-    branches: [main, "test/**"]
+    branches: [main, "test/*"]
   pull_request:
     branches: [main]
 
