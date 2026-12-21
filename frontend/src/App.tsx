@@ -58,7 +58,7 @@ function App() {
   const [candidateStudentSearch, setCandidateStudentSearch] = useState("");
   const [eligibleStudentSearch, setEligibleStudentSearch] = useState("");
   const [newEligibleStudentIds, setNewEligibleStudentIds] = useState<string[]>([]);
-  const [activeSection, setActiveSection] = useState("Tổng quan");
+  const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem("evoting_active_section") || "Tổng quan");
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [selectedElectionId, setSelectedElectionId] = useState("");
@@ -797,6 +797,21 @@ function App() {
   }, [user?.id, user?.role]);
 
   useEffect(() => {
+    if (!user) return;
+
+    const allowedSections = user.role === "ADMIN"
+      ? ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Lớp học", "Báo cáo", "Quản lý Rules"]
+      : ["Tổng quan", "Cuộc bầu cử", "Lá phiếu", "Lịch sử bỏ phiếu", "Hồ sơ cá nhân"];
+
+    if (!allowedSections.includes(activeSection)) {
+      setActiveSection("Tổng quan");
+      return;
+    }
+
+    sessionStorage.setItem("evoting_active_section", activeSection);
+  }, [activeSection, user]);
+
+  useEffect(() => {
     let active = true;
 
     async function checkSession() {
@@ -908,6 +923,7 @@ function App() {
 
   function handleLogout() {
     sessionStorage.removeItem("evoting_token");
+    sessionStorage.removeItem("evoting_active_section");
     setUser(null);
     setStudentCode("");
     setPassword("");
