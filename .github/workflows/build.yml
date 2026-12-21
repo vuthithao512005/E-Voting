@@ -22,6 +22,7 @@ jobs:
       - run: npm ci
       - run: npx hardhat build
       - run: npm test
+      - run: npx hardhat run scripts/deploy-evoting.ts --network hardhatMainnet
 
   frontend:
     runs-on: ubuntu-latest
