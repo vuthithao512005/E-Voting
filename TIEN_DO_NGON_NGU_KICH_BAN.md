@@ -175,6 +175,14 @@ Mỗi khi hoàn thành một đầu việc:
 - Không thay đổi dữ liệu lịch sử trên máy chủ hoặc bản ghi bỏ phiếu trong cơ sở dữ liệu.
 
 
+## 3.10. Kiểm thử tính nguyên tử của giao dịch bỏ phiếu
+
+- Bổ sung kiểm thử tích hợp PostgreSQL gọi endpoint bỏ phiếu thật.
+- Tạo trigger kiểm thử làm phát sinh lỗi có chủ đích khi chèn bản ghi `Ballot`.
+- Xác nhận API trả lỗi máy chủ và transaction rollback cả `VoteParticipation`, không để lại biên nhận tham gia khi lá phiếu chưa được ghi.
+- Trigger và function chỉ tồn tại trong phạm vi kiểm thử, được xóa trong khối `finally`; không thay đổi schema hoặc logic bỏ phiếu đang chạy.
+- Chờ GitHub Actions xác nhận test tích hợp mới trước khi coi đầu việc này đã hoàn tất.
+
 ## 3.9. Mở rộng kiểm thử các trường hợp từ chối bỏ phiếu
 
 - Bổ sung PostgreSQL integration test gọi HTTP API thật để xác nhận dữ liệu đầu vào sai định dạng bị từ chối.
