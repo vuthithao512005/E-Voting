@@ -500,3 +500,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Đối chiếu chỉ sử dụng thông tin tham gia (mã biên nhận, thời điểm, cuộc bầu cử), không truy vấn hay tiết lộ ứng viên được chọn.
 - Backend vẫn là lớp bảo vệ cuối cùng chống bỏ phiếu trùng thông qua transaction và ràng buộc duy nhất.
 - Cần kiểm thử runtime với tình huống phản hồi bị ngắt sau khi máy chủ đã ghi nhận phiếu; chưa coi CI build là bằng chứng cho kịch bản này.
+
+
+### 3.40. Kiểm thử quyền truy cập API công bố kết quả
+
+- Bổ sung kiểm thử tích hợp HTTP cho endpoint kết quả: Admin được truy cập theo trạng thái và Rules Engine; tài khoản Student nhận HTTP 403; request không có JWT nhận HTTP 401.
+- Khi kết quả được phép trả về, kiểm tra tổng số phiếu và số lượt tham gia; xác nhận payload không chứa danh sách lượt tham gia hoặc mã sinh viên của người bỏ phiếu.
+- Giữ nguyên chính sách hiện tại: kết quả tổng hợp chỉ dành cho Admin và chỉ sau khi cuộc bầu cử đóng. Chưa thay đổi chính sách hiển thị kết quả cho Student.
+- CI sẽ chạy PostgreSQL integration test; kiểm thử này xác nhận API và payload, không thay thế kiểm thử giao diện trên trình duyệt.

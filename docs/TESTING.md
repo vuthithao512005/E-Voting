@@ -104,3 +104,16 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | STUDENT-VOTE-RECOVERY-05 | Người dùng thử gửi lại sau lỗi mạng | Backend vẫn chỉ ghi nhận tối đa một lượt tham gia/phiếu cho mỗi sinh viên và cuộc bầu cử | Có kiểm thử backend chống gửi trùng; cần xác nhận UI |
 
 Không coi việc build frontend thành công là bằng chứng đã kiểm thử tình huống mất kết nối thực tế.
+
+
+## Checklist — Quyền truy cập và dữ liệu API kết quả bầu cử
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| RESULTS-ACCESS-01 | Admin gọi API kết quả khi cuộc bầu cử CLOSED và Rules Engine đạt | API trả HTTP 200 và số liệu tổng hợp | Chờ CI |
+| RESULTS-ACCESS-02 | Student gọi cùng API kết quả | HTTP 403, không trả dữ liệu kết quả | Chờ CI |
+| RESULTS-ACCESS-03 | Request không có JWT gọi API kết quả | HTTP 401 | Chờ CI |
+| RESULTS-ACCESS-04 | Kiểm tra payload kết quả Admin nhận được | Chỉ có số liệu tổng hợp/ứng viên; không có danh sách người tham gia hoặc mã sinh viên người bỏ phiếu | Chờ CI |
+| RESULTS-ACCESS-05 | Cuộc bầu cử CLOSED nhưng Rules Engine không đạt | HTTP 403, kết quả không được trả về | Đã có kiểm thử tích hợp hiện hữu; tiếp tục xác nhận CI |
+
+Không coi API integration test là kiểm thử giao diện hoặc kiểm toán bảo mật độc lập.
