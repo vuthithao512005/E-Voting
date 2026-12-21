@@ -132,3 +132,10 @@ try { Invoke-RestMethod "$base/api/students" -Headers @{ Authorization = "Bearer
 - Tạo sinh viên gắn với lớp vừa tạo, lấy danh sách, cập nhật mã/tên/email/lớp và xóa sinh viên.
 - Sau thao tác xóa, truy vấn PostgreSQL xác nhận bản ghi sinh viên và lớp đã được xóa.
 - Đây là kiểm thử CRUD cơ bản cho hai module; chưa bao phủ nhập hàng loạt, phân trang/tìm kiếm mọi tổ hợp và toàn bộ API election/candidate/eligibility.
+
+
+## Kiểm thử API ứng viên và danh sách đủ điều kiện (PostgreSQL 16, 21/12/2026)
+- Tạo ứng viên qua API, cập nhật thông tin ứng viên và xóa ứng viên khi election chưa phát sinh phiếu.
+- Thêm sinh viên vào danh sách đủ điều kiện, lấy danh sách, xóa quyền đủ điều kiện và thêm lại qua API.
+- Các request sử dụng JWT Admin và được kiểm tra trong luồng tích hợp mở election/công bố kết quả.
+- Chưa bao phủ mọi nhánh lỗi, nhập hàng loạt và các thao tác bị khóa sau khi đã có phiếu.
