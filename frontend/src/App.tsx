@@ -32,6 +32,8 @@ function App() {
   const [error, setError] = useState("");
   const [apiStatus, setApiStatus] = useState("Đang kiểm tra...");
   const [elections, setElections] = useState<any[]>([]);
+  const electionListRequestId = useRef(0);
+  const voteHistoryRequestId = useRef(0);
   const [students, setStudents] = useState<any[]>([]);
   const [schoolClasses, setSchoolClasses] = useState<any[]>([]);
   const [studentClassFilter, setStudentClassFilter] = useState("");
@@ -170,6 +172,7 @@ function App() {
 
 
   async function loadElections(token: string) {
+    const requestId = ++electionListRequestId.current;
     setElectionLoading(true);
     try {
       const response = await fetch(`${API_URL}/api/elections`, {
@@ -177,15 +180,18 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được danh sách cuộc bầu cử.");
-      setElections(data.data || []);
+      if (requestId === electionListRequestId.current) setElections(data.data || []);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu.");
+      if (requestId === electionListRequestId.current) {
+        setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu.");
+      }
     } finally {
-      setElectionLoading(false);
+      if (requestId === electionListRequestId.current) setElectionLoading(false);
     }
   }
 
   async function loadMyVoteHistory(token: string) {
+    const requestId = ++voteHistoryRequestId.current;
     setVoteHistoryLoading(true);
     setVoteHistoryError("");
     try {
@@ -194,11 +200,15 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được lịch sử bỏ phiếu.");
-      setVoteHistory(Array.isArray(data.data) ? data.data : []);
+      if (requestId === voteHistoryRequestId.current) {
+        setVoteHistory(Array.isArray(data.data) ? data.data : []);
+      }
     } catch (err) {
-      setVoteHistoryError(err instanceof Error ? err.message : "Không thể tải lịch sử bỏ phiếu.");
+      if (requestId === voteHistoryRequestId.current) {
+        setVoteHistoryError(err instanceof Error ? err.message : "Không thể tải lịch sử bỏ phiếu.");
+      }
     } finally {
-      setVoteHistoryLoading(false);
+      if (requestId === voteHistoryRequestId.current) setVoteHistoryLoading(false);
     }
   }
 
