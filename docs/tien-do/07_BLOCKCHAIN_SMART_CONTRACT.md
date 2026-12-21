@@ -36,6 +36,9 @@ npm test
 CI hiện chạy các lệnh trên với cấu hình RPC/private key giả dành riêng cho việc load cấu hình; không triển khai lên Sepolia và không sử dụng khóa thật.
 
 ## Nhật ký cập nhật
+
+- 21/12/2026: Bổ sung kiểm thử bất biến danh sách đủ điều kiện: từ chối zero address/election không tồn tại; xác nhận cấp quyền, thu hồi và thao tác lặp lại giữ `eligibleVoterCount` chính xác. Đây là kiểm thử trên Hardhat mô phỏng, chưa phải tích hợp ví người dùng hoặc kiểm thử testnet.
+
 - 21/12/2026: Thêm prototype `EVoting.sol`, 8 kiểm thử Mocha cho lifecycle/quyền/điều kiện bỏ phiếu và CI Hardhat; kết quả 3 Solidity + 10 Mocha tests pass. Ghi rõ giới hạn không ẩn danh và chưa tích hợp Backend.
 
 
