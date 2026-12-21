@@ -5,15 +5,20 @@ pragma solidity ^0.8.39;
 /// @notice Stores immutable, salted commitments for finalized election-result snapshots.
 /// @dev This contract does not receive ballots, candidate choices, voter identities, or salts.
 contract ElectionAuditRegistry {
-    address public immutable owner;
+    address public owner;
+    address public pendingOwner;
 
     mapping(bytes32 electionRef => bytes32 commitment) public commitments;
 
     error Unauthorized();
+    error NotPendingOwner();
+    error InvalidOwner();
     error InvalidElectionReference();
     error InvalidCommitment();
     error CommitmentConflict(bytes32 electionRef);
 
+    event OwnershipTransferStarted(address indexed currentOwner, address indexed pendingOwner);
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event CommitmentAnchored(bytes32 indexed electionRef, bytes32 commitment);
 
     modifier onlyOwner() {
@@ -23,6 +28,24 @@ contract ElectionAuditRegistry {
 
     constructor() {
         owner = msg.sender;
+        emit OwnershipTransferred(address(0), msg.sender);
+    }
+
+    /// @notice Starts a two-step publisher-key rotation.
+    function transferOwnership(address newOwner) external onlyOwner {
+        if (newOwner == address(0)) revert InvalidOwner();
+        pendingOwner = newOwner;
+        emit OwnershipTransferStarted(owner, newOwner);
+    }
+
+    /// @notice Completes publisher-key rotation; only the nominated address can accept.
+    function acceptOwnership() external {
+        if (msg.sender != pendingOwner) revert NotPendingOwner();
+
+        address previousOwner = owner;
+        owner = msg.sender;
+        pendingOwner = address(0);
+        emit OwnershipTransferred(previousOwner, msg.sender);
     }
 
     /// @notice Anchors one opaque election reference to one salted snapshot commitment.
