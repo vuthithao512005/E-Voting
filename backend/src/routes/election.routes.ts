@@ -465,7 +465,7 @@ router.post("/:id/vote", authenticate, async (req, res) => {
       if (
         election.status !== "OPEN" ||
         now < election.startAt ||
-        now > election.endAt
+        now >= election.endAt
       ) {
         return { error: "ELECTION_CLOSED" as const };
       }
