@@ -85,7 +85,7 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 | P0 | Viết bộ kiểm thử cho API và bỏ phiếu | Có test cho quyền truy cập, token, CRUD, bỏ phiếu trùng, gửi đồng thời, trạng thái bầu cử và rollback. |
 | P1 | Hoàn thiện Automation bằng Node.js | CI đã xác nhận retention backup quá hạn, backup PostgreSQL 16, từ chối restore khi tên xác nhận sai, restore thành công vào database tạm riêng và xuất CSV request report đúng với log mẫu. Còn lịch tự động và kiểm thử vận hành trên môi trường triển khai. |
 | P1 | Hoàn thiện test Rules Engine | Đã có 10 test đơn vị AND/OR/NOT/SEQUENCE, 3 test mock Prisma và test PostgreSQL thật cho snapshot, khóa idempotent, RuleExecution, API mở election đạt/không đạt, rollback transaction khi lỗi PostgreSQL và API công bố kết quả theo snapshot đạt/không đạt; còn rà soát giới hạn độ sâu/kích thước nhóm luật. |
-| P2 | Phát triển Smart Contract | Prototype bỏ phiếu có 13 test Mocha; bổ sung `ElectionAuditRegistry.sol` độc lập với 6 test về quyền publisher, dữ liệu zero, commitment bất biến và idempotency; còn cần CI xác nhận, tích hợp Backend, deploy Sepolia và đánh giá bảo mật. |
+| P2 | Phát triển Smart Contract | Prototype bỏ phiếu có 13 test Mocha; bổ sung `ElectionAuditRegistry.sol` độc lập với 7 test về quyền publisher, dữ liệu zero, commitment bất biến và idempotency; còn cần CI xác nhận, tích hợp Backend, deploy Sepolia và đánh giá bảo mật. |
 | P2 | Tích hợp ethers.js | Backend gửi giao dịch, nhận transaction hash, theo dõi receipt/trạng thái và xử lý lỗi RPC. |
 | P2 | Kiểm thử và tài liệu cuối kỳ | API docs, báo cáo học phần, hướng dẫn demo và video demo. |
 
