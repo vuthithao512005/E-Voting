@@ -48,8 +48,21 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - run: sudo apt-get update && sudo apt-get install -y postgresql-client-16
-      - run: echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH" && pg_dump --version && pg_restore --version
+      - name: Configure PostgreSQL 16 client tools
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/pg-tools"
+          for tool in pg_dump pg_restore; do
+            cat > "$RUNNER_TEMP/pg-tools/$tool" <<'EOF'
+          #!/usr/bin/env bash
+          TOOL="$(basename "$0")"
+          exec docker run --rm --network host -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE -v "$PWD:$PWD" -w "$PWD" postgres:16 "$TOOL" "$@"
+          EOF
+            chmod +x "$RUNNER_TEMP/pg-tools/$tool"
+          done
+          echo "$RUNNER_TEMP/pg-tools" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/pg-tools/pg_dump" --version
+          "$RUNNER_TEMP/pg-tools/pg_restore" --version
       - run: npm ci
       - run: npm run prisma:generate
         env:
