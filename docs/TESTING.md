@@ -203,3 +203,13 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | VOTE-DENOMINATOR-04 | Neo kết quả Blockchain sau thay đổi tài khoản | Snapshot commitment sử dụng cùng mẫu số đã chốt như API kết quả | Chờ CI |
 | VOTE-DENOMINATOR-05 | Đọc cuộc bầu cử cũ chưa có snapshot | Dùng số Eligibility hiện tại theo cơ chế tương thích, không tự tạo dữ liệu lịch sử | Chờ CI |
 
+
+
+## Checklist — Khóa gửi phiếu và giữ đúng cuộc bầu cử đang xử lý
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| STUDENT-VOTE-LOCK-01 | Nhấn nút gửi phiếu liên tiếp rất nhanh | Frontend chỉ phát một yêu cầu POST trong cùng một lần thao tác | Chờ CI / UI |
+| STUDENT-VOTE-LOCK-02 | Đổi cuộc bầu cử đang chọn trong lúc POST đang chờ | Request và bước đối chiếu vẫn gắn với electionId đã xác nhận ban đầu | Chờ CI / UI |
+| STUDENT-VOTE-LOCK-03 | POST lỗi và API lịch sử cũng lỗi, sau đó thử lại khi đã tải lại trạng thái | Khóa gửi được giải phóng; không tự gửi lại phiếu khi chưa xác minh | Chờ CI / UI |
+

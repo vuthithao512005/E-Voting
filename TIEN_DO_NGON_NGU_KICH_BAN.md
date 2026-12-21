@@ -565,3 +565,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Cuộc bầu cử cũ chưa có snapshot tiếp tục dùng số Eligibility hiện có theo cơ chế tương thích ngược; không tự suy đoán số liệu lịch sử.
 - Đã bổ sung kiểm thử hồi quy: mở cuộc bầu cử với 2 cử tri, ghi nhận 1 lượt bỏ phiếu, xóa tài khoản cử tri còn lại sau khi đóng; kết quả vẫn tính 2 cử tri đủ điều kiện và tỷ lệ tham gia 50%.
 - Trạng thái triển khai: đang chờ CI trên PR; chưa yêu cầu cập nhật code về máy.
+
+
+## 3.48. Khóa gửi phiếu ở Frontend và cố định ngữ cảnh yêu cầu
+
+- Thêm khóa đồng bộ bằng ref để chặn lần gọi submit thứ hai ngay cả khi React chưa kịp render trạng thái nút bị vô hiệu hóa.
+- Chụp cố định electionId/candidateId tại thời điểm xác nhận; luồng gửi phiếu và đối chiếu biên nhận không bị lệch sang cuộc bầu cử khác nếu người dùng đổi lựa chọn trong lúc request đang chạy.
+- Khóa được giải phóng trong finally cho cả trường hợp thành công, lỗi hoặc đối chiếu thất bại; Backend unique constraint vẫn là lớp chống ghi nhận trùng cuối cùng.
+- Trạng thái: chờ CI; kiểm thử thao tác nhanh trên trình duyệt vẫn cần thực hiện.
