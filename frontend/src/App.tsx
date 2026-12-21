@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
 import RulesManagement from "./components/RulesManagement";
 import ClassesManagement from "./components/ClassesManagement";
+import VoteReceipt, { type VoteReceiptData } from "./components/VoteReceipt";
 import { downloadXlsxTemplate, parseXlsx } from "./utils/spreadsheet";
 
 const API_URL = "http://localhost:3000";
@@ -79,6 +80,7 @@ function App() {
   const [selectedVoteElectionId, setSelectedVoteElectionId] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
   const [voteSubmitting, setVoteSubmitting] = useState(false);
+  const [voteReceipt, setVoteReceipt] = useState<VoteReceiptData | null>(null);
   const [resultElectionId, setResultElectionId] = useState("");
   const [electionResults, setElectionResults] = useState<any>(null);
   const [resultsLoading, setResultsLoading] = useState(false);
@@ -664,6 +666,13 @@ function App() {
         [selectedVoteElectionId]: { eligible: true, hasVoted: true }
       }));
       setSelectedCandidateId("");
+      setVoteReceipt({
+        electionTitle: election.title,
+        receiptId: String(data.data?.id || "N/A"),
+        createdAt: String(data.data?.createdAt || new Date().toISOString()),
+        studentCode: user?.studentCode || "",
+        fullName: user?.fullName || ""
+      });
       setActionMessage("Bỏ phiếu thành công. Phiếu của bạn đã được ghi nhận.");
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra khi bỏ phiếu.");
@@ -1171,6 +1180,7 @@ function App() {
               </section>}
 
             </main>
+            {voteReceipt && <VoteReceipt receipt={voteReceipt} onClose={() => setVoteReceipt(null)} />}
             <footer className="footer">E‑Voting © 2026 · Hệ thống bỏ phiếu điện tử minh bạch</footer>
           </div>
         </section>
