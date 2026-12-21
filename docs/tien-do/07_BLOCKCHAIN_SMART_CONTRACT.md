@@ -193,3 +193,11 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 
 
 - PR #44 đã merge vào `main` (commit `cacc21b`). CI run #50801894622 thành công: Backend 56/56 tests, Frontend build và Blockchain build/test/deploy mô phỏng đều pass. Migration thêm `blockHash` đã được kiểm tra qua Prisma generate và db:deploy trong CI.
+
+
+## Mô phỏng reorg trên Hardhat local chain
+
+- Hardhat test tạo snapshot sau khi deploy Registry, gửi transaction neo commitment, xác nhận receipt và state on-chain.
+- Sau đó test gọi `evm_revert` để quay lại snapshot trước transaction; receipt không còn tồn tại trên canonical local chain và commitment được khôi phục về zero.
+- Đây là mô phỏng local EVM cho trường hợp transaction bị loại khỏi chain; không phải testnet reorg hoặc kiểm thử end-to-end Backend/worker/PostgreSQL.
+- Test được bổ sung trong PR đang chờ CI; chỉ cập nhật trạng thái hoàn tất sau khi workflow chạy thành công.
