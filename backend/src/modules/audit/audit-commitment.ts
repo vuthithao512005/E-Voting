@@ -8,11 +8,15 @@ export type AuditVerificationPayload = {
 
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value === "string" || typeof value === "boolean") {
-    return JSON.stringify(value);
+    const serialized = JSON.stringify(value);
+    if (serialized === undefined) throw new Error("Audit snapshot value cannot be serialized.");
+    return serialized;
   }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new Error("Audit snapshot contains a non-finite number.");
-    return JSON.stringify(value);
+    const serialized = JSON.stringify(value);
+    if (serialized === undefined) throw new Error("Audit snapshot number cannot be serialized.");
+    return serialized;
   }
   if (Array.isArray(value)) {
     return `[${value.map(canonicalJson).join(",")}]`;
