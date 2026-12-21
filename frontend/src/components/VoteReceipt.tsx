@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 export type VoteReceiptData = {
   electionTitle: string;
   receiptId: string;
