@@ -200,4 +200,4 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Hardhat test tạo snapshot sau khi deploy Registry, gửi transaction neo commitment, xác nhận receipt và state on-chain.
 - Sau đó test gọi `evm_revert` để quay lại snapshot trước transaction; receipt không còn tồn tại trên canonical local chain và commitment được khôi phục về zero.
 - Đây là mô phỏng local EVM cho trường hợp transaction bị loại khỏi chain; không phải testnet reorg hoặc kiểm thử end-to-end Backend/worker/PostgreSQL.
-- Test được bổ sung trong PR đang chờ CI; chỉ cập nhật trạng thái hoàn tất sau khi workflow chạy thành công.
+- PR #45 đã merge vào `main` (commit `b706ef6`). CI run #50803983444 pass cả ba job Backend, Frontend và Blockchain. Đây là mô phỏng local EVM, chưa phải testnet reorg hoặc end-to-end Backend–RPC–PostgreSQL.
