@@ -736,7 +736,42 @@ function App() {
       });
       setActionMessage("Bỏ phiếu thành công. Phiếu của bạn đã được ghi nhận.");
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra khi bỏ phiếu.");
+      // The vote request may have reached the server even if its response was lost.
+      // Reconcile using the participation receipt endpoint; it never reveals the selected candidate.
+      try {
+        const historyResponse = await fetch(`${API_URL}/api/elections/my/participations`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store"
+        });
+        const historyData = await historyResponse.json();
+        if (!historyResponse.ok) {
+          throw new Error(historyData.message || "Không thể đối chiếu trạng thái phiếu.");
+        }
+
+        const confirmedParticipation = (Array.isArray(historyData.data) ? historyData.data : [])
+          .find((item: any) => item.election?.id === selectedVoteElectionId);
+
+        if (confirmedParticipation) {
+          setVoteStatuses((current) => ({
+            ...current,
+            [selectedVoteElectionId]: { eligible: true, hasVoted: true }
+          }));
+          setSelectedCandidateId("");
+          setVoteReceipt({
+            electionTitle: election.title,
+            receiptId: String(confirmedParticipation.receiptId || "N/A"),
+            createdAt: String(confirmedParticipation.createdAt || new Date().toISOString()),
+            studentCode: user?.studentCode || "",
+            fullName: user?.fullName || ""
+          });
+          setActionMessage("Phiếu đã được hệ thống ghi nhận. Phản hồi gửi phiếu trước đó bị gián đoạn, nhưng trạng thái đã được xác minh.");
+          setActionError("");
+        } else {
+          setActionError(`${err instanceof Error ? err.message : "Không nhận được phản hồi khi gửi phiếu."} Chưa tìm thấy biên nhận trong lịch sử. Hãy tải lại trạng thái trước khi thử gửi lại.`);
+        }
+      } catch {
+        setActionError("Không xác minh được trạng thái phiếu do mất kết nối. Hãy kiểm tra lại kết nối và tải lại lịch sử tham gia trước khi thử gửi lại. Hệ thống vẫn ngăn ghi nhận phiếu trùng.");
+      }
     } finally {
       setVoteSubmitting(false);
     }
