@@ -3,11 +3,11 @@ import { createHash } from "node:crypto";
 import { hexlify } from "ethers";
 import { z } from "zod";
 import { prisma } from "../config/database.js";
-import { env, isAuditPublisherConfigured } from "../config/env.js";
+import { env, isAuditPublisherConfigured, isAuditVerificationConfigured } from "../config/env.js";
 import { authenticate, requireAdmin } from "../middleware/auth.middleware.js";
 import { evaluateElectionRules, lockElectionRules } from "../modules/rules/rule-engine.js";
-import { canonicalJson, createAuditCommitment, createAuditSalt, createElectionReference, decryptVerificationPayload, encryptVerificationPayload } from "../modules/audit/audit-commitment.js";
-import { publishElectionCommitment } from "../modules/audit/audit-publisher.js";
+import { canonicalJson, createAuditCommitment, createAuditSalt, createElectionReference, decryptVerificationPayload, encryptVerificationPayload, verifyAuditCommitment } from "../modules/audit/audit-commitment.js";
+import { publishElectionCommitment, readOnChainElectionCommitment, reconcileElectionAuditTransaction } from "../modules/audit/audit-publisher.js";
 
 const router = Router();
 
@@ -821,6 +821,100 @@ router.get("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) => 
       blockNumber: anchor.blockNumber?.toString() ?? null,
       lastAttemptFailed: anchor.status === "FAILED",
       confirmedAt: anchor.confirmedAt
+    }
+  });
+});
+
+
+router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
+  if (!isAuditVerificationConfigured()) {
+    return res.status(503).json({ message: "Chưa cấu hình đầy đủ quyền đọc Blockchain và khóa giải mã dữ liệu kiểm toán." });
+  }
+
+  const anchor = await prisma.electionAuditAnchor.findUnique({ where: { electionId } });
+  if (!anchor) return res.status(404).json({ message: "Cuộc bầu cử chưa có bản ghi kiểm toán Blockchain." });
+
+  const payload = decryptVerificationPayload(anchor.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
+  const snapshotReferenceMatches = payload.snapshot.electionRef === anchor.electionRef;
+  const offChainValid = snapshotReferenceMatches && verifyAuditCommitment(payload, anchor.commitment);
+  const onChain = await readOnChainElectionCommitment({
+    rpcUrl: env.AUDIT_RPC_URL!,
+    chainId: env.AUDIT_CHAIN_ID!,
+    contractAddress: anchor.contractAddress,
+    contractCodeHash: anchor.contractCodeHash,
+    confirmations: env.AUDIT_CONFIRMATIONS
+  }, anchor.electionRef);
+  const onChainMatches = onChain.exists && onChain.onChainCommitment.toLowerCase() === anchor.commitment.toLowerCase();
+
+  return res.json({
+    data: {
+      offChainValid,
+      onChainMatches,
+      verified: offChainValid && onChainMatches,
+      status: anchor.status,
+      electionRef: anchor.electionRef,
+      commitment: anchor.commitment,
+      onChainCommitment: onChain.onChainCommitment,
+      transactionHash: anchor.transactionHash,
+      blockNumber: anchor.blockNumber?.toString() ?? null
+    }
+  });
+});
+
+router.post("/:id/audit-anchor/reconcile", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
+  if (!isAuditVerificationConfigured()) {
+    return res.status(503).json({ message: "Chưa cấu hình đầy đủ quyền đọc Blockchain để đối soát giao dịch." });
+  }
+
+  const anchor = await prisma.electionAuditAnchor.findUnique({ where: { electionId } });
+  if (!anchor) return res.status(404).json({ message: "Không tìm thấy bản ghi kiểm toán." });
+  if (anchor.status === "CONFIRMED") {
+    return res.json({ message: "Giao dịch đã được xác nhận trước đó.", data: { status: anchor.status, transactionHash: anchor.transactionHash, blockNumber: anchor.blockNumber?.toString() ?? null } });
+  }
+  if (!anchor.transactionHash) {
+    return res.status(409).json({ message: "Bản ghi chưa có transaction hash để đối soát. Hãy xử lý lần gửi trước trước khi thử lại." });
+  }
+  if (
+    anchor.chainId !== BigInt(env.AUDIT_CHAIN_ID!) ||
+    anchor.contractAddress.toLowerCase() !== env.AUDIT_CONTRACT_ADDRESS!.toLowerCase() ||
+    anchor.contractCodeHash.toLowerCase() !== env.AUDIT_CONTRACT_CODE_HASH!.toLowerCase()
+  ) {
+    return res.status(409).json({ message: "Cấu hình chain hoặc Smart Contract khác với bản ghi đã tạo; từ chối đối soát trên mạng khác." });
+  }
+
+  const result = await reconcileElectionAuditTransaction({
+    rpcUrl: env.AUDIT_RPC_URL!,
+    chainId: env.AUDIT_CHAIN_ID!,
+    contractAddress: anchor.contractAddress,
+    contractCodeHash: anchor.contractCodeHash,
+    confirmations: env.AUDIT_CONFIRMATIONS
+  }, anchor.electionRef, anchor.commitment, anchor.transactionHash);
+
+  const updated = await prisma.electionAuditAnchor.update({
+    where: { id: anchor.id },
+    data: {
+      status: result.status,
+      blockNumber: result.blockNumber === null ? anchor.blockNumber : BigInt(result.blockNumber),
+      errorMessage: result.reason ?? null,
+      confirmedAt: result.status === "CONFIRMED" ? (anchor.confirmedAt ?? new Date()) : null
+    }
+  });
+  return res.status(result.status === "PENDING" ? 202 : result.status === "FAILED" ? 409 : 200).json({
+    message: result.status === "CONFIRMED"
+      ? "Giao dịch đã đủ số confirmation và commitment khớp Blockchain."
+      : result.status === "PENDING"
+        ? "Giao dịch vẫn đang chờ được ghi nhận hoặc đủ số confirmation."
+        : "Đối soát phát hiện giao dịch thất bại hoặc commitment không khớp.",
+    data: {
+      status: updated.status,
+      transactionHash: updated.transactionHash,
+      blockNumber: updated.blockNumber?.toString() ?? null,
+      confirmations: result.confirmations,
+      onChainCommitment: result.onChainCommitment
     }
   });
 });
