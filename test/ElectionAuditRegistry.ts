@@ -1,0 +1,90 @@
+import { expect } from "chai";
+import { network } from "hardhat";
+
+const { ethers } = await network.create();
+
+describe("ElectionAuditRegistry", function () {
+  async function deployRegistry() {
+    const [owner, other] = await ethers.getSigners();
+    const registry = await ethers.deployContract("ElectionAuditRegistry");
+    return { registry, owner, other };
+  }
+
+  it("assigns the deployer as the only publisher", async function () {
+    const { registry, owner, other } = await deployRegistry();
+    const electionRef = ethers.id("opaque-election-reference");
+    const commitment = ethers.id("salted-result-snapshot");
+
+    expect(await registry.owner()).to.equal(owner.address);
+    await expect(
+      registry.connect(other).publishCommitment(electionRef, commitment)
+    ).to.be.revertedWithCustomError(registry, "Unauthorized");
+  });
+
+  it("rejects zero election references and zero commitments", async function () {
+    const { registry } = await deployRegistry();
+    const electionRef = ethers.id("opaque-election-reference");
+    const commitment = ethers.id("salted-result-snapshot");
+
+    await expect(
+      registry.publishCommitment(ethers.ZeroHash, commitment)
+    ).to.be.revertedWithCustomError(registry, "InvalidElectionReference");
+    await expect(
+      registry.publishCommitment(electionRef, ethers.ZeroHash)
+    ).to.be.revertedWithCustomError(registry, "InvalidCommitment");
+  });
+
+  it("stores a commitment and emits only the opaque reference and commitment", async function () {
+    const { registry } = await deployRegistry();
+    const electionRef = ethers.id("opaque-election-reference");
+    const commitment = ethers.id("salted-result-snapshot");
+
+    await expect(registry.publishCommitment(electionRef, commitment))
+      .to.emit(registry, "CommitmentAnchored")
+      .withArgs(electionRef, commitment);
+
+    expect(await registry.commitments(electionRef)).to.equal(commitment);
+  });
+
+  it("treats publishing the same commitment twice as idempotent", async function () {
+    const { registry } = await deployRegistry();
+    const electionRef = ethers.id("opaque-election-reference");
+    const commitment = ethers.id("salted-result-snapshot");
+
+    await registry.publishCommitment(electionRef, commitment);
+    await expect(
+      registry.publishCommitment(electionRef, commitment)
+    ).not.to.emit(registry, "CommitmentAnchored");
+
+    expect(await registry.commitments(electionRef)).to.equal(commitment);
+  });
+
+  it("does not allow a commitment to be overwritten", async function () {
+    const { registry } = await deployRegistry();
+    const electionRef = ethers.id("opaque-election-reference");
+    const firstCommitment = ethers.id("first-snapshot");
+    const secondCommitment = ethers.id("different-snapshot");
+
+    await registry.publishCommitment(electionRef, firstCommitment);
+    await expect(
+      registry.publishCommitment(electionRef, secondCommitment)
+    ).to.be.revertedWithCustomError(registry, "CommitmentConflict")
+      .withArgs(electionRef);
+
+    expect(await registry.commitments(electionRef)).to.equal(firstCommitment);
+  });
+
+  it("keeps commitments isolated between election references", async function () {
+    const { registry } = await deployRegistry();
+    const firstElection = ethers.id("election-one");
+    const secondElection = ethers.id("election-two");
+    const firstCommitment = ethers.id("snapshot-one");
+    const secondCommitment = ethers.id("snapshot-two");
+
+    await registry.publishCommitment(firstElection, firstCommitment);
+    await registry.publishCommitment(secondElection, secondCommitment);
+
+    expect(await registry.commitments(firstElection)).to.equal(firstCommitment);
+    expect(await registry.commitments(secondElection)).to.equal(secondCommitment);
+  });
+});
