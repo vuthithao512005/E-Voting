@@ -1,4 +1,4 @@
-import { Contract, JsonRpcProvider, Wallet, getAddress, ZeroHash } from "ethers";
+import { Contract, JsonRpcProvider, Wallet, getAddress, keccak256, ZeroHash } from "ethers";
 
 const AUDIT_ABI = [
   "function owner() view returns (address)",
@@ -10,6 +10,7 @@ export type AuditPublisherConfig = {
   rpcUrl: string;
   chainId: number;
   contractAddress: string;
+  contractCodeHash: string;
   privateKey: string;
   confirmations: number;
 };
@@ -35,6 +36,9 @@ export async function publishElectionCommitment(
 
     const code = await provider.getCode(config.contractAddress);
     if (!code || code === "0x") throw new Error("AUDIT_CONTRACT_NOT_DEPLOYED: No contract bytecode at configured address.");
+    if (keccak256(code).toLowerCase() !== config.contractCodeHash.toLowerCase()) {
+      throw new Error("AUDIT_CONTRACT_CODE_MISMATCH: Deployed runtime bytecode does not match the configured allowlisted hash.");
+    }
 
     const wallet = new Wallet(config.privateKey, provider);
     const contract = new Contract(config.contractAddress, AUDIT_ABI, wallet) as any;
