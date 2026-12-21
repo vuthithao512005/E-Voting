@@ -6,7 +6,7 @@ import VoteReceipt, { type VoteReceiptData } from "./components/VoteReceipt";
 import ElectionAuditPanel from "./components/ElectionAuditPanel";
 import { downloadXlsxTemplate, parseXlsx } from "./utils/spreadsheet";
 
-const API_URL = "http://localhost:3000";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
 
 type User = {
   id: string;

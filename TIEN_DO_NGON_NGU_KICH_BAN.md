@@ -376,3 +376,36 @@ Mỗi khi hoàn thành một đầu việc:
 - Bổ sung network `localRpc` chỉ phục vụ kết nối tới Hardhat local node; CI sử dụng private key mặc định công khai của Hardhat trên mạng thử nghiệm cục bộ, không dùng khóa thật.
 - Tách job `audit-integration` trong GitHub Actions với PostgreSQL và RPC node dùng riêng, không phụ thuộc database hay node của các job khác.
 - Trạng thái: đã merge PR #47 vào `main` (commit `e823a30`). CI run #50811944613 thành công ở cả 4 job Backend, Frontend, Blockchain và audit-integration.
+
+
+### 3.29. Cấu hình API Frontend và kiểm tra lint trong CI
+
+- Frontend không còn cố định API URL trong mã nguồn; ưu tiên biến môi trường `VITE_API_URL`, mặc định `http://localhost:3000` cho môi trường phát triển.
+- Thêm `frontend/.env.example` để hướng dẫn cấu hình API URL khi chạy local hoặc triển khai.
+- Bổ sung `npm run lint` vào job Frontend của GitHub Actions trước bước build.
+- Trạng thái: thay đổi đang được đề xuất qua PR; chỉ đánh dấu hoàn thành sau khi CI chạy lint và build thành công.
+
+### 3.30. Danh sách hạng mục toàn hệ thống còn phải hoàn thiện
+
+Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã nguồn/tài liệu hiện tại; không được xem là đã hoàn thành chỉ vì CI xanh.
+
+- [ ] Chạy kiểm thử E2E từ trình duyệt cho toàn bộ vai trò Admin và Student: đăng nhập, tạo election, cấu hình ứng viên/danh sách đủ điều kiện, mở election, bỏ phiếu, khóa election, xem kết quả và kiểm toán.
+- [ ] Kiểm thử triển khai thực tế trên môi trường staging với cấu hình Frontend/Backend tách máy; xác nhận CORS, API URL, HTTPS, session và refresh/reload.
+- [ ] Triển khai thử nghiệm `ElectionAuditRegistry` trên Sepolia bằng ví test riêng; kiểm tra RPC timeout, transaction pending/revert, confirmations và reorg trên testnet.
+- [ ] Hoàn thiện quản lý khóa publisher/AES bằng secret manager hoặc KMS/HSM; quy trình backup, luân chuyển và khôi phục khóa.
+- [ ] Thiết kế distributed lock/claim hoặc cơ chế lease cho reconciliation worker khi chạy nhiều Backend replicas.
+- [ ] Có đánh giá bảo mật độc lập và threat model cho quy trình bỏ phiếu, phân quyền, lưu trữ dữ liệu, audit và quản lý khóa.
+- [ ] Nếu yêu cầu bỏ phiếu ẩn danh hoặc chống liên kết danh tính với lựa chọn: thiết kế lại lớp bỏ phiếu bằng giải pháp mật mã phù hợp (ví dụ commitment/nullifier và proof verifier); prototype `EVoting.sol` hiện tại không đáp ứng yêu cầu ẩn danh.
+- [ ] Kiểm thử tải, khả năng phục hồi, backup/restore định kỳ và giám sát/alert cho Backend, PostgreSQL, RPC và worker.
+- [ ] Rà soát thủ công tất cả màn hình, nút thao tác, trạng thái loading/empty/error, responsive và dữ liệu tiếng Việt trên trình duyệt.
+- [ ] Hoàn thiện hướng dẫn triển khai/demo, dữ liệu demo an toàn và kịch bản trình bày cho môn Ngôn ngữ kịch bản.
+
+
+
+### 3.31. Frontend lint baseline được phát hiện trong PR #48
+
+- Khi bật ESLint trong CI, lần chạy đầu tiên phát hiện 82 lỗi và 4 cảnh báo tồn tại trong mã nguồn Frontend trước thay đổi cấu hình API.
+- Nhóm vấn đề chính: kiểu `any` chưa được thu hẹp, cập nhật state đồng bộ trong React effect, và biến khai báo bằng `let` nhưng không gán lại.
+- Để không chặn toàn bộ build bởi khoản nợ kỹ thuật cũ, ba rule trên tạm chuyển thành warning; các rule lint còn lại tiếp tục là error. Không xem các warning này là đã sửa.
+- Kế hoạch: xử lý dần từng component/utility, bắt đầu từ các luồng bỏ phiếu và quản lý quy tắc; sau mỗi đợt chạy lint + build + test. Chỉ nâng các rule về error sau khi số warning tương ứng bằng 0.
+- Trạng thái: baseline được ghi nhận; cần tiếp tục giảm warning, không bỏ qua cảnh báo mới.
