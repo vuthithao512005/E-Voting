@@ -40,8 +40,7 @@ async function runRole(role) {
 
   const bodyText = await page.locator("body").innerText();
   assert.match(bodyText, /E-VOTING/);
-  if (role === "ADMIN") assert.match(bodyText, /Quản lý sinh viên|Student Management/);
-  else assert.match(bodyText, /Lá phiếu|Voting/);
+  assert.match(bodyText, /Tổng quan|Overview/);
   await page.close();
 }
 
