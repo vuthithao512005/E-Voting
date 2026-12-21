@@ -157,3 +157,4 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Panel hiển thị metadata công khai: electionRef, commitment, chain ID, contract address, runtime code hash, transaction hash, block number và thời điểm xác nhận.
 - Không hiển thị snapshot giải mã hoặc salt; không hiển thị dữ liệu lựa chọn của từng cử tri.
 - Panel hỗ trợ ngôn ngữ Việt/Anh và theme sáng/tối. Nếu chưa cấu hình publisher hoặc RPC, Backend trả lỗi cấu hình và UI hiển thị thông báo.
+- PR #38 đã merge vào `main`; CI run #50794563501 thành công, Backend 48/48 tests và Frontend build pass.
