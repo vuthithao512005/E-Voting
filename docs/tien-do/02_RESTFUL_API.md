@@ -118,3 +118,10 @@ try { Invoke-RestMethod "$base/api/students" -Headers @{ Authorization = "Bearer
 - CI PostgreSQL 16 chạy API bỏ phiếu thật qua Express với hai request đồng thời cho cùng sinh viên: một request thành công HTTP 201, request còn lại HTTP 409.
 - Kiểm tra database sau request: đúng một `VoteParticipation`, một `Ballot`; response chỉ trả `receiptId`, không trả `ballotId`.
 - 6 test HTTP cấp Express tiếp tục kiểm tra 400/401/403. Các test này không thay thế kiểm thử E2E trình duyệt.
+
+
+## Kiểm thử API công bố kết quả (PostgreSQL 16, 21/12/2026)
+- Tạo cuộc bầu cử với snapshot gồm nhóm luật mở và nhóm luật công bố kết quả.
+- Nhánh đạt: mở election, gửi phiếu qua API, đóng election; `GET /api/elections/:id/results` trả 200 và số phiếu tổng hợp đúng.
+- Nhánh không đạt: mở rồi đóng election nhưng không có người tham gia; API kết quả trả 403 theo luật tỷ lệ tham gia, RuleExecution ghi nhận `passed=false`.
+- Hai nhánh xác nhận giai đoạn `BEFORE_RESULT_PUBLICATION` sử dụng snapshot đã khóa từ lúc mở election.
