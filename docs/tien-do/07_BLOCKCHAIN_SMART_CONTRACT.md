@@ -157,3 +157,13 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Panel hiển thị metadata công khai: electionRef, commitment, chain ID, contract address, runtime code hash, transaction hash, block number và thời điểm xác nhận.
 - Không hiển thị snapshot giải mã hoặc salt; không hiển thị dữ liệu lựa chọn của từng cử tri.
 - Panel hỗ trợ ngôn ngữ Việt/Anh và theme sáng/tối. Nếu chưa cấu hình publisher hoặc RPC, Backend trả lỗi cấu hình và UI hiển thị thông báo.
+
+
+## Worker tự động đối soát PENDING
+
+- Backend khởi chạy worker nền khi cấu hình RPC đọc, chain ID, contract address, runtime bytecode hash và khóa giải mã hợp lệ.
+- Worker quét tối đa 20 anchor PENDING có transaction hash mỗi 60 giây; đối chiếu receipt, registry commitment và confirmations.
+- RPC timeout/lỗi tạm thời được ghi log và giữ trạng thái PENDING để thử lại ở chu kỳ sau; worker tiếp tục xử lý các bản ghi còn lại.
+- Worker chỉ đọc Blockchain và cập nhật PostgreSQL; không ký hoặc gửi giao dịch mới, không cần publisher private key.
+- Có khóa chống chạy chồng trong một process. Khi triển khai nhiều backend replicas cần bổ sung distributed lock/claim atomic.
+- Hiện worker không theo dõi lại anchor đã CONFIRMED để phát hiện reorg; đây là giới hạn cần xử lý trước khi dùng production.
