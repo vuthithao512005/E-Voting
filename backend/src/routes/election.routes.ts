@@ -205,6 +205,9 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     if (current.status === "OPEN" && parsed.data.status !== "OPEN" && parsed.data.status !== "CLOSED") {
       return { error: "OPEN_LOCKED" as const };
     }
+    if (parsed.data.status === "CLOSED" && current.status !== "OPEN" && current.status !== "CLOSED") {
+      return { error: "NOT_OPEN" as const };
+    }
     if ((current._count.ballots > 0 || current._count.participations > 0) &&
         parsed.data.status !== current.status && parsed.data.status !== "CLOSED") {
       return { error: "HAS_VOTES" as const };
@@ -248,6 +251,7 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     if (election.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
     if (election.error === "CLOSED_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai." });
     if (election.error === "OPEN_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da mo; chi duoc phep dong, khong the quay lai trang thai truoc khi mo." });
+    if (election.error === "NOT_OPEN") return res.status(409).json({ message: "Chi co the dong cuoc bau cu sau khi da mo." });
     if (election.error === "RULES_FAILED") return res.status(409).json({ message: "Cuoc bau cu chua dap ung cac dieu kien mo.", ruleResults: election.ruleResults });
     return res.status(409).json({ message: "Cuoc bau cu da co phieu, khong the thay doi trang thai theo cach nay." });
   }
