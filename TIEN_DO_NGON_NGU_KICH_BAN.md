@@ -287,4 +287,16 @@ Mỗi khi hoàn thành một đầu việc:
 - Cho phép Admin đối soát giao dịch PENDING và xác minh commitment; hiển thị riêng kết quả kiểm tra off-chain và on-chain.
 - Không hiển thị snapshot giải mã hoặc salt trên giao diện; không thêm dữ liệu lá phiếu/cử tri lên Blockchain.
 - Hỗ trợ nội dung tiếng Việt/tiếng Anh và giao diện sáng/tối; hiển thị lỗi khi Backend chưa cấu hình RPC/contract/key.
-- Trạng thái: đang triển khai trên nhánh `feat/admin-election-audit-ui`; chờ CI Frontend/Backend/Blockchain.
+- Trạng thái: giao diện đã được tích hợp trên nhánh `feat/admin-election-audit-ui`; đang bổ sung worker tự động đối soát PENDING và kiểm thử CI.
+
+
+### 3.20. Worker tự động đối soát giao dịch Blockchain đang chờ
+
+- Backend tự động quét tối đa 20 bản ghi PENDING có transaction hash theo thứ tự cập nhật cũ nhất mỗi 60 giây.
+- Worker đọc receipt, kiểm tra commitment trong registry và số confirmation; cập nhật PENDING/CONFIRMED/FAILED theo kết quả.
+- Lỗi RPC hoặc lỗi tạm thời không làm worker dừng toàn bộ batch và không tự chuyển bản ghi sang FAILED; bản ghi tiếp tục PENDING để thử lại ở chu kỳ sau.
+- Chỉ chạy khi cấu hình đọc Blockchain đầy đủ; không tạo giao dịch mới và không cần publisher private key.
+- Có khóa chống chạy chồng trong cùng một tiến trình; batch giới hạn 20 bản ghi để tránh gây tải RPC quá lớn.
+- Bổ sung unit tests cho ba trạng thái và tình huống RPC lỗi.
+- Giới hạn: chưa có distributed lock khi chạy nhiều backend replicas; chưa giám sát giao dịch đã CONFIRMED sau reorg; cần kiểm thử testnet và thiết kế vận hành production trước khi bật trên môi trường thật.
+- Trạng thái: đang triển khai trên nhánh `feat/admin-election-audit-ui`; chờ CI.
