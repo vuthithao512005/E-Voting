@@ -539,6 +539,6 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 ### 3.44. Xuất báo cáo kết quả bầu cử chi tiết
 - Bổ sung nút **Xuất kết quả CSV** tại phần kết quả của Admin sau khi API trả dữ liệu hợp lệ.
 - File CSV gồm tên cuộc bầu cử, tổng số phiếu, số cử tri đủ điều kiện, số người tham gia, tỷ lệ tham gia và bảng số phiếu/tỷ lệ theo từng ứng viên.
-- File sử dụng UTF-8 BOM để Excel nhận diện tiếng Việt; các ô được escape dấu ngoặc kép theo định dạng CSV.
+- File sử dụng ký tự BOM UTF-8 thực và xuống dòng CRLF để Excel nhận diện tiếng Việt; các ô được escape dấu ngoặc kép theo định dạng CSV. Đã rà soát và sửa escape chuỗi để không ghi nhầm văn bản `\\uFEFF`/`\\r\\n` vào file.
 - Không xuất danh tính cử tri, lịch sử tham gia hoặc nội dung lá phiếu.
 - Trạng thái: đã cập nhật mã nguồn; cần CI build và kiểm tra tải/mở file trên Excel hoặc LibreOffice trước khi xác nhận hoàn tất.
