@@ -19,7 +19,10 @@
 
 ## Bằng chứng CI ngày 21/12/2026
 - Backend build, frontend build, migration PostgreSQL 16 và toàn bộ `npm test` thành công.
-- PostgreSQL integration test kiểm tra unique constraints, quan hệ Ballot/Candidate/Election, transaction rollback, hai request bỏ phiếu đồng thời (201/409, một Participation và một Ballot), Rules snapshot/RuleExecution và API mở election theo nhánh luật đạt/không đạt.
+- PostgreSQL integration test kiểm tra unique constraints, quan hệ Ballot/Candidate/Election, transaction rollback, hai request bỏ phiếu đồng thời (201/409, một Participation và một Ballot), Rules snapshot/RuleExecution và API mở election theo nhánh luật đạt/không đạt và rollback toàn transaction khi phát sinh lỗi PostgreSQL.
 - Workflow backup/restore: tạo dump, từ chối xác nhận database sai, phục hồi vào database CI tạm riêng và xác minh có bảng sau phục hồi.
 - Workflow request report: đọc log JSONL mẫu, xuất CSV và xác minh số request/thời gian trung bình; dòng log sai định dạng được bỏ qua.
 - Các kiểm thử trên CI không thay thế E2E giao diện trình duyệt hoặc kiểm thử triển khai production.
+
+
+- 21/12/2026: CI xác nhận thêm lỗi PostgreSQL có chủ đích trong lúc mở election làm rollback toàn bộ transaction; trạng thái vẫn DRAFT, không lưu snapshot/RuleExecution dở dang.
