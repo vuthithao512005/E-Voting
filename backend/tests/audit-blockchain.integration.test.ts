@@ -37,6 +37,7 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
   let studentId: string | undefined;
   let adminId: string | undefined;
   let electionId: string | undefined;
+  let publishElectionId: string | undefined;
   let httpServer: Server | undefined;
 
   const chainId = Number(process.env.AUDIT_CHAIN_ID);
@@ -238,8 +239,59 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
     assert.equal(adminBody.data?.transactionHash, submittedTransactionHash);
     assert.equal(adminBody.data?.encryptedVerificationData, undefined,
       "The HTTP response must not expose encrypted verification payload or its salt.");
+
+    // Exercise the complete HTTP publication route against a CLOSED election with
+    // a consistent empty snapshot (zero eligible voters, participations and ballots).
+    const publishElection = await prisma.election.create({
+      data: {
+        title: "Audit HTTP Publication " + suffix,
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        createdById: admin.id,
+        status: "CLOSED"
+      }
+    });
+    publishElectionId = publishElection.id;
+    const publishUrl = `http://127.0.0.1:${address.port}/api/elections/${publishElection.id}/audit-anchor`;
+
+    const anonymousPublishResponse = await fetch(publishUrl, { method: "POST" });
+    assert.equal(anonymousPublishResponse.status, 401);
+
+    const studentPublishResponse = await fetch(publishUrl, {
+      method: "POST",
+      headers: { authorization: "Bearer " + studentToken }
+    });
+    assert.equal(studentPublishResponse.status, 403);
+
+    const adminPublishResponse = await fetch(publishUrl, {
+      method: "POST",
+      headers: { authorization: "Bearer " + adminToken }
+    });
+    assert.equal(adminPublishResponse.status, 200);
+    const publishedBody = await adminPublishResponse.json() as {
+      data?: { status?: string; transactionHash?: string; commitment?: string; encryptedVerificationData?: string };
+    };
+    assert.equal(publishedBody.data?.status, "CONFIRMED");
+    assert.match(publishedBody.data?.transactionHash ?? "", /^0x[a-fA-F0-9]{64}$/);
+    assert.match(publishedBody.data?.commitment ?? "", /^0x[a-fA-F0-9]{64}$/);
+    assert.equal(publishedBody.data?.encryptedVerificationData, undefined);
+
+    // Repeating the request must return the existing confirmed anchor, not publish
+    // a second transaction or create a second database record.
+    const repeatedPublishResponse = await fetch(publishUrl, {
+      method: "POST",
+      headers: { authorization: "Bearer " + adminToken }
+    });
+    assert.equal(repeatedPublishResponse.status, 200);
+    const repeatedBody = await repeatedPublishResponse.json() as {
+      data?: { status?: string; transactionHash?: string };
+    };
+    assert.equal(repeatedBody.data?.status, "CONFIRMED");
+    assert.equal(repeatedBody.data?.transactionHash, publishedBody.data?.transactionHash);
+    assert.equal(await prisma.electionAuditAnchor.count({ where: { electionId: publishElection.id } }), 1);
   } finally {
     if (httpServer) await new Promise<void>(resolve => httpServer!.close(() => resolve()));
+    if (publishElectionId) await prisma.election.deleteMany({ where: { id: publishElectionId } });
     if (electionId) await prisma.election.deleteMany({ where: { id: electionId } });
     if (adminId) await prisma.student.deleteMany({ where: { id: adminId } });
     if (studentId) await prisma.student.deleteMany({ where: { id: studentId } });
