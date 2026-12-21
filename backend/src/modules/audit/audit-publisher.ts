@@ -158,6 +158,16 @@ export async function reconcileElectionAuditTransaction(
         onChainCommitment
       };
     }
+    const canonicalBlock = await provider.getBlock(receipt.blockNumber);
+    if (!canonicalBlock || canonicalBlock.hash.toLowerCase() !== receipt.blockHash.toLowerCase()) {
+      return {
+        status: "PENDING",
+        blockNumber: null,
+        blockHash: null,
+        confirmations: 0,
+        onChainCommitment
+      };
+    }
     if (receipt.status !== 1) {
       return {
         status: "FAILED",
