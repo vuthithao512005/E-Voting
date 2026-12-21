@@ -196,3 +196,12 @@
 ## [Unreleased] – Audit panel action safety
 - Không cho phép UI gửi lại commitment đang PENDING đã có transaction hash; yêu cầu đối soát trước.
 - Thêm xác nhận Admin trước khi broadcast giao dịch Blockchain.
+
+
+## [Unreleased] – Canonical block hash and reorg monitoring
+- Lưu block hash canonical cùng transaction hash/block number của audit anchor.
+- Reconciler kiểm tra block hash canonical sau khi đọc transaction receipt.
+- Worker giám sát cả anchor PENDING và CONFIRMED; khi receipt biến mất sau reorg, hạ trạng thái về PENDING và xóa metadata xác nhận cũ.
+- Cập nhật block hash/number và thời điểm xác nhận nếu transaction được đưa lại vào block mới.
+- Cho phép Admin reconcile cả anchor đã CONFIRMED; hiển thị block hash trong panel kiểm toán.
+- Bổ sung unit tests cho reorg rollback và transaction re-inclusion.

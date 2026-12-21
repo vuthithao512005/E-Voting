@@ -18,6 +18,7 @@ export type AuditPublisherConfig = {
 export type AuditPublishResult = {
   transactionHash: string | null;
   blockNumber: number | null;
+  blockHash: string | null;
   alreadyAnchored: boolean;
 };
 
@@ -52,7 +53,7 @@ export async function publishElectionCommitment(
       if (existing.toLowerCase() !== commitment.toLowerCase()) {
         throw new Error("AUDIT_COMMITMENT_CONFLICT: Blockchain already stores a different commitment for this election reference.");
       }
-      return { transactionHash: null, blockNumber: null, alreadyAnchored: true };
+      return { transactionHash: null, blockNumber: null, blockHash: null, alreadyAnchored: true };
     }
 
     const transaction = await contract.getFunction("publishCommitment")(electionRef, commitment);
@@ -62,6 +63,7 @@ export async function publishElectionCommitment(
     return {
       transactionHash: transaction.hash,
       blockNumber: receipt.blockNumber,
+      blockHash: receipt.blockHash,
       alreadyAnchored: false
     };
   } finally {
@@ -126,6 +128,7 @@ export async function reconcileElectionAuditTransaction(
 ): Promise<{
   status: "PENDING" | "CONFIRMED" | "FAILED";
   blockNumber: number | null;
+  blockHash: string | null;
   confirmations: number;
   onChainCommitment: string;
   reason?: string;
@@ -138,6 +141,7 @@ export async function reconcileElectionAuditTransaction(
       return {
         status: "FAILED",
         blockNumber: null,
+        blockHash: null,
         confirmations: 0,
         onChainCommitment,
         reason: "AUDIT_COMMITMENT_CONFLICT: On-chain commitment differs from the stored commitment."
@@ -149,6 +153,17 @@ export async function reconcileElectionAuditTransaction(
       return {
         status: "PENDING",
         blockNumber: null,
+        blockHash: null,
+        confirmations: 0,
+        onChainCommitment
+      };
+    }
+    const canonicalBlock = await provider.getBlock(receipt.blockNumber);
+    if (!canonicalBlock?.hash || canonicalBlock.hash.toLowerCase() !== receipt.blockHash.toLowerCase()) {
+      return {
+        status: "PENDING",
+        blockNumber: null,
+        blockHash: null,
         confirmations: 0,
         onChainCommitment
       };
@@ -157,6 +172,7 @@ export async function reconcileElectionAuditTransaction(
       return {
         status: "FAILED",
         blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
         confirmations: 0,
         onChainCommitment,
         reason: "AUDIT_TRANSACTION_FAILED: The transaction receipt reports failure."
@@ -166,6 +182,7 @@ export async function reconcileElectionAuditTransaction(
       return {
         status: "FAILED",
         blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
         confirmations: 0,
         onChainCommitment,
         reason: "AUDIT_COMMITMENT_MISSING: Successful transaction receipt does not match the registry state."
@@ -177,6 +194,7 @@ export async function reconcileElectionAuditTransaction(
     return {
       status: confirmations >= config.confirmations ? "CONFIRMED" : "PENDING",
       blockNumber: receipt.blockNumber,
+      blockHash: receipt.blockHash,
       confirmations,
       onChainCommitment
     };

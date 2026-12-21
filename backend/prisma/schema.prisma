@@ -278,6 +278,7 @@ model ElectionAuditAnchor {
   contractCodeHash          String            @db.VarChar(66)
   transactionHash           String?           @db.VarChar(66)
   blockNumber               BigInt?
+  blockHash                 String?           @db.VarChar(66)
   status                    AuditAnchorStatus @default(PENDING)
   encryptedVerificationData String            @db.Text
   errorMessage              String?

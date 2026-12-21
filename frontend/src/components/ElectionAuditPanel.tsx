@@ -13,6 +13,7 @@ type AuditAnchor = {
   contractCodeHash: string;
   transactionHash: string | null;
   blockNumber: string | null;
+  blockHash: string | null;
   lastAttemptFailed?: boolean;
   confirmedAt?: string | null;
 };
@@ -26,6 +27,7 @@ type AuditVerification = {
   onChainCommitment: string;
   transactionHash: string | null;
   blockNumber: string | null;
+  blockHash: string | null;
 };
 type Props = { token: string; electionId: string; electionTitle: string; englishMode?: boolean };
 
@@ -144,6 +146,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
         <div><span>{t("Hash mã chạy contract", "Runtime contract code hash")}</span><code>{anchor.contractCodeHash}</code></div>
         <div><span>Transaction hash</span><code>{anchor.transactionHash || "—"}</code></div>
         <div><span>Block number</span><strong>{anchor.blockNumber || "—"}</strong></div>
+        <div><span>Block hash</span><code>{anchor.blockHash || "—"}</code></div>
         <div><span>{t("Thời điểm xác nhận", "Confirmed at")}</span><strong>{anchor.confirmedAt ? new Date(anchor.confirmedAt).toLocaleString(englishMode ? "en-US" : "vi-VN") : "—"}</strong></div>
       </div>
       <div className="audit-actions">
