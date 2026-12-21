@@ -223,4 +223,4 @@
 - Khi RPC reconciliation lỗi tạm thời, lưu thông tin retry vào errorMessage nhưng giữ nguyên trạng thái và block metadata của anchor.
 - Làm mới updatedAt để tránh các bản ghi lỗi cũ chiếm liên tục đầu batch oldest-first và trì hoãn các anchor khác.
 - Bổ sung unit test cho RPC timeout và bảo toàn trạng thái.
-- Đang chờ CI trong PR #46.
+- Merge PR #46 (commit `9e2366e`). CI run #50806733933 pass cả Backend, Frontend và Blockchain.
