@@ -157,3 +157,10 @@
 - Thêm API Admin xác minh lại commitment từ snapshot + salt đã mã hóa và so sánh với giá trị đọc từ Blockchain.
 - Không trả snapshot hoặc salt trong response; chỉ trả kết quả xác minh và metadata.
 - Khóa thao tác xác minh/đối soát vào đúng chain ID, contract address và runtime bytecode hash đã lưu.
+
+
+## [Unreleased] – Giao diện Admin kiểm toán Blockchain
+- Thêm panel kiểm toán vào trang Báo cáo cho các cuộc bầu cử đã đóng.
+- Hỗ trợ tạo/neo commitment, xem trạng thái, đối soát giao dịch PENDING và xác minh off-chain/on-chain.
+- Hiển thị metadata giao dịch nhưng không hiển thị snapshot giải mã hoặc salt.
+- Hỗ trợ tiếng Việt/tiếng Anh và theme sáng/tối.
