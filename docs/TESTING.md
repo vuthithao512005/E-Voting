@@ -69,3 +69,13 @@ Không đánh dấu các trường hợp “Chưa chạy UI” là đạt chỉ 
 | ADMIN-CANDIDATE-CREATE-02 | Một ID ứng viên đã chọn không còn trong danh sách sinh viên hiện tại | Dừng gửi API và yêu cầu tải lại danh sách/chọn lại | Chưa chạy thủ công |
 | ADMIN-CANDIDATE-CREATE-03 | Danh sách ứng viên có mã sinh viên trùng nhau (không phân biệt chữ hoa/thường) | Dừng gửi API và hiển thị lỗi trùng mã | Chưa chạy thủ công |
 | ADMIN-CANDIDATE-CREATE-04 | Tải lỗi kết quả bầu cử và API không trả message | Hiển thị thông báo tiếng Việt có dấu | Chưa chạy thủ công |
+
+
+## Checklist — Mã ứng viên không phân biệt chữ hoa/chữ thường
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| ADMIN-CANDIDATE-CODE-01 | Tạo cuộc bầu cử có hai mã ứng viên chỉ khác kiểu chữ | API từ chối dữ liệu trùng | Chờ CI |
+| ADMIN-CANDIDATE-CODE-02 | Thêm ứng viên có mã chỉ khác kiểu chữ với mã đã tồn tại | HTTP 409, không tạo bản ghi | Chờ CI |
+| ADMIN-CANDIDATE-CODE-03 | Sửa mã ứng viên thành mã của ứng viên khác nhưng khác kiểu chữ | HTTP 409, dữ liệu cũ được giữ nguyên | Chờ CI |
+| ADMIN-CANDIDATE-CODE-04 | Sửa thông tin ứng viên mà không đổi mã | Cập nhật thành công nếu cuộc bầu cử còn cho phép chỉnh sửa | Chờ CI |
