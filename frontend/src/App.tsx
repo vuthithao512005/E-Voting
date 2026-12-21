@@ -97,11 +97,11 @@ function App() {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (activeSection !== "Sinh viên" || user?.role !== "ADMIN") return;
-      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "n") { event.preventDefault(); setShowStudentForm(true); }
-      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "f") { event.preventDefault(); document.querySelector<HTMLInputElement>(".student-directory-toolbar input")?.focus(); }
       const target = event.target as HTMLElement | null;
       const isTyping = !!target && (target.isContentEditable || ["INPUT","TEXTAREA","SELECT"].includes(target.tagName));
       if (isTyping) return;
+      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "n") { event.preventDefault(); setShowStudentForm(true); }
+      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "f") { event.preventDefault(); document.querySelector<HTMLInputElement>(".student-directory-toolbar input")?.focus(); }
       if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "e") { event.preventDefault(); exportStudentData("json"); }
       if (event.altKey && event.shiftKey && event.key.toLowerCase() === "u") {
         event.preventDefault();
@@ -1056,7 +1056,7 @@ function App() {
                 </div>}
                 <div className="student-directory-toolbar">
                   <input aria-label="Tìm sinh viên" placeholder="Tìm theo mã, họ tên hoặc email..." value={studentSearch} onChange={e=>{setStudentSearch(e.target.value);setStudentPage(1);}} />
-                  <select aria-label="Lọc theo lớp" value={studentClassFilter} onChange={e=>setStudentClassFilter(e.target.value)}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select>
+                  <select aria-label="Lọc theo lớp" value={studentClassFilter} onChange={e=>{setStudentClassFilter(e.target.value);setStudentPage(1);}}><option value="">Tất cả lớp</option><option value="UNASSIGNED">Chưa phân lớp</option>{schoolClasses.map((item:any)=><option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select>
                 </div>
                 {(() => {
                   const filteredStudents = students.filter((item:any) => {
