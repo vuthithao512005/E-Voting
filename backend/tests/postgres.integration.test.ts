@@ -802,6 +802,22 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       const apiCandidateBody = await apiCandidateCreate.json() as { data?: { candidate?: { id?: string }; id?: string } };
       const apiCandidateId = apiCandidateBody.data?.candidate?.id || apiCandidateBody.data?.id;
       assert.ok(apiCandidateId);
+      const duplicateCandidateCreate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates", {
+        method: "POST",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ candidateCode: ("result-" + label).toLowerCase(), fullName: "Duplicate Candidate" })
+      });
+      assert.equal(duplicateCandidateCreate.status, 409,
+        "Candidate codes must be unique regardless of letter casing.");
+
+      const duplicateCandidateUpdate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates/" + apiCandidateId, {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ candidateCode: ("result-" + label).toLowerCase() })
+      });
+      assert.equal(duplicateCandidateUpdate.status, 409,
+        "Candidate updates must reject case-insensitive duplicate codes.");
+
       const apiCandidateUpdate = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/candidates/" + apiCandidateId, {
         method: "PATCH",
         headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
