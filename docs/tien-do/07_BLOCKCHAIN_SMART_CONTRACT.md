@@ -148,3 +148,12 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 
 
 - PR #37 đã merge vào `main`; CI run #50793861281 thành công với Backend 48/48 tests, Frontend build và Blockchain build/test/deploy mô phỏng.
+
+
+## Giao diện quản trị kiểm toán
+
+- Trang Báo cáo hiển thị panel kiểm toán khi Admin chọn một cuộc bầu cử đã đóng.
+- Admin có thể tạo/neo commitment, xem trạng thái giao dịch, đối soát PENDING và xác minh commitment off-chain/on-chain.
+- Panel hiển thị metadata công khai: electionRef, commitment, chain ID, contract address, runtime code hash, transaction hash, block number và thời điểm xác nhận.
+- Không hiển thị snapshot giải mã hoặc salt; không hiển thị dữ liệu lựa chọn của từng cử tri.
+- Panel hỗ trợ ngôn ngữ Việt/Anh và theme sáng/tối. Nếu chưa cấu hình publisher hoặc RPC, Backend trả lỗi cấu hình và UI hiển thị thông báo.
