@@ -175,6 +175,15 @@ Mỗi khi hoàn thành một đầu việc:
 - Không thay đổi dữ liệu lịch sử trên máy chủ hoặc bản ghi bỏ phiếu trong cơ sở dữ liệu.
 
 
+## 3.9. Mở rộng kiểm thử các trường hợp từ chối bỏ phiếu
+
+- Bổ sung PostgreSQL integration test gọi HTTP API thật để xác nhận dữ liệu đầu vào sai định dạng bị từ chối.
+- Kiểm tra sinh viên không thể gửi ứng viên thuộc cuộc bầu cử khác.
+- Kiểm tra tài khoản ADMIN không thể gửi lá phiếu qua API dành cho STUDENT.
+- Kiểm tra sinh viên không có Eligibility bị từ chối và không tạo `VoteParticipation` hoặc `Ballot`.
+- Giữ nguyên các kiểm thử đã có về bỏ phiếu đồng thời (chỉ một request thành công), thời điểm `endAt` không được tính, lịch sử không tiết lộ ứng viên và tính nhất quán giữa lượt tham gia với lá phiếu.
+- Các kiểm thử mới cần được GitHub Actions chạy thành công trước khi xác nhận hoàn tất đợt cập nhật; chưa thay đổi logic ghi phiếu đang hoạt động.
+
 ## 3.8. Giữ nguyên trang đang mở sau khi tải lại
 
 - Lưu tên trang hiện tại vào `sessionStorage` với khóa `evoting_active_section` khi người dùng đã đăng nhập.
