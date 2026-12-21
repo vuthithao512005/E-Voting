@@ -74,6 +74,10 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
 
   async function runAction(action: "anchor" | "reconcile" | "verify") {
     if (!token || !electionId) return;
+    if (action === "anchor" && !window.confirm(t(
+      "Thao tác này sẽ gửi commitment lên Blockchain và không thể xóa giao dịch đã xác nhận. Bạn có muốn tiếp tục?",
+      "This submits a commitment to the blockchain. A confirmed transaction cannot be deleted. Continue?"
+    ))) return;
     setBusy(action);
     setError("");
     setMessage("");
@@ -143,7 +147,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
         <div><span>{t("Thời điểm xác nhận", "Confirmed at")}</span><strong>{anchor.confirmedAt ? new Date(anchor.confirmedAt).toLocaleString(englishMode ? "en-US" : "vi-VN") : "—"}</strong></div>
       </div>
       <div className="audit-actions">
-        {status !== "CONFIRMED" && <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
+        {(status === "FAILED" || (status === "PENDING" && !anchor.transactionHash)) && <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
           {busy === "anchor" ? t("Đang gửi...", "Submitting...") : status === "FAILED" ? t("Thử neo lại", "Retry anchoring") : t("Gửi commitment", "Submit commitment")}
         </button>}
         {status === "PENDING" && anchor.transactionHash && <button type="button" className="secondary-button" disabled={busy !== null} onClick={() => void runAction("reconcile")}>
