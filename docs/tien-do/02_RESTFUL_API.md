@@ -105,8 +105,9 @@ try { Invoke-RestMethod "$base/api/students" -Headers @{ Authorization = "Bearer
 - [ ] Rules: field/operator ngoài whitelist, nhóm NOT không đúng một phần tử, tạo vòng lặp nhóm, sửa bộ luật sau khi khóa.
 - [ ] Database: xác minh rollback khi một bước transaction lỗi và trạng thái sau request thất bại.
 
-**Trạng thái:** đã lập ma trận endpoint theo router hiện tại. Chưa đánh dấu hoàn thành kiểm thử API vì các ca trên cần chạy trên backend và PostgreSQL thực tế.
+**Trạng thái:** đã lập ma trận endpoint theo router hiện tại và bổ sung 6 kiểm thử HTTP chạy qua Express app thật: login thiếu dữ liệu (400), API quản lý thiếu token (401), Rules thiếu token (401), STUDENT gọi API ADMIN (403), tạo election sai dữ liệu (400), tạo rule sai dữ liệu (400). CI build Backend/Frontend và `npm test` thành công. Các test này không truy cập PostgreSQL; CRUD thành công, lỗi constraint, transaction/rollback và bỏ phiếu đồng thời vẫn cần kiểm thử trên database thực tế.
 
 ## Nhật ký cập nhật
+- 21/12/2026: Thêm 6 kiểm thử HTTP ở cấp Express app cho xác thực, phân quyền và validation; CI thành công.
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
 - 21/12/2026: Bổ sung ma trận endpoint theo router, quyền truy cập, status chính và checklist kiểm thử PowerShell.
