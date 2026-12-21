@@ -128,7 +128,7 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Endpoint quản trị `POST /api/elections/:id/audit-anchor` chỉ hoạt động khi cuộc bầu cử đã CLOSED, số lượt tham gia khớp số lá phiếu và Rules Engine cho phép công bố kết quả.
 - Snapshot phiên bản 1 chỉ gồm số liệu tổng hợp và mã tham chiếu ứng viên được băm; không đưa mã sinh viên, lựa chọn từng cử tri, tên ứng viên, mã ứng viên hoặc địa chỉ ví lên Blockchain.
 - Salt 32 byte được tạo bằng CSPRNG; commitment dùng Keccak-256 với domain separation. Snapshot và salt được mã hóa AES-256-GCM trước khi lưu trong PostgreSQL; không lưu salt dạng rõ.
-- Backend kiểm tra chain ID, bytecode tại contract address và quyền owner trước khi gửi giao dịch. Chỉ chuyển trạng thái CONFIRMED sau khi transaction receipt thành công và đủ số confirmation cấu hình.
-- Bản ghi lưu trạng thái PENDING/CONFIRMED/FAILED, transaction hash, block number, chain ID và contract address. Gửi lại cùng commitment là idempotent; không ghi đè commitment khác.
+- Backend kiểm tra chain ID, sự tồn tại và keccak256 runtime bytecode theo hash allowlist, cùng quyền owner trước khi gửi giao dịch. Chỉ chuyển trạng thái CONFIRMED sau khi transaction receipt thành công và đủ số confirmation cấu hình.
+- Bản ghi lưu trạng thái PENDING/CONFIRMED/FAILED, transaction hash, block number, chain ID, contract address và runtime bytecode hash. Gửi lại cùng commitment là idempotent; không ghi đè commitment khác.
 - Cấu hình RPC, publisher private key và AES key chỉ qua biến môi trường/secret manager; không commit khóa thật. Không bật publish nếu thiếu cấu hình.
 - Giới hạn hiện tại: chưa chạy testnet thật; giao dịch PENDING cần bước đối soát tiếp theo; khóa AES trong biến môi trường chỉ phù hợp giai đoạn phát triển, production cần KMS/HSM hoặc cơ chế quản lý bí mật tương đương.
