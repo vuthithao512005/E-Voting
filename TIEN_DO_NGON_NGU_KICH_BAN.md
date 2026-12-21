@@ -400,3 +400,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - [ ] Rà soát thủ công tất cả màn hình, nút thao tác, trạng thái loading/empty/error, responsive và dữ liệu tiếng Việt trên trình duyệt.
 - [ ] Hoàn thiện hướng dẫn triển khai/demo, dữ liệu demo an toàn và kịch bản trình bày cho môn Ngôn ngữ kịch bản.
 
+
+
+### 3.31. Frontend lint baseline được phát hiện trong PR #48
+
+- Khi bật ESLint trong CI, lần chạy đầu tiên phát hiện 82 lỗi và 4 cảnh báo tồn tại trong mã nguồn Frontend trước thay đổi cấu hình API.
+- Nhóm vấn đề chính: kiểu `any` chưa được thu hẹp, cập nhật state đồng bộ trong React effect, và biến khai báo bằng `let` nhưng không gán lại.
+- Để không chặn toàn bộ build bởi khoản nợ kỹ thuật cũ, ba rule trên tạm chuyển thành warning; các rule lint còn lại tiếp tục là error. Không xem các warning này là đã sửa.
+- Kế hoạch: xử lý dần từng component/utility, bắt đầu từ các luồng bỏ phiếu và quản lý quy tắc; sau mỗi đợt chạy lint + build + test. Chỉ nâng các rule về error sau khi số warning tương ứng bằng 0.
+- Trạng thái: baseline được ghi nhận; cần tiếp tục giảm warning, không bỏ qua cảnh báo mới.
