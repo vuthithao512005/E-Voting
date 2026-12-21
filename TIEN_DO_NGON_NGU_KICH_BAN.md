@@ -528,3 +528,9 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Kiểm tra response không làm lộ dữ liệu mã hóa hoặc salt xác minh. CI tạo khóa mã hóa thử nghiệm tạm thời cho job; không dùng khóa production.
 - Giới hạn: đây là tích hợp HTTP–Backend–Hardhat–PostgreSQL trong CI, không phải kiểm thử trình duyệt, kiểm toán hợp đồng thông minh độc lập hoặc chứng nhận bảo mật production.
 - Trạng thái: Chờ CI.
+
+### 3.43. Làm mới trạng thái bỏ phiếu và chỉnh sửa hồ sơ Student
+- Bổ sung nút **Làm mới trạng thái** ở trang Lá phiếu: tải lại danh sách cuộc bầu cử (kéo theo kiểm tra lại quyền tham gia/trạng thái đã bỏ phiếu) và lịch sử biên nhận.
+- Khóa nút trong khi một trong hai yêu cầu tải đang chạy để tránh thao tác làm mới chồng lấn từ giao diện.
+- Sửa hai trường họ tên/email trong Hồ sơ cá nhân dùng trực tiếp state của form. Trước đây toán tử fallback về dữ liệu cũ khi người dùng xóa trắng trường khiến họ không thể nhập lại thuận tiện.
+- Kiểm thử UI tương ứng đã được thêm vào `docs/TESTING.md`; chưa đánh dấu đạt vì chưa có thao tác trình duyệt thực tế.
