@@ -31,6 +31,7 @@ export type AuditReconciliationUpdate = {
 export type AuditReconciliationDependencies = {
   findPending: (take: number) => Promise<PendingAuditAnchor[]>;
   update: (id: string, data: AuditReconciliationUpdate) => Promise<unknown>;
+  markRetry: (id: string, errorMessage: string) => Promise<unknown>;
   reconcile: typeof reconcileElectionAuditTransaction;
   log: (message: string) => void;
 };
@@ -56,6 +57,10 @@ const defaultDependencies: AuditReconciliationDependencies = {
     }
   }),
   update: (id, data) => prisma.electionAuditAnchor.update({ where: { id }, data }),
+  markRetry: (id, errorMessage) => prisma.electionAuditAnchor.update({
+    where: { id },
+    data: { errorMessage }
+  }),
   reconcile: reconcileElectionAuditTransaction,
   log: message => console.warn(message)
 };
@@ -126,7 +131,16 @@ export async function reconcilePendingAuditAnchors(
     } catch (error) {
       summary.skipped += 1;
       const detail = error instanceof Error ? error.message : "Unknown RPC reconciliation error.";
-      dependencies.log("Audit reconciliation failed without changing anchor status: " + detail.slice(0, 300));
+      const retryMessage = "AUDIT_RECONCILIATION_RETRY: " + detail.slice(0, 260);
+      try {
+        // Prisma refreshes @updatedAt, moving this transiently failing record
+        // behind other older anchors in the next oldest-first batch.
+        await dependencies.markRetry(anchor.id, retryMessage);
+      } catch (persistError) {
+        const persistDetail = persistError instanceof Error ? persistError.message : "Unknown retry metadata persistence error.";
+        dependencies.log("Audit reconciliation retry metadata could not be saved: " + persistDetail.slice(0, 200));
+      }
+      dependencies.log("Audit reconciliation failed; anchor status was preserved for retry: " + detail.slice(0, 300));
     }
   }
 
