@@ -287,4 +287,4 @@ Mỗi khi hoàn thành một đầu việc:
 - Cho phép Admin đối soát giao dịch PENDING và xác minh commitment; hiển thị riêng kết quả kiểm tra off-chain và on-chain.
 - Không hiển thị snapshot giải mã hoặc salt trên giao diện; không thêm dữ liệu lá phiếu/cử tri lên Blockchain.
 - Hỗ trợ nội dung tiếng Việt/tiếng Anh và giao diện sáng/tối; hiển thị lỗi khi Backend chưa cấu hình RPC/contract/key.
-- Trạng thái: đang triển khai trên nhánh `feat/admin-election-audit-ui`; chờ CI Frontend/Backend/Blockchain.
+- Trạng thái: đã merge vào `main` qua PR #38 (commit `956353f`); CI run #50794563501 thành công ở Frontend, Backend và Blockchain; Backend 48/48 tests.
