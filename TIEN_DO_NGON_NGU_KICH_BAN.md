@@ -581,3 +581,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Trước đây, khi request A thành công hoặc đối chiếu được biên nhận, Frontend xóa selectedCandidateId vô điều kiện. Nếu Student đã chọn ứng viên ở B trong lúc chờ, lựa chọn mới có thể bị xóa nhầm.
 - Chuyển sang cập nhật state theo điều kiện: chỉ xóa candidateId nếu lựa chọn hiện tại vẫn chính là ứng viên đã gửi cho A; không ảnh hưởng lựa chọn khác vừa được chọn.
 - Cần kiểm thử trình duyệt với request chậm và chuyển A → B; CI build không thay thế kiểm thử thao tác thực tế.
+
+
+## 3.50. Rà soát phạm vi kiểm thử giao diện đầu-cuối (E2E)
+
+- Rà soát workflow CI hiện tại: Backend có kiểm thử tự động với PostgreSQL; Blockchain có kiểm thử Hardhat và tích hợp audit; Frontend hiện chỉ chạy ESLint và TypeScript/Vite build.
+- Chưa có Playwright, Cypress hoặc công cụ browser automation trong workflow; vì vậy các thao tác đăng nhập, điều hướng menu, biểu mẫu, tải CSV và luồng bỏ phiếu chưa được thực thi tự động trên trình duyệt.
+- Không đánh dấu các checklist UI hiện có là đạt chỉ vì frontend build thành công.
+- Bổ sung ma trận kiểm thử trình duyệt cho Admin và Student trong `docs/TESTING.md`. Tất cả ca mới được giữ trạng thái **Chưa chạy UI** cho đến khi có bằng chứng thực thi.
+- Không thay đổi nghiệp vụ hoặc dữ liệu bầu cử trong đợt rà soát này.
+- **Trạng thái:** đã rà soát mã nguồn và CI; kiểm thử trình duyệt thực tế vẫn còn thiếu.
