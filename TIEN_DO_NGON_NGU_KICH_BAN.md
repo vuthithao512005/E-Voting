@@ -143,4 +143,10 @@ Mỗi khi hoàn thành một đầu việc:
 - API lịch sử chỉ đọc `VoteParticipation`, không nối với `Ballot` hoặc `Candidate`; không hiển thị lựa chọn ứng viên nhằm bảo vệ bí mật lá phiếu.
 - Đã bổ sung PostgreSQL integration test xác nhận lịch sử có mã biên nhận và tên cuộc bầu cử nhưng không có `candidateId`; HTTP API test xác nhận ADMIN bị từ chối.
 - **Còn cần xác minh:** kiểm thử trực tiếp giao diện trên trình duyệt ở kích thước desktop/mobile và E2E toàn luồng đăng nhập → xem quyền → bỏ phiếu → tải lại trang → xem/in biên nhận.
+## 3.4. Giới hạn danh sách cuộc bầu cử theo quyền sinh viên
 
+- API `GET /api/elections` hiện chỉ trả các cuộc bầu cử có bản ghi `Eligibility` của sinh viên đang đăng nhập; ADMIN vẫn xem được toàn bộ danh sách và số liệu quản trị.
+- API `GET /api/elections/:id` tiếp tục kiểm tra quyền trước khi trả chi tiết; sinh viên không đủ điều kiện nhận HTTP 403.
+- Bổ sung PostgreSQL integration test: sinh viên nhìn thấy cuộc bầu cử đã được cấp quyền, không nhận cuộc bầu cử chưa được cấp quyền và không mở được chi tiết cuộc bầu cử đó.
+- Mục tiêu: tránh gửi dữ liệu tên/mô tả/ứng viên của các cuộc bầu cử không dành cho tài khoản sinh viên; không chỉ ẩn dữ liệu ở giao diện.
+- **Còn cần xác minh:** E2E trên trình duyệt với hai tài khoản có quyền khác nhau và kiểm tra khi ADMIN thay đổi danh sách Eligibility trong lúc sinh viên đang đăng nhập.
