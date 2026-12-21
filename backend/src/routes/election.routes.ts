@@ -640,6 +640,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
         contractCodeHash: existing.contractCodeHash,
         transactionHash: existing.transactionHash,
         blockNumber: existing.blockNumber?.toString() ?? null,
+        blockHash: existing.blockHash,
         confirmedAt: existing.confirmedAt
       }
     });
@@ -916,9 +917,6 @@ router.post("/:id/audit-anchor/reconcile", authenticate, requireAdmin, async (re
 
   const anchor = await prisma.electionAuditAnchor.findUnique({ where: { electionId } });
   if (!anchor) return res.status(404).json({ message: "Không tìm thấy bản ghi kiểm toán." });
-  if (anchor.status === "CONFIRMED") {
-    return res.json({ message: "Giao dịch đã được xác nhận trước đó.", data: { status: anchor.status, transactionHash: anchor.transactionHash, blockNumber: anchor.blockNumber?.toString() ?? null } });
-  }
   if (!anchor.transactionHash) {
     return res.status(409).json({ message: "Bản ghi chưa có transaction hash để đối soát. Hãy xử lý lần gửi trước trước khi thử lại." });
   }
