@@ -106,6 +106,8 @@ function App() {
 
   const translate = (vi: string, en: string) => englishMode ? en : vi;
 
+  useEffect(() => { if (user) setProfileForm({ fullName: user.fullName, email: user.email }); }, [user?.id, user?.fullName, user?.email]);
+
   // Refresh time-window labels while a page stays open across election start/end.
   useEffect(() => {
     const timer = window.setInterval(() => setClockNow(Date.now()), 15_000);
