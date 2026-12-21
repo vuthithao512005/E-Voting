@@ -843,7 +843,7 @@ router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, r
     return res.status(409).json({ message: "Cấu hình chain hoặc Smart Contract khác với bản ghi kiểm toán; từ chối xác minh trên mạng khác." });
   }
 
-  let payload;
+  let payload: ReturnType<typeof decryptVerificationPayload>;
   try {
     payload = decryptVerificationPayload(anchor.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
   } catch {
