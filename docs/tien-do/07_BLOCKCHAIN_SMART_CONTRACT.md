@@ -105,6 +105,7 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - [x] Bổ sung Prisma model/migration cho trạng thái neo, mã tham chiếu, commitment, transaction hash/receipt và payload xác minh được mã hóa AES-256-GCM.
 - [x] Bổ sung Backend adapter ethers.js, kiểm tra chain ID, runtime bytecode hash theo allowlist, quyền owner, commitment xung đột và số confirmation.
 - [ ] Bổ sung đối soát tự động cho giao dịch PENDING và API đối chiếu xác minh off-chain/on-chain snapshot/salt với dữ liệu on-chain.
+- [ ] Bổ sung worker định kỳ đối soát PENDING và kiểm thử RPC timeout/reorg.
 - [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả sau khi cấu hình RPC, publisher key và contract address an toàn.
 - [ ] Đánh giá bảo mật, đặc biệt quy trình quản lý/backup khóa mã hóa và publisher key, trước khi tuyên bố hoàn thiện.
 
@@ -144,3 +145,6 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - API không trả snapshot hoặc salt; chỉ trả `offChainValid`, `onChainMatches` và `verified`. `verified` chỉ true khi trạng thái bản ghi là CONFIRMED và cả hai phép đối chiếu đều đúng.
 - Mọi thao tác đọc chain đều kiểm tra chain ID, contract address và runtime bytecode hash theo allowlist đã lưu; không xác minh trên chain/contract khác.
 - Đây là thao tác đối soát do Admin gọi, chưa phải worker tự động định kỳ. Cần kiểm thử RPC timeout/reorg và triển khai testnet trước khi dùng thực tế.
+
+
+- PR #37 đã merge vào `main`; CI run #50793861281 thành công với Backend 48/48 tests, Frontend build và Blockchain build/test/deploy mô phỏng.
