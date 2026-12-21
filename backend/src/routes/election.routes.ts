@@ -398,6 +398,39 @@ router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async 
   return res.json({ message: "Da xoa ung vien." });
 });
 
+router.get("/my/participations", authenticate, async (req, res) => {
+  if (req.user!.role !== "STUDENT") {
+    return res.status(403).json({ message: "Chi sinh vien moi duoc xem lich su tham gia cua minh." });
+  }
+
+  const participations = await prisma.voteParticipation.findMany({
+    where: { studentId: req.user!.id },
+    select: {
+      id: true,
+      createdAt: true,
+      election: {
+        select: {
+          id: true,
+          title: true,
+          startAt: true,
+          endAt: true,
+          status: true
+        }
+      }
+    },
+    orderBy: { createdAt: "desc" }
+  });
+
+  // Chi tra thong tin xac nhan tham gia; khong truy van hoac tiet lo Ballot/Candidate.
+  return res.json({
+    data: participations.map(({ id, createdAt, election }) => ({
+      receiptId: id,
+      createdAt,
+      election
+    }))
+  });
+});
+
 router.get("/:id/eligibility/me", authenticate, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
