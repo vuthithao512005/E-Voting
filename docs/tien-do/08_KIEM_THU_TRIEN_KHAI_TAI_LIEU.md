@@ -30,3 +30,5 @@
 - 21/12/2026: Bổ sung test PostgreSQL 16 cho API công bố kết quả theo luật đạt/không đạt; kiểm tra HTTP 200/403, số phiếu tổng hợp và RuleExecution dựa trên snapshot đã khóa.
 
 - 21/12/2026: Bổ sung HTTP integration test CRUD lớp học và sinh viên với JWT Admin trên PostgreSQL 16: create/list/update/delete; xác minh dữ liệu đã xóa trong database.
+
+- 21/12/2026: CI PostgreSQL 16 kiểm thử API ứng viên (create/update/delete) và danh sách đủ điều kiện (add/list/remove/re-add) với JWT Admin.
