@@ -105,7 +105,7 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - [x] Bổ sung Prisma model/migration cho trạng thái neo, mã tham chiếu, commitment, transaction hash/receipt và payload xác minh được mã hóa AES-256-GCM.
 - [x] Bổ sung Backend adapter ethers.js, kiểm tra chain ID, runtime bytecode hash theo allowlist, quyền owner, commitment xung đột và số confirmation.
 - [ ] Bổ sung đối soát tự động cho giao dịch PENDING và API đối chiếu xác minh off-chain/on-chain snapshot/salt với dữ liệu on-chain.
-- [ ] Bổ sung worker định kỳ đối soát PENDING và kiểm thử RPC timeout/reorg.
+- [x] Bổ sung worker định kỳ đối soát PENDING; còn kiểm thử RPC timeout/reorg trên testnet.
 - [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả sau khi cấu hình RPC, publisher key và contract address an toàn.
 - [ ] Đánh giá bảo mật, đặc biệt quy trình quản lý/backup khóa mã hóa và publisher key, trước khi tuyên bố hoàn thiện.
 
@@ -167,3 +167,6 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Chỉ chuyển CONFIRMED khi receipt thành công, commitment registry khớp và đủ confirmations; giao dịch revert/commitment sai chuyển FAILED; receipt chưa có hoặc chưa đủ confirmation giữ PENDING.
 - RPC lỗi và cấu hình không khớp không làm thay đổi trạng thái; worker ghi log và thử lại ở chu kỳ tiếp theo.
 - Có thể cấu hình chu kỳ và batch size bằng `AUDIT_RECONCILE_INTERVAL_MS` và `AUDIT_RECONCILE_BATCH_SIZE`. Worker tự tắt nếu chưa cấu hình reader.
+
+
+- PR #39 đã merge worker tự động vào `main`; CI run #50795121902 thành công với Backend 52/52 tests, Frontend build và Blockchain build/test/deploy mô phỏng.
