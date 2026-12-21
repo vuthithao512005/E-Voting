@@ -103,7 +103,7 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - [x] Chốt schema snapshot phiên bản 1, canonical JSON, salt CSPRNG và commitment có domain separation.
 - [x] Thiết kế contract audit commitment, phân quyền publisher và 7 kiểm thử Hardhat.
 - [x] Bổ sung Prisma model/migration cho trạng thái neo, mã tham chiếu, commitment, transaction hash/receipt và payload xác minh được mã hóa AES-256-GCM.
-- [x] Bổ sung Backend adapter ethers.js, kiểm tra chain ID, bytecode contract, quyền owner, commitment xung đột và số confirmation.
+- [x] Bổ sung Backend adapter ethers.js, kiểm tra chain ID, runtime bytecode hash theo allowlist, quyền owner, commitment xung đột và số confirmation.
 - [ ] Bổ sung đối soát tự động cho giao dịch PENDING và API xác minh độc lập snapshot/salt với dữ liệu on-chain.
 - [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả sau khi cấu hình RPC, publisher key và contract address an toàn.
 - [ ] Đánh giá bảo mật, đặc biệt quy trình quản lý/backup khóa mã hóa và publisher key, trước khi tuyên bố hoàn thiện.
