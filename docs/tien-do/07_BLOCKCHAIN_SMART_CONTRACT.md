@@ -177,4 +177,5 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Có script `scripts/deploy-audit-registry.ts` và lệnh deploy Sepolia/local riêng cho `ElectionAuditRegistry`.
 - Script in chain ID, contract address, runtime bytecode hash, owner, transaction hash và block number để cấu hình Backend.
 - CI kiểm tra deploy trên Hardhat mô phỏng; không dùng RPC hoặc private key thật.
+- PR #40 đã merge vào `main`; CI run #50795630752 thành công, Backend 52/52 tests và Hardhat local deployment cho cả hai contract đều pass.
 - Xem hướng dẫn từng bước tại [08_AUDIT_REGISTRY_DEPLOYMENT.md](08_AUDIT_REGISTRY_DEPLOYMENT.md).
