@@ -190,3 +190,6 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - API reconcile cho phép Admin kiểm tra lại cả bản ghi CONFIRMED; UI hiển thị block hash.
 - Đã bổ sung unit tests cho tình huống receipt biến mất sau reorg và transaction được đưa lại vào block mới. Chưa có integration test tạo reorg thật trên local chain/testnet.
 - Khi chạy nhiều Backend replicas, cần distributed lock/claim để tránh các worker cùng xử lý một batch; hiện việc cập nhật trùng lặp là idempotent nhưng chưa tối ưu.
+
+
+- PR #44 đã merge vào `main` (commit `cacc21b`). CI run #50801894622 thành công: Backend 56/56 tests, Frontend build và Blockchain build/test/deploy mô phỏng đều pass. Migration thêm `blockHash` đã được kiểm tra qua Prisma generate và db:deploy trong CI.
