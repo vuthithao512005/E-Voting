@@ -1,21 +1,112 @@
 # 02 – RESTful API
 
-> Tài liệu nhiệm vụ độc lập – E-Voting  
+> Tài liệu nhiệm vụ độc lập – E-Voting
+> Ma trận được đối chiếu với các router hiện có trên nhánh main; status là các nhánh xử lý khai báo trong mã nguồn, chưa thay thế kiểm thử HTTP trên database thật.
 
 ### 3.2. RESTful API
 
 **Mục tiêu:** cung cấp API cho frontend quản lý dữ liệu và thực hiện quy trình bầu cử.
 
-**Phạm vi chức năng:** các nhóm API quản lý cuộc bầu cử, sinh viên/cử tri, ứng viên, lớp học, nhóm luật và Dynamic Rules.
+**Quy ước chung**
+- Base URL local: http://localhost:3000.
+- Dữ liệu request/response dùng JSON; token truyền qua Authorization: Bearer <token>.
+- Nhóm quản trị yêu cầu JWT hợp lệ và vai trò ADMIN; API bỏ phiếu yêu cầu JWT hợp lệ.
+- Middleware 404 trả 404; validation thường trả 400; xung đột dữ liệu/trạng thái trả 409; thiếu/sai token trả 401; không đủ quyền trả 403.
 
-**Cách hoạt động:** frontend gửi HTTP request tới endpoint; backend xác thực đầu vào và quyền truy cập; xử lý nghiệp vụ; đọc/ghi PostgreSQL qua Prisma; trả JSON và mã trạng thái phù hợp. Các lỗi nghiệp vụ cần được trả về theo cấu trúc có thể hiển thị trên giao diện.
+## Ma trận endpoint
 
-**Cách thực thi/kiểm tra:**
-- Kiểm tra từng endpoint theo ma trận: method, URL, vai trò được phép, body/query, status thành công và lỗi.
-- Kiểm tra trường bắt buộc, dữ liệu trùng, ID không tồn tại, trạng thái không hợp lệ và dữ liệu biên.
-- Có thể dùng PowerShell `Invoke-RestMethod` để kiểm tra API; không bắt buộc dùng Postman.
+### Authentication – /api/auth
+| Method | Endpoint | Quyền | Mục đích / status chính |
+|---|---|---|---|
+| POST | /login | Công khai | Đăng nhập; 200, 400 dữ liệu sai, 401 thông tin không đúng. |
+| GET | /me | JWT | Lấy tài khoản hiện tại; 200, 401, 404. |
 
-**Còn làm:** lập ma trận endpoint đầy đủ và kiểm thử dữ liệu biên/E2E.
+### Students – /api/students (ADMIN)
+| Method | Endpoint | Mục đích / status chính |
+|---|---|---|
+| GET | / | Danh sách sinh viên; 200. |
+| POST | / | Tạo sinh viên; 201, 400 validation/lớp không tồn tại, 409 mã/email trùng. |
+| POST | /bulk | Nhập tối đa 500 dòng; 200 có summary/lỗi từng dòng, 400 file rỗng/quá giới hạn. |
+| PUT | /:id | Cập nhật sinh viên; 200, 400 ID/body/lớp sai, 404 không tồn tại, 409 trùng. |
+| DELETE | /:id | Xóa sinh viên trong transaction; 200, 400 ID sai, 404 không tồn tại. |
+
+### Classes – /api/classes (ADMIN)
+| Method | Endpoint | Mục đích / status chính |
+|---|---|---|
+| GET | / | Danh sách lớp; 200. |
+| POST | / | Tạo lớp; 201, 400 validation, 409 mã lớp trùng. |
+| POST | /bulk | Nhập tối đa 500 lớp; 200 có summary/lỗi từng dòng, 400 dữ liệu không hợp lệ. |
+| PATCH | /:id | Cập nhật một phần thông tin lớp; 200, 400 ID/body sai, 404, 409 trùng mã. |
+| DELETE | /:id | Xóa lớp; 200, 400 ID sai, 404. |
+
+### Elections – /api/elections
+| Method | Endpoint | Quyền | Mục đích / status chính |
+|---|---|---|---|
+| GET | / | JWT | Danh sách cuộc bầu cử; 200. |
+| GET | /:id | JWT | Chi tiết; sinh viên phải thuộc danh sách đủ điều kiện; 200, 400, 403, 404. |
+| POST | / | ADMIN | Tạo cuộc bầu cử; 201, 400 validation/thời gian, 409 dữ liệu trùng. |
+| POST | /bulk | ADMIN | Nhập danh sách cuộc bầu cử. |
+| POST | /:id/candidates/bulk | ADMIN | Nhập ứng viên hàng loạt. |
+| PATCH | /:id/status | ADMIN | Thay đổi trạng thái cuộc bầu cử; kiểm tra điều kiện mở/đóng. |
+| DELETE | /:id | ADMIN | Xóa cuộc bầu cử; phụ thuộc ràng buộc dữ liệu. |
+| POST | /:id/candidates | ADMIN | Thêm ứng viên. |
+| PATCH | /:id/candidates/:candidateId | ADMIN | Cập nhật ứng viên. |
+| DELETE | /:id/candidates/:candidateId | ADMIN | Xóa ứng viên. |
+| GET | /:id/eligibility/me | JWT | Kiểm tra quyền tham gia của tài khoản hiện tại. |
+| POST | /:id/vote | JWT | Gửi phiếu; kiểm tra điều kiện, trạng thái và chống bỏ phiếu trùng. |
+| GET | /:id/results | ADMIN | Lấy kết quả tổng hợp theo trạng thái nghiệp vụ. |
+| GET | /:id/eligibility | ADMIN | Danh sách người đủ điều kiện. |
+| POST | /:id/eligibility | ADMIN | Thêm sinh viên đủ điều kiện; khóa khi đã bắt đầu/phát sinh phiếu. |
+| DELETE | /:id/eligibility/:studentId | ADMIN | Xóa quyền tham gia; tuân thủ khóa trạng thái. |
+
+### Rules – /api/rules (ADMIN)
+| Method | Endpoint | Mục đích |
+|---|---|---|
+| GET | /catalog | Danh mục luật, phase, field và operator. |
+| GET | / | Danh sách luật. |
+| POST | / | Tạo luật động; 201, 400 validation/field/operator, 409 mã trùng. |
+| POST | /bulk | Nhập luật hàng loạt, tối đa 500 dòng. |
+| PATCH | /:id | Cập nhật tên/mô tả/thông báo/trạng thái hoạt động. |
+| DELETE | /:id | Ngừng kích hoạt luật, giữ lịch sử thực thi. |
+| GET | /groups | Danh sách nhóm luật và các mục theo thứ tự. |
+| POST | /groups | Tạo nhóm AND/OR/NOT/SEQUENCE. |
+| PUT | /groups/:id/items | Thay thế danh sách luật/nhóm con; kiểm tra phase, NOT, trùng và vòng lặp. |
+| GET | /elections/:id | Đọc cấu hình bộ luật/snapshot. |
+| PUT | /elections/:id | Gắn bộ luật khi cuộc bầu cử chưa bắt đầu/chưa khóa. |
+| POST | /test | Chạy thử nhóm luật với context. |
+| GET | /executions | Xem tối đa 100 bản ghi thực thi; hỗ trợ query electionId. |
+
+## Kiểm tra API bằng PowerShell
+
+Ví dụ kiểm tra health và đăng nhập (thay thông tin tài khoản bằng dữ liệu seed hợp lệ):
+
+```powershell
+$base = "http://localhost:3000"
+Invoke-RestMethod "$base/api/health"
+$login = Invoke-RestMethod -Method Post -Uri "$base/api/auth/login" -ContentType "application/json" -Body (@{ studentCode = "ADMIN"; password = "YOUR_PASSWORD" } | ConvertTo-Json)
+$headers = @{ Authorization = "Bearer $($login.token)" }
+Invoke-RestMethod "$base/api/students" -Headers $headers
+```
+
+Kiểm tra trường hợp lỗi:
+
+```powershell
+try { Invoke-RestMethod "$base/api/students" } catch { $_.Exception.Response.StatusCode.value__ }
+try { Invoke-RestMethod "$base/api/students" -Headers @{ Authorization = "Bearer invalid" } } catch { $_.Exception.Response.StatusCode.value__ }
+```
+
+## Các ca kiểm thử API bắt buộc trước khi nghiệm thu
+- [ ] Login thiếu trường, sai mật khẩu, tài khoản không tồn tại.
+- [ ] Thiếu token, sai định dạng token, token hết hạn.
+- [ ] STUDENT gọi endpoint ADMIN phải nhận 403 và dữ liệu không đổi.
+- [ ] CRUD: ID sai định dạng/không tồn tại, thiếu dữ liệu bắt buộc, dữ liệu trùng.
+- [ ] Import: file rỗng, quá 500 dòng, dòng lỗi, mã/email trùng trong file và DB.
+- [ ] Election: endAt trước startAt, ứng viên trùng, người không đủ điều kiện bỏ phiếu, bỏ phiếu hai lần và request đồng thời.
+- [ ] Rules: field/operator ngoài whitelist, nhóm NOT không đúng một phần tử, tạo vòng lặp nhóm, sửa bộ luật sau khi khóa.
+- [ ] Database: xác minh rollback khi một bước transaction lỗi và trạng thái sau request thất bại.
+
+**Trạng thái:** đã lập ma trận endpoint theo router hiện tại. Chưa đánh dấu hoàn thành kiểm thử API vì các ca trên cần chạy trên backend và PostgreSQL thực tế.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
+- 21/12/2026: Bổ sung ma trận endpoint theo router, quyền truy cập, status chính và checklist kiểm thử PowerShell.
