@@ -68,3 +68,117 @@ export async function publishElectionCommitment(
     provider.destroy();
   }
 }
+
+
+export type AuditReadConfig = {
+  rpcUrl: string;
+  chainId: number;
+  contractAddress: string;
+  contractCodeHash: string;
+  confirmations: number;
+};
+
+async function connectReadOnly(config: AuditReadConfig) {
+  const provider = new JsonRpcProvider(config.rpcUrl);
+  const network = await provider.getNetwork();
+  if (network.chainId !== BigInt(config.chainId)) {
+    await provider.destroy();
+    throw new Error(`AUDIT_CHAIN_MISMATCH: Expected chain ${config.chainId}, received ${network.chainId}.`);
+  }
+  const code = await provider.getCode(config.contractAddress);
+  if (!code || code === "0x") {
+    await provider.destroy();
+    throw new Error("AUDIT_CONTRACT_NOT_DEPLOYED: No contract bytecode at configured address.");
+  }
+  if (keccak256(code).toLowerCase() !== config.contractCodeHash.toLowerCase()) {
+    await provider.destroy();
+    throw new Error("AUDIT_CONTRACT_CODE_MISMATCH: Deployed runtime bytecode does not match the configured allowlisted hash.");
+  }
+  return {
+    provider,
+    contract: new Contract(config.contractAddress, AUDIT_ABI, provider) as any
+  };
+}
+
+export async function readOnChainElectionCommitment(
+  config: AuditReadConfig,
+  electionRef: string
+): Promise<{ onChainCommitment: string; exists: boolean }> {
+  const { provider, contract } = await connectReadOnly(config);
+  try {
+    const onChainCommitment = String(await contract.getFunction("commitments").staticCall(electionRef));
+    return {
+      onChainCommitment,
+      exists: onChainCommitment.toLowerCase() !== ZeroHash.toLowerCase()
+    };
+  } finally {
+    provider.destroy();
+  }
+}
+
+export async function reconcileElectionAuditTransaction(
+  config: AuditReadConfig,
+  electionRef: string,
+  expectedCommitment: string,
+  transactionHash: string
+): Promise<{
+  status: "PENDING" | "CONFIRMED" | "FAILED";
+  blockNumber: number | null;
+  confirmations: number;
+  onChainCommitment: string;
+  reason?: string;
+}> {
+  const { provider, contract } = await connectReadOnly(config);
+  try {
+    const onChainCommitment = String(await contract.getFunction("commitments").staticCall(electionRef));
+    if (onChainCommitment.toLowerCase() !== ZeroHash.toLowerCase() &&
+        onChainCommitment.toLowerCase() !== expectedCommitment.toLowerCase()) {
+      return {
+        status: "FAILED",
+        blockNumber: null,
+        confirmations: 0,
+        onChainCommitment,
+        reason: "AUDIT_COMMITMENT_CONFLICT: On-chain commitment differs from the stored commitment."
+      };
+    }
+
+    const receipt = await provider.getTransactionReceipt(transactionHash);
+    if (!receipt) {
+      return {
+        status: "PENDING",
+        blockNumber: null,
+        confirmations: 0,
+        onChainCommitment
+      };
+    }
+    if (receipt.status !== 1) {
+      return {
+        status: "FAILED",
+        blockNumber: receipt.blockNumber,
+        confirmations: 0,
+        onChainCommitment,
+        reason: "AUDIT_TRANSACTION_FAILED: The transaction receipt reports failure."
+      };
+    }
+    if (onChainCommitment.toLowerCase() !== expectedCommitment.toLowerCase()) {
+      return {
+        status: "FAILED",
+        blockNumber: receipt.blockNumber,
+        confirmations: 0,
+        onChainCommitment,
+        reason: "AUDIT_COMMITMENT_MISSING: Successful transaction receipt does not match the registry state."
+      };
+    }
+
+    const latestBlock = await provider.getBlockNumber();
+    const confirmations = Math.max(0, latestBlock - receipt.blockNumber + 1);
+    return {
+      status: confirmations >= config.confirmations ? "CONFIRMED" : "PENDING",
+      blockNumber: receipt.blockNumber,
+      confirmations,
+      onChainCommitment
+    };
+  } finally {
+    provider.destroy();
+  }
+}
