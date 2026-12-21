@@ -1,8 +1,13 @@
 import { Router } from "express";
+import { createHash } from "node:crypto";
+import { hexlify } from "ethers";
 import { z } from "zod";
 import { prisma } from "../config/database.js";
+import { env, isAuditPublisherConfigured } from "../config/env.js";
 import { authenticate, requireAdmin } from "../middleware/auth.middleware.js";
 import { evaluateElectionRules, lockElectionRules } from "../modules/rules/rule-engine.js";
+import { createAuditCommitment, createAuditSalt, createElectionReference, encryptVerificationPayload } from "../modules/audit/audit-commitment.js";
+import { publishElectionCommitment } from "../modules/audit/audit-publisher.js";
 
 const router = Router();
 
@@ -590,6 +595,208 @@ router.post("/:id/vote", authenticate, async (req, res) => {
  * Ket qua chi duoc tra ve cho quan tri vien va khi cuoc bau cu da CLOSED.
  * Chi tra so lieu tong hop, khong tiet lo danh tinh nguoi bo phieu.
  */
+
+router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
+  if (!isAuditPublisherConfigured()) {
+    return res.status(503).json({ message: "Chưa cấu hình đầy đủ bộ ký và kết nối Blockchain kiểm toán. Chưa tạo giao dịch." });
+  }
+
+  const existing = await prisma.electionAuditAnchor.findUnique({ where: { electionId } });
+  if (existing?.status === "CONFIRMED") {
+    return res.json({
+      message: "Commitment của cuộc bầu cử đã được ghi nhận trên Blockchain.",
+      data: {
+        status: existing.status,
+        electionRef: existing.electionRef,
+        commitment: existing.commitment,
+        chainId: existing.chainId.toString(),
+        contractAddress: existing.contractAddress,
+        transactionHash: existing.transactionHash,
+        blockNumber: existing.blockNumber?.toString() ?? null,
+        confirmedAt: existing.confirmedAt
+      }
+    });
+  }
+  if (existing?.status === "PENDING" && existing.transactionHash) {
+    return res.status(202).json({
+      message: "Giao dịch đã được gửi và đang chờ xác nhận. Không gửi giao dịch trùng.",
+      data: { status: existing.status, transactionHash: existing.transactionHash, electionRef: existing.electionRef }
+    });
+  }
+
+  const electionRef = existing?.electionRef ?? createElectionReference();
+  const resultData = await prisma.$transaction(async tx => {
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        candidates: { select: { candidateCode: true }, orderBy: { candidateCode: "asc" } }
+      }
+    });
+    if (!election) return { error: "NOT_FOUND" as const };
+    if (election.status !== "CLOSED") return { error: "NOT_CLOSED" as const };
+
+    const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
+      tx.eligibility.count({ where: { electionId } }),
+      tx.voteParticipation.count({ where: { electionId } }),
+      tx.ballot.count({ where: { electionId } }),
+      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } })
+    ]);
+    if (participationCount !== ballotCount) return { error: "COUNT_MISMATCH" as const };
+
+    const ruleCheck = await evaluateElectionRules(tx, electionId, "BEFORE_RESULT_PUBLICATION", {
+      election: {
+        participationCount,
+        eligibleVoterCount: eligibleCount,
+        ballotCount,
+        turnoutPercentage: eligibleCount > 0 ? (participationCount / eligibleCount) * 100 : 0
+      }
+    });
+    if (!ruleCheck.passed) return { error: "RULES_FAILED" as const, ruleResults: ruleCheck.evaluations };
+
+    const candidateVotes = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
+    const candidates = await tx.candidate.findMany({
+      where: { electionId },
+      select: { id: true, candidateCode: true },
+      orderBy: { candidateCode: "asc" }
+    });
+    const snapshot = {
+      schema: "e-voting-result-snapshot",
+      version: 1,
+      electionRef,
+      summary: {
+        eligibleCount,
+        participationCount,
+        totalVotes: ballotCount,
+        turnoutPercentage: eligibleCount > 0 ? Number(((participationCount / eligibleCount) * 100).toFixed(2)) : 0
+      },
+      candidates: candidates.map(candidate => ({
+        candidateRef: createHash("sha256").update(candidate.candidateCode, "utf8").digest("hex"),
+        votes: candidateVotes.get(candidate.id) ?? 0
+      }))
+    };
+    return { snapshot };
+  }, { isolationLevel: "Serializable" });
+
+  if ("error" in resultData) {
+    if (resultData.error === "NOT_FOUND") return res.status(404).json({ message: "Không tìm thấy cuộc bầu cử." });
+    if (resultData.error === "NOT_CLOSED") return res.status(403).json({ message: "Chỉ được neo kết quả sau khi cuộc bầu cử đã đóng." });
+    if (resultData.error === "COUNT_MISMATCH") return res.status(409).json({ message: "Số lượt tham gia và số lá phiếu không khớp. Đã khóa thao tác neo kết quả." });
+    if (resultData.error === "RULES_FAILED") return res.status(403).json({ message: "Kết quả chưa đáp ứng Rules Engine.", ruleResults: resultData.ruleResults });
+  }
+
+  let anchor = existing;
+  if (!anchor) {
+    const salt = createAuditSalt();
+    const commitment = createAuditCommitment(resultData.snapshot, salt);
+    const encryptedVerificationData = encryptVerificationPayload({ snapshot: resultData.snapshot, salt }, env.AUDIT_ENCRYPTION_KEY!);
+    try {
+      anchor = await prisma.electionAuditAnchor.create({
+        data: {
+          electionId,
+          electionRef,
+          commitment,
+          snapshotVersion: 1,
+          chainId: BigInt(env.AUDIT_CHAIN_ID!),
+          contractAddress: env.AUDIT_CONTRACT_ADDRESS!,
+          encryptedVerificationData,
+          status: "PENDING"
+        }
+      });
+    } catch (error) {
+      if (!(typeof error === "object" && error !== null && "code" in error && error.code === "P2002")) throw error;
+      anchor = await prisma.electionAuditAnchor.findUnique({ where: { electionId } });
+      if (!anchor) throw error;
+    }
+  }
+
+  if (!anchor) return res.status(500).json({ message: "Không thể khởi tạo bản ghi kiểm toán." });
+  if (anchor.status === "PENDING" && anchor.transactionHash) {
+    return res.status(202).json({ message: "Giao dịch đã được gửi và đang chờ xác nhận.", data: { status: anchor.status, transactionHash: anchor.transactionHash } });
+  }
+
+  try {
+    const published = await publishElectionCommitment({
+      rpcUrl: env.AUDIT_RPC_URL!,
+      chainId: env.AUDIT_CHAIN_ID!,
+      contractAddress: env.AUDIT_CONTRACT_ADDRESS!,
+      privateKey: env.AUDIT_PUBLISHER_PRIVATE_KEY!,
+      confirmations: env.AUDIT_CONFIRMATIONS
+    }, anchor.electionRef, anchor.commitment, async transactionHash => {
+      await prisma.electionAuditAnchor.update({
+        where: { id: anchor!.id },
+        data: { status: "PENDING", transactionHash, errorMessage: null }
+      });
+    });
+
+    const confirmed = await prisma.electionAuditAnchor.update({
+      where: { id: anchor.id },
+      data: {
+        status: "CONFIRMED",
+        transactionHash: published.transactionHash ?? anchor.transactionHash,
+        blockNumber: published.blockNumber === null ? anchor.blockNumber : BigInt(published.blockNumber),
+        errorMessage: null,
+        confirmedAt: new Date()
+      }
+    });
+    return res.json({
+      message: published.alreadyAnchored
+        ? "Commitment đã tồn tại trên Blockchain; trạng thái kiểm toán đã được đồng bộ."
+        : "Đã neo commitment kết quả lên Blockchain và nhận đủ xác nhận.",
+      data: {
+        status: confirmed.status,
+        electionRef: confirmed.electionRef,
+        commitment: confirmed.commitment,
+        chainId: confirmed.chainId.toString(),
+        contractAddress: confirmed.contractAddress,
+        transactionHash: confirmed.transactionHash,
+        blockNumber: confirmed.blockNumber?.toString() ?? null,
+        confirmedAt: confirmed.confirmedAt
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Không thể gửi giao dịch kiểm toán.";
+    const hasSubmittedTransaction = Boolean(anchor.transactionHash);
+    const updated = await prisma.electionAuditAnchor.update({
+      where: { id: anchor.id },
+      data: {
+        status: hasSubmittedTransaction ? "PENDING" : "FAILED",
+        errorMessage: message.slice(0, 1000)
+      }
+    });
+    return res.status(hasSubmittedTransaction ? 202 : 502).json({
+      message: hasSubmittedTransaction
+        ? "Giao dịch đã được gửi nhưng chưa xác nhận được. Bản ghi giữ trạng thái PENDING để đối soát; không gửi giao dịch trùng."
+        : "Không thể neo commitment lên Blockchain.",
+      data: { status: updated.status, transactionHash: updated.transactionHash, electionRef: updated.electionRef }
+    });
+  }
+});
+
+router.get("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
+  const anchor = await prisma.electionAuditAnchor.findUnique({ where: { electionId } });
+  if (!anchor) return res.status(404).json({ message: "Cuộc bầu cử chưa có bản ghi kiểm toán Blockchain." });
+  return res.json({
+    data: {
+      status: anchor.status,
+      electionRef: anchor.electionRef,
+      commitment: anchor.commitment,
+      chainId: anchor.chainId.toString(),
+      contractAddress: anchor.contractAddress,
+      transactionHash: anchor.transactionHash,
+      blockNumber: anchor.blockNumber?.toString() ?? null,
+      errorMessage: anchor.status === "FAILED" ? anchor.errorMessage : null,
+      confirmedAt: anchor.confirmedAt
+    }
+  });
+});
+
 router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) {
