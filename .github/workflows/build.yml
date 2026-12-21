@@ -186,7 +186,7 @@ jobs:
         run: |
           npx hardhat run scripts/deploy-audit-registry.ts --network localRpc > "$RUNNER_TEMP/audit-deployment.json"
           cat "$RUNNER_TEMP/audit-deployment.json"
-          node -e 'const d=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); console.log("AUDIT_CHAIN_ID="+d.chainId); console.log("AUDIT_CONTRACT_ADDRESS="+d.contractAddress); console.log("AUDIT_CONTRACT_CODE_HASH="+d.runtimeCodeHash)' "$RUNNER_TEMP/audit-deployment.json" >> "$GITHUB_ENV"
+          node -e 'const raw=require("node:fs").readFileSync(process.argv[1],"utf8"); const d=JSON.parse(raw.slice(raw.indexOf("{"))); console.log("AUDIT_CHAIN_ID="+d.chainId); console.log("AUDIT_CONTRACT_ADDRESS="+d.contractAddress); console.log("AUDIT_CONTRACT_CODE_HASH="+d.runtimeCodeHash)' "$RUNNER_TEMP/audit-deployment.json" >> "$GITHUB_ENV"
       - name: Generate Prisma client and deploy database migrations
         working-directory: backend
         env:
