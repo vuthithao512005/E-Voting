@@ -196,6 +196,9 @@ jobs:
         run: |
           npm run prisma:generate
           npm run db:deploy
+      - name: Set disposable audit encryption key for integration test
+        shell: bash
+        run: echo "AUDIT_ENCRYPTION_KEY=$(printf "%064d" 0)" >> "$GITHUB_ENV"
       - name: Verify Backend to Hardhat to PostgreSQL audit flow
         working-directory: backend
         env:

@@ -130,3 +130,18 @@ Không coi API integration test là kiểm thử giao diện hoặc kiểm toán
 | AUDIT-HTTP-03 | Admin gọi API xem audit anchor đã CONFIRMED | HTTP 200, trạng thái và transaction hash khớp dữ liệu đã đối soát | Chờ CI |
 | AUDIT-HTTP-04 | Kiểm tra payload HTTP trả về | Không lộ encryptedVerificationData hoặc salt xác minh | Chờ CI |
 
+
+
+## Checklist — HTTP publish commitment qua Blockchain
+
+**Trạng thái:** Đã bổ sung vào audit integration test; chờ CI chạy trên PostgreSQL và Hardhat.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| AUDIT-PUBLISH-HTTP-01 | Request không JWT gọi POST neo kết quả | HTTP 401, không tạo giao dịch | Chờ CI |
+| AUDIT-PUBLISH-HTTP-02 | Student gọi POST neo kết quả | HTTP 403, không tạo giao dịch | Chờ CI |
+| AUDIT-PUBLISH-HTTP-03 | Admin gọi POST với cuộc bầu cử CLOSED và số liệu nhất quán | HTTP 200; commitment được gửi lên Hardhat và lưu trạng thái CONFIRMED trong PostgreSQL | Chờ CI |
+| AUDIT-PUBLISH-HTTP-04 | Gọi POST lần hai sau khi anchor đã CONFIRMED | Trả lại anchor hiện có; không gửi giao dịch hoặc tạo bản ghi trùng | Chờ CI |
+| AUDIT-PUBLISH-HTTP-05 | Kiểm tra response POST | Không trả encryptedVerificationData hoặc salt xác minh | Chờ CI |
+
+Kiểm thử này đi qua Express HTTP route và middleware; chưa thay thế kiểm thử UI trên trình duyệt hoặc đánh giá bảo mật độc lập.
