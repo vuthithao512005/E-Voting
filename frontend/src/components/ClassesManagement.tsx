@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { downloadXlsxTemplate, parseXlsx } from "../utils/spreadsheet";
-type SchoolClass={id:string;code:string;name:string;_count?:{students:number}};\nconst API_URL=(import.meta.env.VITE_API_URL||"http://localhost:3000").replace(/\\/+$/, "");
+type SchoolClass={id:string;code:string;name:string;_count?:{students:number}};
+const API_URL=(import.meta.env.VITE_API_URL||"http://localhost:3000").replace(/\\/+$/, "");
 export default function ClassesManagement({token}:{token:string}){
 const [classes,setClasses]=useState<SchoolClass[]>([]),[code,setCode]=useState(""),[name,setName]=useState(""),[editingId,setEditingId]=useState(""),[message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[rows,setRows]=useState<string[][]>([]),[fileName,setFileName]=useState(""),[fileErrors,setFileErrors]=useState<string[]>([]),[importBusy,setImportBusy]=useState(false);const fileRef=useRef<HTMLInputElement>(null);
-async function load(){const r=await fetch(`${API_URL}/api/classes",{headers:{Authorization:`Bearer ${token}`}}),d=await r.json();if(!r.ok)throw Error(d.message||"Không tải được danh sách lớp.");setClasses(d.data||[]);}
+async function load(){const r=await fetch(`${API_URL}/api/classes`,{headers:{Authorization:`Bearer ${token}`}}),d=await r.json();if(!r.ok)throw Error(d.message||"Không tải được danh sách lớp.");setClasses(d.data||[]);}
 useEffect(()=>{load().catch(e=>setError(e instanceof Error?e.message:"Có lỗi xảy ra."));},[token]);
 async function save(e:FormEvent){e.preventDefault();setBusy(true);setError("");setMessage("");try{const r=await fetch(`${API_URL}/api/classes${editingId?`/${editingId}`:""}`,{method:editingId?"PATCH":"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({code:code.trim(),name:name.trim()})}),d=await r.json();if(!r.ok)throw Error(d.message||"Không thể lưu lớp.");setMessage(d.message);setCode("");setName("");setEditingId("");await load();}catch(e){setError(e instanceof Error?e.message:"Có lỗi xảy ra.");}finally{setBusy(false);}}
 async function remove(x:SchoolClass){if(!window.confirm(`Xóa lớp ${x.code}? Sinh viên trong lớp sẽ chuyển sang chưa phân lớp.`))return;try{const r=await fetch(`${API_URL}/api/classes/${x.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}}),d=await r.json();if(!r.ok)throw Error(d.message);setMessage(d.message);await load();}catch(e){setError(e instanceof Error?e.message:"Có lỗi xảy ra.");}}
