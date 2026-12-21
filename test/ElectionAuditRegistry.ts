@@ -87,8 +87,6 @@ describe("ElectionAuditRegistry", function () {
     expect(await registry.commitments(firstElection)).to.equal(firstCommitment);
     expect(await registry.commitments(secondElection)).to.equal(secondCommitment);
   });
-});
-
 
   it("supports two-step publisher ownership transfer and rejects a zero owner", async function () {
     const { registry, owner, other } = await deployRegistry();
@@ -115,3 +113,4 @@ describe("ElectionAuditRegistry", function () {
       registry.publishCommitment(ethers.id("election"), ethers.id("snapshot"))
     ).to.be.revertedWithCustomError(registry, "Unauthorized");
   });
+});
