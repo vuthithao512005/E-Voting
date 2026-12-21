@@ -182,3 +182,12 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | CLASS-API-CONFIG-02 | Mở form thêm lớp và form sửa lớp | Nút lần lượt hiển thị Thêm lớp và Lưu thay đổi | Chưa chạy UI |
 
 | CLASS-API-CONFIG-03 | Tìm kiếm toàn bộ frontend/src/components về URL localhost | Không còn component nào tự hardcode API host; các module dùng cấu hình chung | Đã rà soát mã nguồn |
+
+
+## Checklist — Tránh hiển thị nhầm dữ liệu kiểm toán
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| AUDIT-UI-RACE-01 | Chuyển nhanh từ cuộc bầu cử A sang B khi yêu cầu tải A chưa hoàn tất | Không hiển thị commitment/trạng thái của A trong màn hình B | Chưa chạy UI |
+| AUDIT-UI-RACE-02 | Chuyển sang cuộc bầu cử chưa có bản ghi kiểm toán | Xóa dữ liệu cũ và hiển thị trạng thái chưa có commitment | Chưa chạy UI |
+| AUDIT-UI-RACE-03 | Làm mới liên tiếp trạng thái kiểm toán | Chỉ phản hồi mới nhất cập nhật dữ liệu và trạng thái loading | Chưa chạy UI |
