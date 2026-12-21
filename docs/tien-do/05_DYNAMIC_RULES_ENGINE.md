@@ -55,7 +55,7 @@ Tab “Kiểm thử luật” là mô phỏng/dry-run: quản trị viên chọn
 - Kiểm tra trường hợp thiếu dữ liệu, nhóm rỗng, luật tắt/đã xóa, luật GLOBAL, AND/OR/NOT/SEQUENCE, snapshot và rollback.
 - Kiểm tra API mở bầu cử: trường hợp đạt phải mở; trường hợp không đạt phải trả 409 và không đổi trạng thái.
 
-**Trạng thái:** Rules Engine đã có 10 kiểm thử đơn vị cho logic cây luật. Bổ sung thêm 3 kiểm thử vòng đời snapshot bằng mock Prisma: tạo snapshot tách biệt với dữ liệu gốc, khóa idempotent và đánh giá bằng snapshot đã khóa kèm ghi lịch sử thực thi. Các kiểm thử mock xác nhận hợp đồng gọi tầng dữ liệu, không chứng minh transaction/constraint hoạt động trên PostgreSQL thật. Đã bổ sung kiểm thử tích hợp PostgreSQL 16: tạo và khóa snapshot, sửa luật gốc nhưng đánh giá vẫn dùng snapshot, lưu RuleExecution/context và xác nhận khóa idempotent. Còn kiểm thử API mở bầu cử đạt/không đạt và rollback của transaction mở election.
+**Trạng thái:** Rules Engine đã có 10 kiểm thử đơn vị cho logic cây luật. Bổ sung thêm 3 kiểm thử vòng đời snapshot bằng mock Prisma: tạo snapshot tách biệt với dữ liệu gốc, khóa idempotent và đánh giá bằng snapshot đã khóa kèm ghi lịch sử thực thi. Các kiểm thử mock xác nhận hợp đồng gọi tầng dữ liệu, không chứng minh transaction/constraint hoạt động trên PostgreSQL thật. Đã bổ sung kiểm thử tích hợp PostgreSQL 16 cho snapshot, RuleExecution/context, khóa idempotent và API mở bầu cử: luật đạt thì election chuyển OPEN và khóa snapshot; luật không đạt thì trả 409, giữ election ở DRAFT, bỏ snapshot vừa tạo/mở khóa lại nhưng vẫn lưu RuleExecution thất bại. Còn kiểm thử transaction rollback khi phát sinh lỗi hệ thống giữa quy trình.
 
 ## Nhật ký cập nhật
 - 21/12/2026: Bổ sung 3 test mock Prisma cho snapshot/khóa bộ luật và đọc snapshot khi đánh giá; không thay thế kiểm thử PostgreSQL thực tế.
@@ -68,3 +68,10 @@ Tab “Kiểm thử luật” là mô phỏng/dry-run: quản trị viên chọn
 - Đánh giá bằng context phù hợp vẫn đạt theo snapshot đã khóa, không theo điều kiện gốc đã sửa.
 - Kiểm tra RuleExecution lưu đúng ruleId, kết quả và context; gọi khóa lần hai không tạo version trùng.
 - Đây là kiểm thử database tích hợp, chưa thay thế test transaction của API chuyển trạng thái election.
+
+
+## API mở cuộc bầu cử – kiểm thử PostgreSQL 16 (21/12/2026)
+- `PATCH /api/elections/:id/status` khi chuyển sang `OPEN` nay khóa bộ luật trong transaction và đánh giá `BEFORE_ELECTION_OPEN` bằng số ứng viên, số cử tri đủ điều kiện và thời lượng.
+- Trường hợp luật đạt: cập nhật trạng thái `OPEN`, lưu RuleVersion snapshot và giữ bộ luật ở trạng thái khóa.
+- Trường hợp luật không đạt: API trả HTTP 409, election vẫn `DRAFT`; snapshot mới tạo trong lần thử bị gỡ và bộ luật được mở khóa để Admin chỉnh sửa/thử lại; RuleExecution thất bại vẫn được lưu.
+- CI PostgreSQL 16 đã chạy hai nhánh pass/fail qua Express API và kiểm tra lại trạng thái, snapshot, khóa và lịch sử thực thi trong database.
