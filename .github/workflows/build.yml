@@ -24,6 +24,20 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: evoting_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d evoting_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
@@ -38,6 +52,9 @@ jobs:
       - run: npm run prisma:generate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
+      - run: npm run db:deploy
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
       - run: npm run build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
@@ -46,3 +63,4 @@ jobs:
           NODE_ENV: test
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
           JWT_SECRET: e-voting-ci-test-secret-at-least-32-characters
+          EVOTING_INTEGRATION_TEST: "1"
