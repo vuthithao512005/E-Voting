@@ -23,6 +23,7 @@ function createRuleTree() {
         code: "R01",
         name: "Có đủ ứng viên",
         isActive: true,
+        scope: "GROUP_ONLY",
         failureMessage: "Chưa đủ ứng viên.",
         conditions: [{
           field: "election.candidateCount",
@@ -78,6 +79,7 @@ function createMemoryDb() {
         return data;
       }
     },
+    rule: { findMany: async () => [] },
     ruleExecution: {
       createMany: async ({ data }: { data: Array<Record<string, unknown>> }) => {
         state.executions.push(...structuredClone(data));
@@ -98,14 +100,14 @@ test("lockElectionRules stores a detached snapshot and locks the rule set", asyn
   assert.equal(state.versions.length, 1);
   assert.equal(state.versions[0].version, 1);
   assert.equal(
-    state.versions[0].snapshot[phase].items[0].rule.conditions[0].value,
+    state.versions[0].snapshot[phase].group.items[0].rule.conditions[0].value,
     2
   );
 
   // A later edit to the live rule tree must not mutate the saved snapshot.
   group.items[0].rule.conditions[0].value = 999;
   assert.equal(
-    state.versions[0].snapshot[phase].items[0].rule.conditions[0].value,
+    state.versions[0].snapshot[phase].group.items[0].rule.conditions[0].value,
     2
   );
 });
