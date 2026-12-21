@@ -210,3 +210,10 @@
 ## [Unreleased] – Canonical block hash and reorg monitoring
 - Merge PR #44 (commit `cacc21b`): lưu block hash canonical, theo dõi cả anchor PENDING/CONFIRMED, hạ trạng thái khi receipt biến mất sau reorg và cập nhật block metadata khi transaction được đưa lại vào block mới.
 - CI run #50801894622 pass: Backend 56/56 tests, Frontend build và Blockchain build/test/deploy mô phỏng.
+
+
+## [Unreleased] – Hardhat local-chain reorg simulation
+- Thêm Mocha test dùng `evm_snapshot`/`evm_revert` để mô phỏng transaction neo commitment bị loại khỏi canonical local chain; xác nhận receipt biến mất và state Registry quay về trước transaction.
+- Merge PR #45 (commit `b706ef6`).
+- CI run #50803983444 pass: Backend, Frontend và Blockchain build/test/deploy local.
+- Đây chưa phải testnet reorg hoặc kiểm thử end-to-end Backend–RPC–PostgreSQL.
