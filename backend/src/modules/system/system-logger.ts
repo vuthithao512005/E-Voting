@@ -8,16 +8,16 @@ export const systemEvents = new EventEmitter();
 const LOG_DIRECTORY = path.resolve(process.cwd(), "logs");
 const MAX_LOG_SIZE = 5 * 1024 * 1024;
 
-async function resolveLogFile(): Promise<string> {
-  await mkdir(LOG_DIRECTORY, { recursive: true });
+async function resolveLogFile(directory: string): Promise<string> {
+  await mkdir(directory, { recursive: true });
   const baseName = "requests-" + new Date().toISOString().slice(0, 10);
-  let filePath = path.join(LOG_DIRECTORY, baseName + ".log");
+  let filePath = path.join(directory, baseName + ".log");
   try {
     const current = await stat(filePath);
     if (current.size >= MAX_LOG_SIZE) {
       let index = 1;
       while (true) {
-        const candidate = path.join(LOG_DIRECTORY, baseName + "-" + index + ".log");
+        const candidate = path.join(directory, baseName + "-" + index + ".log");
         try { await stat(candidate); index += 1; }
         catch { filePath = candidate; break; }
       }
@@ -26,9 +26,13 @@ async function resolveLogFile(): Promise<string> {
   return filePath;
 }
 
-export async function writeRequestLog(entry: RequestLogEntry): Promise<void> {
-  const filePath = await resolveLogFile();
+export async function writeRequestLogToDirectory(entry: RequestLogEntry, directory: string): Promise<void> {
+  const filePath = await resolveLogFile(directory);
   await appendFile(filePath, JSON.stringify(entry) + "\n", "utf8");
+}
+
+export async function writeRequestLog(entry: RequestLogEntry): Promise<void> {
+  await writeRequestLogToDirectory(entry, LOG_DIRECTORY);
   systemEvents.emit("request.logged", entry);
 }
 
