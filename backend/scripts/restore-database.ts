@@ -27,7 +27,7 @@ async function main() {
   await access(requestedFile);
   await execFileAsync("pg_restore", ["--list", requestedFile], { env, windowsHide: true, timeout: 60000, maxBuffer: 10 * 1024 * 1024 });
   process.stdout.write("Canh bao: database '" + databaseName + "' se bi ghi de bang noi dung backup.\n");
-  await execFileAsync("pg_restore", ["--clean", "--if-exists", "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction", requestedFile], { env, windowsHide: true, timeout: 600000, maxBuffer: 10 * 1024 * 1024 });
+  await execFileAsync("pg_restore", ["--clean", "--if-exists", "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction", "--dbname", databaseName, requestedFile], { env, windowsHide: true, timeout: 600000, maxBuffer: 10 * 1024 * 1024 });
   process.stdout.write("Restore thanh cong vao database: " + databaseName + "\n");
 }
 
