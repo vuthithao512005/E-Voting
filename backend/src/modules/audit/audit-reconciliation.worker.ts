@@ -107,13 +107,6 @@ export async function reconcilePendingAuditAnchors(
       const blockHash = result.blockHash;
       const confirmedAt = result.status === "CONFIRMED" ? (anchor.confirmedAt ?? new Date()) : null;
       const errorMessage = result.reason ?? null;
-      const changed =
-        result.status !== "PENDING" ||
-        blockNumber !== anchor.blockNumber ||
-        blockHash !== anchor.blockHash ||
-        errorMessage !== anchor.errorMessage ||
-        confirmedAt !== anchor.confirmedAt;
-
       await dependencies.update(anchor.id, {
         status: result.status,
         blockNumber,
