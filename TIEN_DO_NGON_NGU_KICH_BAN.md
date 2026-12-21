@@ -34,6 +34,7 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 - Quản lý sinh viên và lớp học.
 - Quản lý cuộc bầu cử, ứng viên và danh sách người đủ điều kiện.
 - Sinh viên xem cuộc bầu cử đủ điều kiện và gửi phiếu.
+- API lịch sử tham gia `/api/elections/my/participations` chỉ cho vai trò `STUDENT`, trả mã biên nhận/thời điểm/tên cuộc bầu cử từ `VoteParticipation`, không truy vấn hoặc tiết lộ ứng viên trong `Ballot`.
 - Admin xem kết quả tổng hợp sau khi cuộc bầu cử đóng.
 - Kiểm tra quyền tham gia và trạng thái cuộc bầu cử trước khi nhận phiếu.
 
@@ -133,3 +134,13 @@ Mỗi khi hoàn thành một đầu việc:
 
 **Giới hạn đối chiếu đề bài:** Đây là cách ánh xạ các ví dụ biểu mẫu sang nghiệp vụ bầu cử. E-Voting không có danh mục hàng hóa, hóa đơn bán hàng hoặc cổng thanh toán. Nếu giảng viên yêu cầu đúng module Product với các trường ProductID, ProductName, Quantity, Unit, Price..., cần triển khai module Product riêng; không nên mô tả biên nhận bỏ phiếu là hóa đơn thương mại.
 - Quy ước thời gian bỏ phiếu thống nhất: `startAt` được tính, `endAt` không được tính; Backend và giao diện đã đồng bộ với Smart Contract, bổ sung PostgreSQL integration test từ chối phiếu sau `endAt`.
+## 3.3. Hoàn thiện không gian sinh viên
+
+- Trang tổng quan sinh viên hiển thị số cuộc bầu cử đủ điều kiện, số cuộc đang mở, số lượt đã bỏ phiếu và số lượt chưa thực hiện.
+- Trang Cuộc bầu cử hiển thị thời gian, trạng thái và danh sách ứng viên; trang Lá phiếu kiểm tra quyền tham gia và trạng thái trước khi cho gửi phiếu.
+- Bổ sung trang Lịch sử bỏ phiếu để xem lại các lượt tham gia sau khi đăng nhập lại; có thể mở/in lại biên nhận.
+- Bổ sung trang Hồ sơ cá nhân ở chế độ chỉ xem, hiển thị mã sinh viên, họ tên, email và vai trò.
+- API lịch sử chỉ đọc `VoteParticipation`, không nối với `Ballot` hoặc `Candidate`; không hiển thị lựa chọn ứng viên nhằm bảo vệ bí mật lá phiếu.
+- Đã bổ sung PostgreSQL integration test xác nhận lịch sử có mã biên nhận và tên cuộc bầu cử nhưng không có `candidateId`; HTTP API test xác nhận ADMIN bị từ chối.
+- **Còn cần xác minh:** kiểm thử trực tiếp giao diện trên trình duyệt ở kích thước desktop/mobile và E2E toàn luồng đăng nhập → xem quyền → bỏ phiếu → tải lại trang → xem/in biên nhận.
+
