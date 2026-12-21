@@ -1,6 +1,6 @@
 # BẢNG TIẾN ĐỘ TRIỂN KHAI NGÔN NGỮ KỊCH BẢN – E-VOTING
 
-> Cập nhật: 18/12/2026  
+> Cập nhật: 21/12/2026  
 > Repository: `vuthithao512005/E-Voting`  
 > Phạm vi: Đối chiếu mã nguồn và tài liệu hiện có trên nhánh mặc định. Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
 
@@ -52,6 +52,28 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 - Hỗ trợ nhóm luật AND, OR, NOT và SEQUENCE.
 - Có kiểm tra liên kết nhóm luật, phát hiện vòng lặp và lưu snapshot khi khóa bộ luật.
 - Lưu lịch sử đánh giá luật và ngữ cảnh thực thi.
+
+
+## 3.1. Hoàn thiện module quản lý dữ liệu theo yêu cầu bài tập lớn
+
+**Module được chọn:** Quản lý sinh viên trong hệ thống E-Voting (không tạo module Product riêng). Các chức năng được triển khai trên nhánh `main`:
+
+| Yêu cầu | Trạng thái | Cách đáp ứng |
+|---|---|---|
+| Phân trang 10–15 bản ghi | Đã triển khai | Hiển thị 10 sinh viên mỗi trang. |
+| Thêm mới | Đã có | Tạo tài khoản sinh viên, kiểm tra dữ liệu và mã/email trùng. |
+| Cập nhật | Đã có | Cập nhật mã, họ tên, email và lớp. |
+| Xem chi tiết | Đã triển khai | Mở cửa sổ chi tiết bản ghi sinh viên. |
+| Xóa một bản ghi | Đã có | Xóa từng tài khoản qua API hiện tại. |
+| Xóa nhiều bản ghi | Đã triển khai | Chọn nhiều sinh viên và xử lý xóa lần lượt qua API; thông báo số lượng thành công/thất bại. |
+| Tìm kiếm | Đã có | Tìm theo mã, họ tên, email và thông tin lớp; kết hợp lọc lớp. |
+| Sao chép một bản ghi | Đã triển khai | Sao chép thông tin vào biểu mẫu tạo mới, tự điền mã/email dạng bản sao để người quản trị kiểm tra. |
+| Sao chép nhiều bản ghi | Đã triển khai | Sao chép các bản ghi đã chọn vào clipboard dưới dạng JSON. |
+| Nhập/xuất dữ liệu | Đã có/hoàn thiện | Nhập CSV/Excel; xuất danh sách sinh viên thành CSV hoặc JSON. |
+| Ẩn/hiện cột | Đã triển khai | Tùy chọn hiển thị mã, họ tên, email, lớp và vai trò. |
+| Phím tắt CRUD | Đã triển khai một phần | Alt + Shift + N: mở form thêm; Alt + Shift + F: focus tìm kiếm; Ctrl + Shift + E: xuất JSON. |
+
+**Lưu ý kiểm thử:** Các thay đổi giao diện và thao tác đã được ghi nhận trên GitHub. Cần chạy build Frontend và kiểm thử trực tiếp các thao tác với Backend/PostgreSQL trước khi xác nhận hoàn thành toàn bộ module. Phím tắt hiện hỗ trợ thao tác thêm, tìm kiếm và xuất; chưa gán phím tắt riêng cho sửa/xóa để tránh kích hoạt nhầm khi người dùng đang nhập biểu mẫu.
 
 ## 4. Các đầu việc tiếp theo theo thứ tự ưu tiên
 
