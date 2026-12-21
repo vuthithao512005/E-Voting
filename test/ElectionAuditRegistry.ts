@@ -88,6 +88,28 @@ describe("ElectionAuditRegistry", function () {
     expect(await registry.commitments(secondElection)).to.equal(secondCommitment);
   });
 
+  it("detects a transaction receipt removed by a simulated local-chain reorg", async function () {
+    const { registry } = await deployRegistry();
+    const electionRef = ethers.id("reorg-simulation-election");
+    const commitment = ethers.id("reorg-simulation-commitment");
+
+    // Take a snapshot after deployment but before the transaction is mined.
+    const snapshotId = await ethers.provider.send("evm_snapshot", []);
+    const transaction = await registry.publishCommitment(electionRef, commitment);
+    const receipt = await transaction.wait();
+
+    expect(receipt).not.to.equal(null);
+    expect(await ethers.provider.getTransactionReceipt(transaction.hash)).not.to.equal(null);
+    expect(await registry.commitments(electionRef)).to.equal(commitment);
+
+    // Reverting the snapshot simulates the transaction being removed from
+    // the canonical chain after a reorganization.
+    const reverted = await ethers.provider.send("evm_revert", [snapshotId]);
+    expect(reverted).to.equal(true);
+    expect(await ethers.provider.getTransactionReceipt(transaction.hash)).to.equal(null);
+    expect(await registry.commitments(electionRef)).to.equal(ethers.ZeroHash);
+  });
+
   it("supports two-step publisher ownership transfer and rejects a zero owner", async function () {
     const { registry, owner, other } = await deployRegistry();
 
