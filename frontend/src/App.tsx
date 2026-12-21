@@ -77,6 +77,9 @@ function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [englishMode, setEnglishMode] = useState(false);
   const [voteStatuses, setVoteStatuses] = useState<Record<string, { eligible: boolean; hasVoted: boolean }>>({});
+  const [voteHistory, setVoteHistory] = useState<any[]>([]);
+  const [voteHistoryLoading, setVoteHistoryLoading] = useState(false);
+  const [voteHistoryError, setVoteHistoryError] = useState("");
   const [selectedVoteElectionId, setSelectedVoteElectionId] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
   const [voteSubmitting, setVoteSubmitting] = useState(false);
@@ -164,6 +167,23 @@ function App() {
       setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu.");
     } finally {
       setElectionLoading(false);
+    }
+  }
+
+  async function loadMyVoteHistory(token: string) {
+    setVoteHistoryLoading(true);
+    setVoteHistoryError("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/my/participations`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không tải được lịch sử bỏ phiếu.");
+      setVoteHistory(Array.isArray(data.data) ? data.data : []);
+    } catch (err) {
+      setVoteHistoryError(err instanceof Error ? err.message : "Không thể tải lịch sử bỏ phiếu.");
+    } finally {
+      setVoteHistoryLoading(false);
     }
   }
 
@@ -666,6 +686,7 @@ function App() {
         [selectedVoteElectionId]: { eligible: true, hasVoted: true }
       }));
       setSelectedCandidateId("");
+      void loadMyVoteHistory(token);
       setVoteReceipt({
         electionTitle: election.title,
         receiptId: String(data.data?.receiptId || "N/A"),
@@ -768,6 +789,12 @@ function App() {
     });
     return () => { active = false; };
   }, [user?.id, user?.role, elections]);
+
+  useEffect(() => {
+    if (user?.role !== "STUDENT") return;
+    const token = sessionStorage.getItem("evoting_token");
+    if (token) void loadMyVoteHistory(token);
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     let active = true;
@@ -918,6 +945,8 @@ function App() {
               <div className="sidebar-caption">{englishMode ? "VOTING SPACE" : "KHÔNG GIAN BẦU CỬ"}</div>
               <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> Cuộc bầu cử</button>
               <button className={`side-link ${activeSection === "Lá phiếu" ? "active" : ""}`} onClick={() => setActiveSection("Lá phiếu")}><span>▣</span> {englishMode ? "My ballot" : "Lá phiếu của tôi"}</button>
+              <button className={`side-link ${activeSection === "Lịch sử bỏ phiếu" ? "active" : ""}`} onClick={() => setActiveSection("Lịch sử bỏ phiếu")}><span>▤</span> Lịch sử bỏ phiếu</button>
+              <button className={`side-link ${activeSection === "Hồ sơ cá nhân" ? "active" : ""}`} onClick={() => setActiveSection("Hồ sơ cá nhân")}><span>♙</span> Hồ sơ cá nhân</button>
             </>}
           </aside>
 
@@ -1153,6 +1182,50 @@ function App() {
                 <div className="stats-grid report-stats-grid"><article className="metric-card"><strong>{elections.length}</strong><span className="metric-label">Tổng cuộc bầu cử</span></article><article className="metric-card"><strong>{students.length}</strong><span className="metric-label">Tài khoản sinh viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e.candidates?.length||0),0)}</strong><span className="metric-label">Ứng viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e._count?.eligibilities||0),0)}</strong><span className="metric-label">Lượt đủ điều kiện</span></article></div>
               </section>}
               
+              {activeSection === "Lịch sử bỏ phiếu" && !isAdmin && <section className="panel-card student-history-panel">
+                <div className="panel-heading">
+                  <div><h3>Lịch sử bỏ phiếu</h3><p>Danh sách các lượt tham gia đã được hệ thống ghi nhận. Lịch sử không hiển thị ứng viên bạn đã chọn.</p></div>
+                  <button type="button" className="refresh-button" onClick={() => { const token = sessionStorage.getItem("evoting_token"); if (token) void loadMyVoteHistory(token); }} disabled={voteHistoryLoading}>{voteHistoryLoading ? "Đang tải..." : "↻ Làm mới"}</button>
+                </div>
+                {voteHistoryError && <div className="alert-error">{voteHistoryError}</div>}
+                {voteHistoryLoading ? <div className="empty-state">Đang tải lịch sử bỏ phiếu...</div> : voteHistory.length === 0 ? <div className="empty-state">Bạn chưa có lượt tham gia bỏ phiếu nào được ghi nhận.</div> : <>
+                  <div className="student-history-summary"><strong>{voteHistory.length}</strong><span>lượt tham gia đã ghi nhận</span></div>
+                  <div className="student-history-list">
+                    {voteHistory.map((item:any) => <article className="student-history-item" key={item.receiptId}>
+                      <div className="student-history-icon">✓</div>
+                      <div className="student-history-copy">
+                        <strong>{item.election?.title || "Cuộc bầu cử"}</strong>
+                        <span>Mã biên nhận: {item.receiptId}</span>
+                        <small>Ghi nhận lúc {new Date(item.createdAt).toLocaleString("vi-VN")}</small>
+                      </div>
+                      <button type="button" className="secondary-button" onClick={() => setVoteReceipt({
+                        electionTitle: item.election?.title || "Cuộc bầu cử",
+                        receiptId: item.receiptId,
+                        createdAt: item.createdAt,
+                        studentCode: user?.studentCode || "",
+                        fullName: user?.fullName || ""
+                      })}>Xem biên nhận</button>
+                    </article>)}
+                  </div>
+                </>}
+                <p className="muted-note">Mã biên nhận chỉ xác nhận lượt tham gia. Hệ thống không hiển thị hoặc liên kết lịch sử này với lựa chọn ứng viên.</p>
+              </section>}
+
+              {activeSection === "Hồ sơ cá nhân" && !isAdmin && <section className="panel-card student-profile-panel">
+                <div className="panel-heading"><div><h3>Hồ sơ cá nhân</h3><p>Thông tin tài khoản sinh viên đang đăng nhập.</p></div><span className="status-pill open">Tài khoản đang hoạt động</span></div>
+                <div className="student-profile-header">
+                  <div className="student-profile-avatar">{(user.fullName || "S").trim().charAt(0).toLocaleUpperCase("vi-VN")}</div>
+                  <div><h2>{user.fullName}</h2><p>{user.studentCode}</p></div>
+                </div>
+                <div className="student-profile-grid">
+                  <div><span>Mã sinh viên</span><strong>{user.studentCode}</strong></div>
+                  <div><span>Họ và tên</span><strong>{user.fullName}</strong></div>
+                  <div><span>Email</span><strong>{user.email || "Chưa cập nhật"}</strong></div>
+                  <div><span>Vai trò</span><strong>Sinh viên</strong></div>
+                </div>
+                <p className="muted-note">Thông tin hồ sơ hiện ở chế độ chỉ xem. Việc thay đổi mã sinh viên, email hoặc thông tin tài khoản cần được quản trị viên cập nhật để bảo đảm tính nhất quán dữ liệu.</p>
+              </section>}
+
               {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card voting-workspace">
                 <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div></div>
                 {elections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào.</div> : <div className="voting-election-list">
