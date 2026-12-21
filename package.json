@@ -7,7 +7,9 @@
     "test": "test"
   },
   "scripts": {
-    "test": "hardhat test"
+    "test": "hardhat test",
+    "deploy:evoting": "hardhat run scripts/deploy-evoting.ts --network sepolia",
+    "deploy:evoting:local": "hardhat run scripts/deploy-evoting.ts --network hardhatMainnet"
   },
   "keywords": [],
   "author": "",
