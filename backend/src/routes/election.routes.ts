@@ -632,9 +632,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
       where: { id: electionId },
       select: {
         id: true,
-        title: true,
-        status: true,
-        candidates: { select: { candidateCode: true }, orderBy: { candidateCode: "asc" } }
+        status: true
       }
     });
     if (!election) return { error: "NOT_FOUND" as const };
@@ -715,7 +713,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
   }
 
   if (!anchor) return res.status(500).json({ message: "Không thể khởi tạo bản ghi kiểm toán." });
-  if (anchor.status === "FAILED") {
+  if (anchor.status !== "CONFIRMED") {
     const previousPayload = decryptVerificationPayload(anchor.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
     if (canonicalJson(previousPayload.snapshot) !== canonicalJson(resultData.snapshot)) {
       return res.status(409).json({ message: "Kết quả hiện tại khác snapshot đã được tạo commitment trước đó. Không tự động tái sử dụng commitment cũ." });
