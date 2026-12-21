@@ -116,6 +116,6 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Gửi lại cùng commitment là thao tác idempotent; gửi commitment khác cho cùng mã tham chiếu bị từ chối, không ghi đè dữ liệu cũ.
 - Từ chối mã tham chiếu zero và commitment zero.
 - Event chỉ chứa mã tham chiếu opaque và commitment. Contract không nhận lá phiếu, candidate ID, mã sinh viên, địa chỉ ví cử tri hoặc salt.
-- Có 6 kiểm thử Hardhat cho phân quyền, dữ liệu không hợp lệ, event, idempotency, tính bất biến và cô lập giữa các election.
+- Có 7 kiểm thử Hardhat cho phân quyền, dữ liệu không hợp lệ, event, idempotency, tính bất biến và cô lập giữa các election.
 
 **Lưu ý:** Contract không thể tự biết Backend đã đóng election hoặc Rules Engine đã cho phép công bố. Đây là trách nhiệm của Backend và quy trình vận hành. Commitment cũng không chứng minh phép kiểm phiếu đúng; salt phải được tạo bằng CSPRNG và được bảo vệ ngoài blockchain.
