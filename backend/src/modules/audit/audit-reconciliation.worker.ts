@@ -14,6 +14,7 @@ export type PendingAuditAnchor = {
   contractCodeHash: string;
   transactionHash: string | null;
   blockNumber: bigint | null;
+  blockHash: string | null;
   confirmedAt: Date | null;
   errorMessage: string | null;
 };
@@ -21,6 +22,7 @@ export type PendingAuditAnchor = {
 export type AuditReconciliationUpdate = {
   status: "PENDING" | "CONFIRMED" | "FAILED";
   blockNumber: bigint | null;
+  blockHash: string | null;
   errorMessage: string | null;
   confirmedAt: Date | null;
 };
@@ -34,7 +36,7 @@ export type AuditReconciliationDependencies = {
 
 const defaultDependencies: AuditReconciliationDependencies = {
   findPending: async take => prisma.electionAuditAnchor.findMany({
-    where: { status: "PENDING", transactionHash: { not: null } },
+    where: { status: { in: ["PENDING", "CONFIRMED"] }, transactionHash: { not: null } },
     orderBy: { updatedAt: "asc" },
     take,
     select: {
@@ -46,6 +48,7 @@ const defaultDependencies: AuditReconciliationDependencies = {
       contractCodeHash: true,
       transactionHash: true,
       blockNumber: true,
+      blockHash: true,
       confirmedAt: true,
       errorMessage: true
     }
@@ -100,23 +103,24 @@ export async function reconcilePendingAuditAnchors(
         anchor.commitment,
         anchor.transactionHash
       );
-      const blockNumber = result.blockNumber === null ? anchor.blockNumber : BigInt(result.blockNumber);
+      const blockNumber = result.blockNumber === null ? null : BigInt(result.blockNumber);
+      const blockHash = result.blockHash;
       const confirmedAt = result.status === "CONFIRMED" ? (anchor.confirmedAt ?? new Date()) : null;
       const errorMessage = result.reason ?? null;
       const changed =
         result.status !== "PENDING" ||
         blockNumber !== anchor.blockNumber ||
+        blockHash !== anchor.blockHash ||
         errorMessage !== anchor.errorMessage ||
         confirmedAt !== anchor.confirmedAt;
 
-      if (changed) {
-        await dependencies.update(anchor.id, {
-          status: result.status,
-          blockNumber,
-          errorMessage,
-          confirmedAt
-        });
-      }
+      await dependencies.update(anchor.id, {
+        status: result.status,
+        blockNumber,
+        blockHash,
+        errorMessage,
+        confirmedAt
+      });
 
       if (result.status === "CONFIRMED") summary.confirmed += 1;
       else if (result.status === "FAILED") summary.failed += 1;
