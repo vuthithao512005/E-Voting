@@ -133,3 +133,14 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Cấu hình RPC, publisher private key và AES key chỉ qua biến môi trường/secret manager; không commit khóa thật. Không bật publish nếu thiếu cấu hình.
 - CI run #50792831213 đã pass: Backend 47/47 tests, Prisma generate/migrate/build; Frontend build; Blockchain build/test/deploy mô phỏng.
 - Đã merge Backend adapter vào `main` qua PR #36. Giới hạn hiện tại: chưa chạy testnet thật; giao dịch PENDING cần bước đối soát tiếp theo; khóa AES trong biến môi trường chỉ phù hợp giai đoạn phát triển, production cần KMS/HSM hoặc cơ chế quản lý bí mật tương đương.
+
+
+## Đối soát và xác minh commitment
+
+- Admin có thể gọi `POST /api/elections/:id/audit-anchor/reconcile` để đối soát transaction hash đã lưu.
+- Chỉ đánh dấu CONFIRMED khi receipt thành công, registry trả đúng commitment và số confirmation đạt cấu hình.
+- Receipt chưa xuất hiện hoặc chưa đủ confirmation giữ trạng thái PENDING; giao dịch revert hoặc commitment sai được đánh dấu FAILED.
+- Admin có thể gọi `GET /api/elections/:id/audit-anchor/verify` để kiểm tra lại commitment từ payload snapshot + salt được mã hóa trong PostgreSQL và đối chiếu với commitment trên chain.
+- API không trả snapshot hoặc salt; chỉ trả `offChainValid`, `onChainMatches` và `verified`.
+- Mọi thao tác đọc chain đều kiểm tra chain ID, contract address và runtime bytecode hash theo allowlist đã lưu; không xác minh trên chain/contract khác.
+- Đây là thao tác đối soát do Admin gọi, chưa phải worker tự động định kỳ. Cần kiểm thử RPC timeout/reorg và triển khai testnet trước khi dùng thực tế.
