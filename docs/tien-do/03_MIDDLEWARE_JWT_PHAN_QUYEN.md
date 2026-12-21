@@ -1,22 +1,35 @@
 # 03 – Middleware, JWT và phân quyền
 
-> Tài liệu nhiệm vụ độc lập – E-Voting  
+> Tài liệu nhiệm vụ độc lập – E-Voting
 
 ### 3.3. Middleware, JWT và phân quyền
 
 **Mục tiêu:** chỉ cho phép người dùng đã xác thực và đúng vai trò thực hiện thao tác tương ứng.
 
-**Cách hoạt động tổng quát:**
-1. Người dùng đăng nhập; backend xác minh thông tin đăng nhập.
-2. Mật khẩu được kiểm tra bằng cơ chế hash phù hợp; không lưu mật khẩu dạng rõ.
-3. Backend cấp JWT sau khi đăng nhập hợp lệ.
-4. Frontend gửi token trong header Authorization cho endpoint cần bảo vệ.
-5. Middleware xác minh token và đưa thông tin người dùng vào request.
-6. Middleware/logic phân quyền kiểm tra vai trò trước khi cho phép thao tác.
+**Các middleware hiện có:**
+- authenticate: đọc Bearer token, xác minh chữ ký/thời hạn JWT và gắn id, studentCode, role vào request.
+- requireAdmin: chặn tài khoản không phải ADMIN.
+- requestLogger: tạo X-Request-Id, đo thời gian xử lý và ghi JSON Lines sau sự kiện response finish; lỗi ghi log được bắt riêng để không làm hỏng response.
+- notFound/errorHandler: chuẩn hóa lỗi 404, validation Zod, một số lỗi Prisma và lỗi máy chủ.
 
-**Cách kiểm tra:** thử request không token, token sai/hết hạn và token của vai trò không đủ quyền; xác nhận API trả lỗi phù hợp và không thay đổi dữ liệu.
+**Kiểm thử tự động đã có:**
+- JWT thiếu token, token sai định dạng, token hết hạn và token hợp lệ.
+- requireAdmin từ chối STUDENT và cho phép ADMIN.
+- Error middleware: 404, 400 validation, Prisma P2002/P2025/P2003, 500 production/development và trường hợp headers đã gửi.
+- Request logger: sinh request ID, ghi log sau response finish, lưu method/path/status/duration và xử lý lỗi ghi file.
+- Request log writer: ghi nối nhiều dòng JSONL và bổ sung timestamp/runtime metadata.
 
-**Còn làm:** rà soát xử lý lỗi tập trung, logging an toàn, hết hạn/thu hồi token và kiểm thử ma trận quyền.
+**Cách kiểm tra thủ công:**
+1. Gọi endpoint bảo vệ không có Authorization; kỳ vọng 401.
+2. Gọi bằng token sai/hết hạn; kỳ vọng 401.
+3. Đăng nhập bằng tài khoản STUDENT rồi gọi endpoint ADMIN; kỳ vọng 403.
+4. Đăng nhập ADMIN và gọi endpoint quản trị; xác nhận request có header X-Request-Id.
+5. Kiểm tra file backend/logs có bản ghi JSONL tương ứng sau khi response kết thúc.
+
+**Còn làm:** kiểm thử token thu hồi/đăng xuất nếu bổ sung cơ chế blacklist hoặc session; rà soát chính sách che dữ liệu nhạy cảm trong log; kiểm thử tích hợp auth và phân quyền ở cấp API trên PostgreSQL thật.
+
+**Trạng thái:** các middleware chính và unit test đã có trong mã nguồn; chưa thay thế kiểm thử end-to-end trên server đang chạy.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
+- 21/12/2026: Bổ sung kiểm thử vòng đời request logger và ghi rõ các trường hợp middleware đã được kiểm thử.
