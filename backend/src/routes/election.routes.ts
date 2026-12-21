@@ -701,11 +701,11 @@ router.post("/:id/eligibility", authenticate, requireAdmin, async (req, res) => 
     return res.status(400).json({ message: "Ma sinh vien khong hop le." });
   }
 
-  const student = await prisma.student.findUnique({
-    where: { studentCode: parsed.data.studentCode }
+  const student = await prisma.student.findFirst({
+    where: { studentCode: parsed.data.studentCode, role: "STUDENT" }
   });
 
-  if (!student) return res.status(404).json({ message: "Khong tim thay sinh vien." });
+  if (!student) return res.status(404).json({ message: "Khong tim thay sinh vien hop le." });
 
   const eligibility = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
