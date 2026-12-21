@@ -150,3 +150,12 @@ Mỗi khi hoàn thành một đầu việc:
 - Bổ sung PostgreSQL integration test: sinh viên nhìn thấy cuộc bầu cử đã được cấp quyền, không nhận cuộc bầu cử chưa được cấp quyền và không mở được chi tiết cuộc bầu cử đó.
 - Mục tiêu: tránh gửi dữ liệu tên/mô tả/ứng viên của các cuộc bầu cử không dành cho tài khoản sinh viên; không chỉ ẩn dữ liệu ở giao diện.
 - **Còn cần xác minh:** E2E trên trình duyệt với hai tài khoản có quyền khác nhau và kiểm tra khi ADMIN thay đổi danh sách Eligibility trong lúc sinh viên đang đăng nhập.
+
+
+## 3.5. Rà soát điều hướng và thông tin hồ sơ sinh viên
+
+- Bổ sung các mục **Lịch sử bỏ phiếu** và **Hồ sơ cá nhân** vào danh sách trang mà ô tìm kiếm nhanh của sinh viên có thể điều hướng tới.
+- Điều chỉnh lời chào trên trang sinh viên theo ngữ cảnh học tập, không dùng lời chào dành cho quản trị viên.
+- Bỏ nhãn “Tài khoản đang hoạt động” khỏi hồ sơ vì giao diện chưa lấy trạng thái hoạt động từ một trường dữ liệu chuyên biệt; tránh hiển thị trạng thái không có căn cứ.
+- Phạm vi thay đổi chỉ nằm ở giao diện frontend/src/App.tsx; không sửa API, cơ sở dữ liệu, xác thực hoặc nghiệp vụ bỏ phiếu.
+- **Cần xác minh sau cập nhật:** tìm kiếm nhanh với các từ khóa “lịch sử”, “hồ sơ”, “lá phiếu”; kiểm tra lời chào ở hai vai trò ADMIN/STUDENT.
