@@ -89,6 +89,7 @@ model Election {
   startAt        DateTime
   endAt          DateTime
   status         ElectionStatus      @default(DRAFT)
+  eligibleVoterCountSnapshot Int?
   createdById    String              @db.Uuid
   candidates     Candidate[]
   eligibilities  Eligibility[]
