@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { NextFunction, Request, Response } from "express";
+import { z } from "zod";
 import { errorHandler, notFound } from "../src/middleware/error.middleware.js";
 
 type MockResponse = {
@@ -98,4 +99,81 @@ test("errorHandler delegates when response headers have already been sent", () =
 
   assert.equal(forwardedError, error);
   assert.equal(response.body, undefined);
+});
+
+test("errorHandler returns 400 with field details for invalid request data", () => {
+  console.error = () => undefined;
+  const response = createResponse();
+  let validationError: unknown;
+
+  try {
+    z.object({ name: z.string() }).parse({ name: 123 });
+  } catch (error) {
+    validationError = error;
+  }
+
+  errorHandler(
+    validationError,
+    {} as Request,
+    response as unknown as Response,
+    (() => undefined) as NextFunction
+  );
+
+  assert.equal(response.statusCode, 400);
+  assert.deepEqual(response.body, {
+    message: "Du lieu gui len khong hop le.",
+    errors: [
+      {
+        field: "name",
+        message: "Invalid input: expected string, received number"
+      }
+    ]
+  });
+});
+
+test("errorHandler maps Prisma unique constraint errors to 409", () => {
+  console.error = () => undefined;
+  const response = createResponse();
+
+  errorHandler(
+    { code: "P2002" },
+    {} as Request,
+    response as unknown as Response,
+    (() => undefined) as NextFunction
+  );
+
+  assert.equal(response.statusCode, 409);
+  assert.deepEqual(response.body, { message: "Du lieu da ton tai." });
+});
+
+test("errorHandler maps missing Prisma records to 404", () => {
+  console.error = () => undefined;
+  const response = createResponse();
+
+  errorHandler(
+    { code: "P2025" },
+    {} as Request,
+    response as unknown as Response,
+    (() => undefined) as NextFunction
+  );
+
+  assert.equal(response.statusCode, 404);
+  assert.deepEqual(response.body, { message: "Khong tim thay du lieu." });
+});
+
+test("errorHandler maps invalid Prisma relations to 409", () => {
+  console.error = () => undefined;
+  const response = createResponse();
+
+  errorHandler(
+    { code: "P2003" },
+    {} as Request,
+    response as unknown as Response,
+    (() => undefined) as NextFunction
+  );
+
+  assert.equal(response.statusCode, 409);
+  assert.deepEqual(response.body, {
+    message: "Du lieu lien ket khong hop le."
+  });
 });
