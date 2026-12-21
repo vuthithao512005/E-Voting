@@ -159,3 +159,16 @@ Kiểm thử này đi qua Express HTTP route và middleware; chưa thay thế ki
 | STUDENT-PROFILE-INPUT-02 | Để trống trường bắt buộc rồi lưu | Trình duyệt chặn gửi form; không ghi đè thông tin trên Backend | Chưa chạy UI |
 
 Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
+
+
+## Checklist — Xuất báo cáo kết quả bầu cử CSV
+
+**Trạng thái:** Đã triển khai giao diện; chờ CI và kiểm tra thao tác thực tế.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| ADMIN-RESULT-EXPORT-01 | Admin chọn cuộc bầu cử CLOSED và kết quả được tải thành công | Hiển thị nút Xuất kết quả CSV | Chưa chạy UI |
+| ADMIN-RESULT-EXPORT-02 | Nhấn Xuất kết quả CSV | Tải file ket-qua-bau-cu.csv, mở được bằng Excel/LibreOffice và hiển thị đúng tiếng Việt | Chưa chạy UI |
+| ADMIN-RESULT-EXPORT-03 | Kiểm tra nội dung file | Có số liệu tổng hợp và số phiếu/tỷ lệ từng ứng viên; không có mã sinh viên hoặc danh sách người bỏ phiếu | Chưa chạy UI |
+| ADMIN-RESULT-EXPORT-04 | Cuộc bầu cử không có ứng viên | File vẫn xuất được phần thông tin cuộc bầu cử và số liệu tổng hợp | Chưa chạy UI |
+
