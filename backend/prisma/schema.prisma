@@ -267,6 +267,7 @@ model ElectionAuditAnchor {
   snapshotVersion           Int               @default(1)
   chainId                   BigInt
   contractAddress           String            @db.VarChar(42)
+  contractCodeHash          String            @db.VarChar(66)
   transactionHash           String?           @db.VarChar(66)
   blockNumber               BigInt?
   status                    AuditAnchorStatus @default(PENDING)
