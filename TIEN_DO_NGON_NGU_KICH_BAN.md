@@ -259,7 +259,7 @@ Mỗi khi hoàn thành một đầu việc:
 - Thêm snapshot kết quả phiên bản 1; chỉ chứa số liệu tổng hợp và mã tham chiếu ứng viên đã băm, không chứa mã sinh viên, tên/mã ứng viên hoặc lựa chọn của từng cử tri.
 - Tạo salt 32 byte bằng CSPRNG; canonicalize JSON; tính commitment Keccak-256 có domain separation.
 - Mã hóa snapshot và salt bằng AES-256-GCM trước khi lưu PostgreSQL; không lưu salt dạng rõ.
-- Thêm ethers.js publisher adapter: xác minh chain ID, bytecode contract, địa chỉ owner/publisher và commitment đã tồn tại trước khi gửi giao dịch.
+- Thêm ethers.js publisher adapter: xác minh chain ID, runtime bytecode hash theo allowlist, địa chỉ owner/publisher và commitment đã tồn tại trước khi gửi giao dịch.
 - Thêm API Admin `POST /api/elections/:id/audit-anchor` và `GET /api/elections/:id/audit-anchor`; chỉ neo khi election CLOSED, participationCount khớp ballotCount và Rules Engine cho phép công bố.
 - Lưu transaction hash ngay sau khi broadcast; chỉ chuyển CONFIRMED khi receipt thành công và đủ confirmations. Giao dịch chưa rõ kết quả được giữ PENDING để tránh gửi trùng.
 - Bổ sung 6 unit tests cho canonical JSON, commitment xác định, thay đổi snapshot/salt, AES-GCM round-trip, phát hiện sửa dữ liệu và input không hợp lệ.
