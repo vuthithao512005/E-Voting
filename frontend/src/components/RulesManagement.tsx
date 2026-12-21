@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import "./RulesManagement.css";
 import { downloadXlsxTemplate, parseXlsx } from "../utils/spreadsheet";
 
-const API_URL = "http://localhost:3000";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
 type ElectionOption = { id: string; title: string; status: string };
 type Phase = "BEFORE_ELECTION_OPEN" | "BEFORE_RESULT_PUBLICATION";
 type RuleItem = {

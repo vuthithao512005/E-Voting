@@ -542,3 +542,10 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - File sử dụng ký tự BOM UTF-8 thực và xuống dòng CRLF để Excel nhận diện tiếng Việt; các ô được escape dấu ngoặc kép theo định dạng CSV. Đã rà soát và sửa escape chuỗi để không ghi nhầm văn bản `\\uFEFF`/`\\r\\n` vào file.
 - Không xuất danh tính cử tri, lịch sử tham gia hoặc nội dung lá phiếu.
 - Trạng thái: đã cập nhật mã nguồn; cần CI build và kiểm tra tải/mở file trên Excel hoặc LibreOffice trước khi xác nhận hoàn tất.
+
+
+### 3.45. Sửa cấu hình API cho quản lý lớp học
+- Chuyển toàn bộ request trong `ClassesManagement`, `ElectionAuditPanel` và `RulesManagement` sang dùng `VITE_API_URL`, mặc định `http://localhost:3000`, đồng bộ với cấu hình của ứng dụng.
+- Loại bỏ cấu hình API hardcode riêng lẻ ở các màn hình quản lý lớp, kiểm toán Blockchain và quản lý Rules; tránh lỗi khi triển khai frontend và backend ở hai host khác nhau.
+- Nút lưu lớp hiển thị đúng hành động thêm mới hoặc cập nhật khi đang sửa.
+- Trạng thái: đã cập nhật mã nguồn; chờ CI. Cần kiểm tra thủ công trên môi trường có API URL khác localhost.

@@ -172,3 +172,13 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | ADMIN-RESULT-EXPORT-03 | Kiểm tra nội dung file | Có số liệu tổng hợp và số phiếu/tỷ lệ từng ứng viên; không có mã sinh viên hoặc danh sách người bỏ phiếu | Chưa chạy UI |
 | ADMIN-RESULT-EXPORT-04 | Cuộc bầu cử không có ứng viên | File vẫn xuất được phần thông tin cuộc bầu cử và số liệu tổng hợp | Chưa chạy UI |
 
+
+
+## Checklist — Cấu hình API màn hình quản lý lớp
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| CLASS-API-CONFIG-01 | Chạy frontend với VITE_API_URL trỏ tới API khác localhost | Quản lý lớp, Rules và Audit Blockchain đều gọi đúng host cấu hình cho các thao tác API | Chưa chạy UI |
+| CLASS-API-CONFIG-02 | Mở form thêm lớp và form sửa lớp | Nút lần lượt hiển thị Thêm lớp và Lưu thay đổi | Chưa chạy UI |
+
+| CLASS-API-CONFIG-03 | Tìm kiếm toàn bộ frontend/src/components về URL localhost | Không còn component nào tự hardcode API host; các module dùng cấu hình chung | Đã rà soát mã nguồn |
