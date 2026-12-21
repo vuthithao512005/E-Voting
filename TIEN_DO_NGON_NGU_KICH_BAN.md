@@ -542,3 +542,10 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - File sử dụng UTF-8 BOM để Excel nhận diện tiếng Việt; các ô được escape dấu ngoặc kép theo định dạng CSV.
 - Không xuất danh tính cử tri, lịch sử tham gia hoặc nội dung lá phiếu.
 - Trạng thái: đã cập nhật mã nguồn; cần CI build và kiểm tra tải/mở file trên Excel hoặc LibreOffice trước khi xác nhận hoàn tất.
+
+
+### 3.45. Sửa cấu hình API cho quản lý lớp học
+- Chuyển toàn bộ request trong `ClassesManagement` sang dùng `VITE_API_URL`, mặc định `http://localhost:3000`, đồng bộ với cấu hình của ứng dụng.
+- Tránh trường hợp các màn hình khác gọi đúng API trên môi trường triển khai nhưng màn hình quản lý lớp vẫn gọi cố định localhost.
+- Nút lưu lớp hiển thị đúng hành động thêm mới hoặc cập nhật khi đang sửa.
+- Trạng thái: đã cập nhật mã nguồn; chờ CI. Cần kiểm tra thủ công trên môi trường có API URL khác localhost.
