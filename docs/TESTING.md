@@ -221,3 +221,58 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 |---|---|---|---|
 | STUDENT-VOTE-CONTEXT-01 | Gửi phiếu cho A, trong lúc request chờ chuyển sang B và chọn ứng viên B; sau đó A trả thành công | Biên nhận ghi nhận A; lựa chọn ứng viên B vẫn được giữ nguyên | Chưa chạy UI |
 | STUDENT-VOTE-CONTEXT-02 | Gửi phiếu cho A, chuyển sang B; POST A lỗi nhưng API lịch sử xác nhận A đã ghi nhận | Biên nhận hiển thị cho A; lựa chọn ứng viên B không bị xóa | Chưa chạy UI |
+
+
+## Checklist — Kiểm thử trình duyệt đầu-cuối Admin và Student
+
+**Kết quả rà soát CI:** Workflow hiện chạy Backend tests/PostgreSQL integration, Blockchain tests/Hardhat integration và Frontend lint/build. Chưa cấu hình Playwright/Cypress/browser automation. Vì vậy toàn bộ ca dưới đây vẫn là **Chưa chạy UI**; không được chuyển sang Đạt chỉ dựa trên kết quả build.
+
+### Admin
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| E2E-ADMIN-01 | Đăng nhập bằng tài khoản Admin hợp lệ | Vào giao diện quản trị; menu Admin hiển thị đúng | Chưa chạy UI |
+| E2E-ADMIN-02 | Tải lại trang sau đăng nhập | Phiên hợp lệ được khôi phục; không tự chuyển về trang đăng nhập | Chưa chạy UI |
+| E2E-ADMIN-03 | Chuyển lần lượt Tổng quan, Cuộc bầu cử, Ứng viên, Sinh viên, Lớp học, Báo cáo, Quản lý Rules | Đúng nội dung từng mục; không trắng trang hoặc lỗi console | Chưa chạy UI |
+| E2E-ADMIN-04 | Tạo cuộc bầu cử với dữ liệu hợp lệ và dữ liệu thiếu/sai | Dữ liệu hợp lệ được tạo; dữ liệu sai có thông báo và không tạo bản ghi | Chưa chạy UI |
+| E2E-ADMIN-05 | Quản lý ứng viên và danh sách cử tri đủ điều kiện khi cuộc bầu cử còn DRAFT/SCHEDULED | Thêm/sửa/xóa theo quyền; dữ liệu được tải lại chính xác | Chưa chạy UI |
+| E2E-ADMIN-06 | Mở/đóng cuộc bầu cử và thử sửa/xóa sau khi khóa | Trạng thái hiển thị đúng; thao tác không hợp lệ bị khóa hoặc báo lỗi rõ ràng | Chưa chạy UI |
+| E2E-ADMIN-07 | Chọn cuộc bầu cử CLOSED trong Báo cáo | Số liệu tổng hợp và Audit panel khớp API; không hiển thị dữ liệu của cuộc bầu cử trước khi đổi lựa chọn | Chưa chạy UI |
+| E2E-ADMIN-08 | Xuất kết quả CSV | File tải được, tiếng Việt không lỗi, có số liệu ứng viên và không chứa danh tính cử tri | Chưa chạy UI |
+| E2E-ADMIN-09 | Backend trả lỗi hoặc mất kết nối khi tải danh sách | Hiển thị lỗi phù hợp; không giữ dữ liệu cũ gây hiểu nhầm | Chưa chạy UI |
+| E2E-ADMIN-10 | Đăng xuất rồi nhấn Back/reload | Token bị xóa; trang quản trị không còn truy cập được | Chưa chạy UI |
+
+### Student
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| E2E-STUDENT-01 | Đăng nhập bằng tài khoản Student hợp lệ | Chỉ hiển thị menu dành cho Student; không có menu quản trị | Chưa chạy UI |
+| E2E-STUDENT-02 | Tải lại trang sau đăng nhập | Khôi phục đúng phiên và mục đang mở nếu token còn hợp lệ | Chưa chạy UI |
+| E2E-STUDENT-03 | Mở Cuộc bầu cử và Lá phiếu | Hiển thị đúng cuộc bầu cử, quyền tham gia và trạng thái đã bỏ phiếu | Chưa chạy UI |
+| E2E-STUDENT-04 | Chọn ứng viên và xác nhận bỏ phiếu | Chỉ gửi một yêu cầu; hiển thị biên nhận sau khi Backend xác nhận | Chưa chạy UI |
+| E2E-STUDENT-05 | Làm mới trang sau khi bỏ phiếu | Trạng thái đã bỏ phiếu và lịch sử được khôi phục từ Backend | Chưa chạy UI |
+| E2E-STUDENT-06 | Giả lập lỗi mạng trong lúc gửi phiếu | Đối chiếu lịch sử; không tự gửi lại phiếu và không báo thành công nếu chưa có biên nhận | Chưa chạy UI |
+| E2E-STUDENT-07 | Chuyển A sang B trong lúc request bỏ phiếu A đang chờ | Request A không làm mất lựa chọn đang thao tác ở B | Chưa chạy UI |
+| E2E-STUDENT-08 | Mở Lịch sử bỏ phiếu và Hồ sơ cá nhân | Lịch sử chỉ thể hiện thông tin biên nhận; hồ sơ hiển thị đúng dữ liệu tài khoản | Chưa chạy UI |
+| E2E-STUDENT-09 | Cập nhật hồ sơ và đổi mật khẩu với dữ liệu hợp lệ/không hợp lệ | Thông báo đúng; dữ liệu hợp lệ được lưu, dữ liệu sai bị từ chối | Chưa chạy UI |
+| E2E-STUDENT-10 | Đăng xuất rồi nhấn Back/reload | Token bị xóa; không truy cập lại nội dung cần xác thực | Chưa chạy UI |
+
+### Điều kiện xác nhận hoàn thành
+
+- Chạy trên trình duyệt thật hoặc browser automation với Backend và PostgreSQL kiểm thử riêng; không dùng dữ liệu bầu cử thật.
+- Lưu bằng chứng cho mỗi ca: kết quả, ảnh chụp hoặc trace, lỗi console/network nếu có.
+- Với luồng bỏ phiếu, xác minh số bản ghi trong DB và biên nhận; không chỉ dựa vào thông báo trên UI.
+- Với CSV, mở file bằng Excel hoặc LibreOffice và kiểm tra nội dung tiếng Việt.
+- Chỉ cập nhật trạng thái từng ca sau khi thực thi; các ca chưa chạy phải giữ nguyên trạng thái.
+
+
+## Browser smoke tests — Playwright Chromium
+
+Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend/tests/e2e-smoke.mjs`.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| BROWSER-ADMIN-01 | Đăng nhập giả lập vai trò Admin và mở lần lượt các menu quản trị | Không lỗi điều hướng; menu Admin hiển thị | Chờ CI |
+| BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Chờ CI |
+
+**Giới hạn:** API được mock để kiểm tra giao diện và điều hướng. Các test này không xác minh JWT thật, quyền Backend, dữ liệu PostgreSQL, tạo cuộc bầu cử hoặc giao dịch bỏ phiếu. Các kịch bản nghiệp vụ đó vẫn cần integration/E2E riêng.
