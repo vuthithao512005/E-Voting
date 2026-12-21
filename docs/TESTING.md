@@ -59,3 +59,13 @@ Không đánh dấu các kịch bản runtime là đạt chỉ dựa trên kết
 | STUDENT-NOTI-07 | Mở thông báo ở màn hình nhỏ và dark mode | Popover không tràn màn hình; nội dung đọc được | Chưa chạy UI |
 
 Không đánh dấu các trường hợp “Chưa chạy UI” là đạt chỉ dựa trên CI build/test.
+
+
+## Checklist — Kiểm tra lựa chọn ứng viên khi tạo cuộc bầu cử
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| ADMIN-CANDIDATE-CREATE-01 | Chọn sinh viên hợp lệ làm ứng viên và tạo cuộc bầu cử | Gửi đúng mã sinh viên, họ tên; tạo thành công | Chưa chạy thủ công |
+| ADMIN-CANDIDATE-CREATE-02 | Một ID ứng viên đã chọn không còn trong danh sách sinh viên hiện tại | Dừng gửi API và yêu cầu tải lại danh sách/chọn lại | Chưa chạy thủ công |
+| ADMIN-CANDIDATE-CREATE-03 | Danh sách ứng viên có mã sinh viên trùng nhau (không phân biệt chữ hoa/thường) | Dừng gửi API và hiển thị lỗi trùng mã | Chưa chạy thủ công |
+| ADMIN-CANDIDATE-CREATE-04 | Tải lỗi kết quả bầu cử và API không trả message | Hiển thị thông báo tiếng Việt có dấu | Chưa chạy thủ công |
