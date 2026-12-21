@@ -1328,3 +1328,14 @@ td small { color: #625b6d !important; }
   .student-history-item>.secondary-button { margin-left:52px; }
   .student-profile-grid { grid-template-columns:1fr; }
 }
+
+
+.student-account-form { margin-top:22px; padding-top:20px; border-top:1px solid #eeedf3; }
+.student-account-form h4 { margin:0 0 14px; color:#5d596c; font-size:14px; font-weight:700; }
+.student-account-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.student-account-fields label { display:grid; gap:7px; color:#736f80; font-size:11px; font-weight:650; }
+.student-account-fields input { width:100%; min-width:0; min-height:40px; padding:9px 11px; border:1px solid #e5e3eb; border-radius:7px; outline:none; color:#5d596c; background:#fff; font:inherit; font-size:12px; }
+.student-account-fields input:focus { border-color:#7367f0; box-shadow:0 0 0 3px rgba(115,103,240,.10); }
+.student-account-fields input:disabled { color:#9b98a5; background:#f6f6f8; cursor:not-allowed; }
+.student-account-actions { display:flex; justify-content:flex-end; margin-top:14px; }
+@media(max-width:640px) { .student-account-fields { grid-template-columns:1fr; } }

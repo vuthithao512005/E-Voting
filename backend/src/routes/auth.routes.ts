@@ -52,6 +52,63 @@ router.post("/login", async (req, res) => {
   });
 });
 
+
+const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(254).transform(value => value.toLowerCase())
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8).max(128)
+});
+
+router.patch("/me/profile", authenticate, async (req, res) => {
+  const parsed = updateProfileSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Họ tên hoặc email không hợp lệ." });
+
+  const duplicate = await prisma.student.findFirst({
+    where: { email: { equals: parsed.data.email, mode: "insensitive" }, id: { not: req.user!.id } },
+    select: { id: true }
+  });
+  if (duplicate) return res.status(409).json({ message: "Email này đã được sử dụng bởi tài khoản khác." });
+
+  try {
+    const student = await prisma.student.update({
+      where: { id: req.user!.id },
+      data: parsed.data,
+      select: { id: true, studentCode: true, fullName: true, email: true, role: true }
+    });
+    return res.json({ message: "Cập nhật hồ sơ thành công.", user: student });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return res.status(409).json({ message: "Email này đã được sử dụng bởi tài khoản khác." });
+    }
+    throw error;
+  }
+});
+
+router.patch("/me/password", authenticate, async (req, res) => {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Mật khẩu mới phải có ít nhất 8 ký tự." });
+
+  const student = await prisma.student.findUnique({
+    where: { id: req.user!.id },
+    select: { id: true, passwordHash: true }
+  });
+  if (!student) return res.status(404).json({ message: "Không tìm thấy tài khoản." });
+  if (!(await bcrypt.compare(parsed.data.currentPassword, student.passwordHash))) {
+    return res.status(400).json({ message: "Mật khẩu hiện tại không chính xác." });
+  }
+  if (await bcrypt.compare(parsed.data.newPassword, student.passwordHash)) {
+    return res.status(400).json({ message: "Mật khẩu mới phải khác mật khẩu hiện tại." });
+  }
+
+  const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
+  await prisma.student.update({ where: { id: student.id }, data: { passwordHash } });
+  return res.json({ message: "Đổi mật khẩu thành công. Hãy sử dụng mật khẩu mới ở lần đăng nhập tiếp theo." });
+});
+
 router.get("/me", authenticate, async (req, res) => {
   const student = await prisma.student.findUnique({
     where: { id: req.user!.id },

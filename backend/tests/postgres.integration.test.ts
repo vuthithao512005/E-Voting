@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { createServer, type Server } from "node:http";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 import app from "../src/app.js";
 import { env } from "../src/config/env.js";
 import { evaluateElectionRules, lockElectionRules } from "../src/modules/rules/rule-engine.js";
@@ -153,7 +154,43 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       httpServer!.listen(0, "127.0.0.1", resolve);
     });
     const address = httpServer.address();
+
     assert.ok(address && typeof address !== "string");
+
+    const originalPassword = "Integration-Old-Password-123";
+    await prisma.student.update({
+      where: { id: student.id },
+      data: { passwordHash: await bcrypt.hash(originalPassword, 12) }
+    });
+    const profileResponse = await fetch(`http://127.0.0.1:${address.port}/api/auth/me/profile`, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ fullName: "Updated Integration Student", email: `updated-${suffix}@example.test` })
+    });
+    assert.equal(profileResponse.status, 200);
+    const profileBody = await profileResponse.json() as { user?: { fullName: string; email: string; studentCode: string; role: string } };
+    assert.equal(profileBody.user?.fullName, "Updated Integration Student");
+    assert.equal(profileBody.user?.email, `updated-${suffix}@example.test`);
+    assert.equal(profileBody.user?.studentCode, studentCode);
+    assert.equal(profileBody.user?.role, "STUDENT");
+
+    const rejectedPasswordResponse = await fetch(`http://127.0.0.1:${address.port}/api/auth/me/password`, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ currentPassword: "incorrect-password", newPassword: "Integration-New-Password-456" })
+    });
+    assert.equal(rejectedPasswordResponse.status, 400);
+
+    const changedPassword = "Integration-New-Password-456";
+    const passwordResponse = await fetch(`http://127.0.0.1:${address.port}/api/auth/me/password`, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ currentPassword: originalPassword, newPassword: changedPassword })
+    });
+    assert.equal(passwordResponse.status, 200);
+    const updatedStudent = await prisma.student.findUniqueOrThrow({ where: { id: student.id } });
+    assert.equal(await bcrypt.compare(changedPassword, updatedStudent.passwordHash), true);
+    assert.equal(await bcrypt.compare(originalPassword, updatedStudent.passwordHash), false);
 
     const unauthenticatedVerifyResponse = await fetch(`http://127.0.0.1:${address.port}/api/elections/${electionA.id}/audit-anchor/verify`);
     assert.equal(unauthenticatedVerifyResponse.status, 401);
