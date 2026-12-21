@@ -249,3 +249,19 @@ npm run db:backup
 File backup định dạng PostgreSQL custom được tạo trong `backend/backups/`. Lệnh chỉ tạo bản sao lưu, không sửa hoặc xóa dữ liệu database đang sử dụng. Không commit thư mục backup lên GitHub.
 
 Khôi phục thử trên một database kiểm thử đã tạo sẵn bằng `pg_restore --clean --if-exists --no-owner --no-privileges --dbname=<TEST_DATABASE_URL> <FILE_BACKUP>`. Không chạy lệnh này trên database đang sử dụng vì tùy chọn `--clean` xóa các object đích trước khi khôi phục.
+
+## 14. Smart Contract prototype (Hardhat)
+
+Repository hiện có prototype `contracts/EVoting.sol` để minh họa luồng bầu cử on-chain: owner tạo election, thêm ứng viên, cấp quyền cho địa chỉ ví, mở/đóng election, voter đủ điều kiện bỏ một phiếu và chỉ đọc kết quả tổng hợp sau khi đóng.
+
+Chạy kiểm thử tại thư mục gốc:
+
+```bash
+npm ci
+npx hardhat build
+npm test
+```
+
+GitHub Actions hiện compile bằng Solidity 0.8.39 và chạy bộ test Hardhat. CI chỉ dùng mạng mô phỏng cùng RPC/private key giả; **chưa triển khai Sepolia và chưa kết nối contract với Backend**.
+
+**Cảnh báo quyền riêng tư:** prototype này không bảo đảm bỏ phiếu ẩn danh. Địa chỉ gửi transaction và `candidateId` trong calldata có thể quan sát công khai trên blockchain; không sử dụng cho bầu cử thật hoặc dữ liệu nhạy cảm. Muốn có tính bí mật cần thiết kế riêng (ví dụ commit-reveal hoặc zero-knowledge proof), đánh giá bảo mật và quy trình quản lý khóa.
