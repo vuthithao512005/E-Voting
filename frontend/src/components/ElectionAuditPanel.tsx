@@ -85,6 +85,11 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
         headers: { Authorization: "Bearer " + token }
       });
       const data = await response.json().catch(() => ({}));
+      if (!response.ok && action === "verify" && data.data && data.data.verified === false) {
+        setVerification(data.data as AuditVerification);
+        setMessage(data.message || t("Dữ liệu xác minh không khớp.", "Verification data does not match."));
+        return;
+      }
       if (!response.ok && !(action === "reconcile" && data.data?.status === "FAILED")) {
         throw new Error(data.message || "Thao tác kiểm toán không thành công.");
       }
@@ -99,8 +104,8 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
         await refresh();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Thao tác kiểm toán không thành công.");
       if (action !== "verify") await refresh();
+      setError(err instanceof Error ? err.message : "Thao tác kiểm toán không thành công.");
     } finally {
       setBusy(null);
     }
