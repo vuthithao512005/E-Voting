@@ -8,11 +8,11 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32, "JWT_SECRET phai co it nhat 32 ky tu"),
   JWT_EXPIRES_IN: z.string().default("8h"),
-  AUDIT_RPC_URL: z.string().url().optional(),
-  AUDIT_CHAIN_ID: z.coerce.number().int().positive().optional(),
-  AUDIT_CONTRACT_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
-  AUDIT_PUBLISHER_PRIVATE_KEY: z.string().regex(/^0x[a-fA-F0-9]{64}$/).optional(),
-  AUDIT_ENCRYPTION_KEY: z.string().regex(/^[a-fA-F0-9]{64}$/).optional(),
+  AUDIT_RPC_URL: z.preprocess(value => value === "" ? undefined : value, z.string().url().optional()),
+  AUDIT_CHAIN_ID: z.preprocess(value => value === "" ? undefined : value, z.coerce.number().int().positive().optional()),
+  AUDIT_CONTRACT_ADDRESS: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional()),
+  AUDIT_PUBLISHER_PRIVATE_KEY: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^0x[a-fA-F0-9]{64}$/).optional()),
+  AUDIT_ENCRYPTION_KEY: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^[a-fA-F0-9]{64}$/).optional()),
   AUDIT_CONFIRMATIONS: z.coerce.number().int().min(1).default(2)
 });
 
