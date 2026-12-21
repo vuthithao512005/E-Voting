@@ -383,7 +383,7 @@ Mỗi khi hoàn thành một đầu việc:
 - Frontend không còn cố định API URL trong mã nguồn; ưu tiên biến môi trường `VITE_API_URL`, mặc định `http://localhost:3000` cho môi trường phát triển.
 - Thêm `frontend/.env.example` để hướng dẫn cấu hình API URL khi chạy local hoặc triển khai.
 - Bổ sung `npm run lint` vào job Frontend của GitHub Actions trước bước build.
-- Trạng thái: thay đổi đang được đề xuất qua PR; chỉ đánh dấu hoàn thành sau khi CI chạy lint và build thành công.
+- Trạng thái: đã merge PR #48 vào main. CI PR #48 (run #469) và CI sau merge main (run #470) đều PASS 4/4 jobs.
 
 ### 3.30. Danh sách hạng mục toàn hệ thống còn phải hoàn thiện
 
@@ -404,8 +404,19 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 
 ### 3.31. Frontend lint baseline được phát hiện trong PR #48
 
-- Khi bật ESLint trong CI, lần chạy đầu tiên phát hiện 82 lỗi và 4 cảnh báo tồn tại trong mã nguồn Frontend trước thay đổi cấu hình API.
+- Khi bật ESLint trong CI, lần chạy đầu tiên phát hiện 82 lỗi và 4 cảnh báo tồn tại trong mã nguồn Frontend trước thay đổi cấu hình API. Sau khi thiết lập baseline cảnh báo, lần chạy tiếp theo không còn lỗi ESLint chặn CI; hiện còn 86 cảnh báo cần xử lý.
 - Nhóm vấn đề chính: kiểu `any` chưa được thu hẹp, cập nhật state đồng bộ trong React effect, và biến khai báo bằng `let` nhưng không gán lại.
 - Để không chặn toàn bộ build bởi khoản nợ kỹ thuật cũ, ba rule trên tạm chuyển thành warning; các rule lint còn lại tiếp tục là error. Không xem các warning này là đã sửa.
 - Kế hoạch: xử lý dần từng component/utility, bắt đầu từ các luồng bỏ phiếu và quản lý quy tắc; sau mỗi đợt chạy lint + build + test. Chỉ nâng các rule về error sau khi số warning tương ứng bằng 0.
 - Trạng thái: baseline được ghi nhận; cần tiếp tục giảm warning, không bỏ qua cảnh báo mới.
+
+
+### 3.32. Xác nhận cấu hình Frontend và CI sau PR #48
+
+- Đã merge PR #48 vào `main` (merge commit `63a67b461026cf8e804860fb7223a0efb61eb3fc`).
+- Frontend lấy API origin từ `VITE_API_URL`; nếu không cấu hình thì dùng `http://localhost:3000` cho local.
+- Đã thêm `frontend/.env.example`.
+- GitHub Actions chạy `npm run lint` trước `npm run build`.
+- Bằng chứng: PR run #469 và main run #470 đều PASS 4/4 jobs.
+- ESLint hiện còn 86 warnings (không phải 0); cần giảm dần bằng sửa kiểu dữ liệu và React effects, không tắt toàn bộ rule.
+- Trạng thái: hoàn thành cấu hình; khoản nợ lint vẫn đang mở.
