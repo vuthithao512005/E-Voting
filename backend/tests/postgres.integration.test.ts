@@ -178,6 +178,19 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(voteParticipationCount, 1);
     assert.equal(voteBallotCount, 1);
 
+    const historyResponse = await fetch("http://127.0.0.1:" + address.port + "/api/elections/my/participations", {
+      headers: { authorization: "Bearer " + token }
+    });
+    assert.equal(historyResponse.status, 200);
+    const historyBody = await historyResponse.json() as {
+      data?: Array<{ receiptId: string; createdAt: string; election: { id: string; title: string } }>;
+    };
+    assert.equal(historyBody.data?.length, 1);
+    assert.ok(historyBody.data?.[0].receiptId);
+    assert.equal(historyBody.data?.[0].election.id, voteElection.id);
+    assert.equal(historyBody.data?.[0].election.title, voteElection.title);
+    assert.equal("candidateId" in (historyBody.data?.[0] || {}), false, "Voting history must not reveal the selected candidate.");
+
     const expiredElection = await prisma.election.create({
       data: {
         title: "Expired Boundary Integration " + suffix,
