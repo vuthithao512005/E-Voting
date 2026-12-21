@@ -260,9 +260,9 @@ Mỗi khi hoàn thành một đầu việc:
 - Tạo salt 32 byte bằng CSPRNG; canonicalize JSON; tính commitment Keccak-256 có domain separation.
 - Mã hóa snapshot và salt bằng AES-256-GCM trước khi lưu PostgreSQL; không lưu salt dạng rõ.
 - Thêm ethers.js publisher adapter: xác minh chain ID, runtime bytecode hash theo allowlist, địa chỉ owner/publisher và commitment đã tồn tại trước khi gửi giao dịch.
-- Thêm API Admin `POST /api/elections/:id/audit-anchor` và `GET /api/elections/:id/audit-anchor`; chỉ neo khi election CLOSED, participationCount khớp ballotCount và Rules Engine cho phép công bố.
+- Thêm API Admin `POST /api/elections/:id/audit-anchor` và `GET /api/elections/:id/audit-anchor`; chỉ neo khi election CLOSED, participationCount khớp ballotCount, tổng phiếu theo ứng viên khớp tổng phiếu và Rules Engine cho phép công bố.
 - Lưu transaction hash ngay sau khi broadcast; chỉ chuyển CONFIRMED khi receipt thành công và đủ confirmations. Giao dịch chưa rõ kết quả được giữ PENDING để tránh gửi trùng.
 - Bổ sung 6 unit tests cho canonical JSON, commitment xác định, thay đổi snapshot/salt, AES-GCM round-trip, phát hiện sửa dữ liệu và input không hợp lệ.
-- CI run #50792258544: Backend Prisma generate/migrate/build và 47 tests thành công; Frontend build và Blockchain build/test/deploy mô phỏng thành công.
+- CI run #50792831213 trên head cuối PR #36: Backend Prisma generate/migrate/build và 47/47 tests thành công; Frontend build và Blockchain build/test/deploy mô phỏng thành công.
 - Giới hạn còn lại: chưa chạy Sepolia thật; chưa có job đối soát PENDING và API xác minh on-chain độc lập; khóa mã hóa/publisher key cần KMS/HSM hoặc secret manager khi triển khai production.
 - Trạng thái: đã merge vào `main` qua PR #36 (commit `e3e4384`); CI run #50792831213 thành công ở cả Backend, Frontend và Blockchain; Backend 47/47 tests. Chưa triển khai Sepolia và chưa yêu cầu cập nhật code local.
