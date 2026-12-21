@@ -29,6 +29,7 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 ## 3. Chi tiết các chức năng nghiệp vụ đã có
 
 ### Backend và API
+- Endpoint cấp quyền tham gia bầu cử chỉ chấp nhận tài khoản có vai trò `STUDENT`; đã bổ sung kiểm thử PostgreSQL/API để xác nhận tài khoản `ADMIN` bị từ chối và không tạo bản ghi Eligibility.
 - Đăng nhập, lấy thông tin tài khoản và xác thực JWT.
 - Quản lý sinh viên và lớp học.
 - Quản lý cuộc bầu cử, ứng viên và danh sách người đủ điều kiện.
