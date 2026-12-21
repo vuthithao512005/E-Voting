@@ -5,6 +5,7 @@ import { createServer, type Server } from "node:http";
 import jwt from "jsonwebtoken";
 import app from "../src/app.js";
 import { env } from "../src/config/env.js";
+import { evaluateElectionRules, lockElectionRules } from "../src/modules/rules/rule-engine.js";
 
 const integrationEnabled = process.env.EVOTING_INTEGRATION_TEST === "1";
 
@@ -17,6 +18,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
   const studentCode = `IT${suffix.slice(0, 8)}`;
   const email = `it-${suffix}@example.test`;
   const createdElectionIds: string[] = [];
+  const createdRuleGroupIds: string[] = [];
+  const createdRuleIds: string[] = [];
   let classId: string | undefined;
   let studentId: string | undefined;
   let httpServer: Server | undefined;
@@ -170,7 +173,73 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     ]);
     assert.equal(voteParticipationCount, 1);
     assert.equal(voteBallotCount, 1);
+    // Verify rule snapshot and execution persistence against PostgreSQL, not a mock.
+    const persistedRule = await prisma.rule.create({
+      data: {
+        code: "IT_" + suffix.replace(/-/g, "").slice(0, 20),
+        name: "Integration snapshot rule",
+        phase: "BEFORE_ELECTION_OPEN",
+        failureMessage: "Candidate count is too low.",
+        conditions: {
+          create: [{
+            field: "election.candidateCount",
+            operator: "GREATER_THAN",
+            value: 2,
+            conditionOrder: 0
+          }]
+        }
+      }
+    });
+    createdRuleIds.push(persistedRule.id);
+    const persistedGroup = await prisma.ruleGroup.create({
+      data: {
+        name: "Integration snapshot group",
+        phase: "BEFORE_ELECTION_OPEN",
+        operator: "AND",
+        items: { create: [{ ruleId: persistedRule.id, executionOrder: 0 }] }
+      }
+    });
+    createdRuleGroupIds.push(persistedGroup.id);
+    await prisma.electionRuleSet.create({
+      data: { electionId: electionA.id, openGroupId: persistedGroup.id }
+    });
+
+    await lockElectionRules(prisma, electionA.id);
+    await prisma.ruleCondition.updateMany({
+      where: { ruleId: persistedRule.id },
+      data: { value: 999 }
+    });
+    await lockElectionRules(prisma, electionA.id);
+
+    const ruleResult = await evaluateElectionRules(
+      prisma,
+      electionA.id,
+      "BEFORE_ELECTION_OPEN",
+      { election: { candidateCount: 3 } }
+    );
+    assert.equal(ruleResult.passed, true, "Evaluation must use the locked snapshot, not the edited live rule.");
+    const ruleSet = await prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: electionA.id } });
+    const [savedVersion, executionRows, versionCount] = await Promise.all([
+      prisma.ruleVersion.findUnique({
+        where: { ruleSetId_version: { ruleSetId: ruleSet.id, version: 1 } }
+      }),
+      prisma.ruleExecution.findMany({ where: { electionId: electionA.id, ruleId: persistedRule.id } }),
+      prisma.ruleVersion.count({ where: { ruleSetId: ruleSet.id } })
+    ]);
+    assert.ok(savedVersion);
+    const snapshot = savedVersion.snapshot as Record<string, any>;
+    assert.equal(snapshot.BEFORE_ELECTION_OPEN.items[0].rule.conditions[0].value, 2);
+    assert.equal(versionCount, 1, "Locking an already locked rule set must not create another version.");
+    assert.equal(executionRows.length, 1);
+    assert.equal(executionRows[0].passed, true);
+    assert.deepEqual(executionRows[0].context, { election: { candidateCount: 3 } });
   } finally {
+    if (createdRuleGroupIds.length) {
+      await prisma.ruleGroup.deleteMany({ where: { id: { in: createdRuleGroupIds } } });
+    }
+    if (createdRuleIds.length) {
+      await prisma.rule.deleteMany({ where: { id: { in: createdRuleIds } } });
+    }
     if (httpServer?.listening) {
       await new Promise<void>((resolve, reject) => {
         httpServer!.close(error => error ? reject(error) : resolve());
