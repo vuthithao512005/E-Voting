@@ -472,3 +472,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Sửa thông báo dự phòng khi tải kết quả để hiển thị tiếng Việt có dấu.
 - Giới hạn xác minh: chưa có bộ kiểm thử component/browser cho Frontend; cần kiểm tra thủ công các trường hợp chọn ứng viên, tải lại danh sách sinh viên và gửi form.
 - Trạng thái: thay đổi đã đưa vào PR để CI kiểm tra; chưa đánh dấu hoàn tất cho đến khi CI thành công.
+
+
+### 3.37. Đồng nhất kiểm tra mã ứng viên ở API
+
+- API tạo cuộc bầu cử kiểm tra mã ứng viên trùng sau khi loại khoảng trắng đầu/cuối và không phân biệt chữ hoa/chữ thường.
+- API thêm ứng viên kiểm tra mã đã tồn tại trong cùng cuộc bầu cử trước khi ghi dữ liệu; trả HTTP 409 nếu trùng.
+- API sửa ứng viên cũng kiểm tra trùng mã không phân biệt hoa/thường, loại trừ chính ứng viên đang sửa.
+- Bổ sung kiểm thử tích hợp PostgreSQL cho trường hợp thêm mới và cập nhật mã ứng viên trùng khác kiểu chữ.
+- Không thay đổi quy tắc khóa chỉnh sửa ứng viên khi cuộc bầu cử đã mở/đóng hoặc đã phát sinh lượt bỏ phiếu.
+- Trạng thái: chờ CI kiểm tra; chưa đánh dấu hoàn thành trước khi CI thành công.
