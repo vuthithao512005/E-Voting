@@ -4,14 +4,22 @@
 
 ### 3.8. Kiểm thử, triển khai và tài liệu
 
-**Đã có:** unit tests cho các nhánh Rules Engine; GitHub Actions kiểm tra Prisma Client generate, backend tests/build và frontend TypeScript/Vite build; tài liệu CHANGELOG và tiến độ.
+**Đã có:** unit tests cho các nhánh Rules Engine; GitHub Actions kiểm tra Prisma Client generate, backend tests/build, frontend TypeScript/Vite build, migration PostgreSQL 16, backup/restore trên database tạm và request report CSV; tài liệu CHANGELOG và tiến độ.
 
 **Còn làm:**
 - E2E cho toàn luồng tạo cuộc bầu cử → chọn ứng viên/cử tri → cấu hình nhóm luật → mở bầu cử → bỏ phiếu → đóng bầu cử → công bố kết quả.
-- Kiểm thử phân quyền, dữ liệu biên, transaction rollback và lỗi mạng.
+- Kiểm thử phân quyền, dữ liệu biên, transaction rollback khi mở election phát sinh lỗi hệ thống và lỗi mạng.
 - Chạy migration trên database mục tiêu sau khi backup.
 - Kiểm tra giao diện sáng/tối, responsive và tiếng Việt/Anh trên trình duyệt.
 - Hoàn thiện hướng dẫn cài đặt, API docs, báo cáo và video demo.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
+
+
+## Bằng chứng CI ngày 21/12/2026
+- Backend build, frontend build, migration PostgreSQL 16 và toàn bộ `npm test` thành công.
+- PostgreSQL integration test kiểm tra unique constraints, quan hệ Ballot/Candidate/Election, transaction rollback, hai request bỏ phiếu đồng thời (201/409, một Participation và một Ballot), Rules snapshot/RuleExecution và API mở election theo nhánh luật đạt/không đạt.
+- Workflow backup/restore: tạo dump, từ chối xác nhận database sai, phục hồi vào database CI tạm riêng và xác minh có bảng sau phục hồi.
+- Workflow request report: đọc log JSONL mẫu, xuất CSV và xác minh số request/thời gian trung bình; dòng log sai định dạng được bỏ qua.
+- Các kiểm thử trên CI không thay thế E2E giao diện trình duyệt hoặc kiểm thử triển khai production.
