@@ -132,4 +132,4 @@ Mỗi khi hoàn thành một đầu việc:
 - Cần kiểm thử thao tác bỏ phiếu thành công, in biên nhận, đóng biên nhận và trường hợp API trả lỗi trước khi đánh dấu hoàn tất.
 
 **Giới hạn đối chiếu đề bài:** Đây là cách ánh xạ các ví dụ biểu mẫu sang nghiệp vụ bầu cử. E-Voting không có danh mục hàng hóa, hóa đơn bán hàng hoặc cổng thanh toán. Nếu giảng viên yêu cầu đúng module Product với các trường ProductID, ProductName, Quantity, Unit, Price..., cần triển khai module Product riêng; không nên mô tả biên nhận bỏ phiếu là hóa đơn thương mại.
-
+- Quy ước thời gian bỏ phiếu thống nhất: `startAt` được tính, `endAt` không được tính; Backend và giao diện đã đồng bộ với Smart Contract, bổ sung PostgreSQL integration test từ chối phiếu sau `endAt`.
