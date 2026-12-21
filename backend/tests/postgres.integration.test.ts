@@ -388,7 +388,7 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     rollbackTriggerName = "it_fail_open_" + safeSuffix;
     rollbackFunctionName = "it_fail_open_fn_" + safeSuffix;
     await prisma.$executeRawUnsafe(
-      `CREATE FUNCTION "${rollbackFunctionName}"() RETURNS trigger AS $ BEGIN IF NEW."title" = 'Opening Transaction Rollback ${suffix}' AND NEW."status" = 'OPEN' THEN RAISE EXCEPTION 'INTENTIONAL_OPEN_TRANSACTION_ROLLBACK'; END IF; RETURN NEW; END; $ LANGUAGE plpgsql`
+      `CREATE FUNCTION "${rollbackFunctionName}"() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN IF NEW."title" = ''Opening Transaction Rollback ${suffix}'' AND NEW."status" = ''OPEN'' THEN RAISE EXCEPTION ''INTENTIONAL_OPEN_TRANSACTION_ROLLBACK''; END IF; RETURN NEW; END;'`
     );
     await prisma.$executeRawUnsafe(
       `CREATE TRIGGER "${rollbackTriggerName}" BEFORE UPDATE OF "status" ON "Election" FOR EACH ROW EXECUTE FUNCTION "${rollbackFunctionName}"()`
