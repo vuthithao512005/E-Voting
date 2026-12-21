@@ -40,15 +40,18 @@ function dependencies(anchor: PendingAuditAnchor, result: {
   confirmations: number;
   onChainCommitment: string;
   reason?: string;
-}): { deps: AuditReconciliationDependencies; updates: Array<{ id: string; data: any }>; logs: string[] } {
+}): { deps: AuditReconciliationDependencies; updates: Array<{ id: string; data: any }>; retryUpdates: Array<{ id: string; errorMessage: string }>; logs: string[] } {
   const updates: Array<{ id: string; data: any }> = [];
+  const retryUpdates: Array<{ id: string; errorMessage: string }> = [];
   const logs: string[] = [];
   return {
     updates,
+    retryUpdates,
     logs,
     deps: {
       findPending: async () => [anchor],
       update: async (id, data) => { updates.push({ id, data }); },
+      markRetry: async (id, errorMessage) => { retryUpdates.push({ id, errorMessage }); },
       reconcile: async () => result,
       log: message => logs.push(message)
     }
@@ -161,4 +164,33 @@ test("worker refreshes the canonical block hash after a transaction is re-includ
   assert.equal(fixture.updates[0].data.blockNumber, 124n);
   assert.equal(fixture.updates[0].data.blockHash, "0x" + "88".repeat(32));
   assert.notEqual(fixture.updates[0].data.confirmedAt.toISOString(), anchor.confirmedAt?.toISOString());
+});
+
+
+test("worker preserves anchor status and rotates transient RPC failures for retry", async () => {
+  const anchor = makeAnchor({
+    status: "CONFIRMED",
+    blockNumber: 120n,
+    blockHash: "0x" + "66".repeat(32),
+    confirmedAt: new Date("2026-12-21T10:00:00.000Z")
+  });
+  const fixture = dependencies(anchor, {
+    status: "CONFIRMED",
+    blockNumber: 120,
+    blockHash: "0x" + "66".repeat(32),
+    confirmations: 2,
+    onChainCommitment: anchor.commitment
+  });
+  fixture.deps.reconcile = async () => {
+    throw new Error("RPC request timed out");
+  };
+
+  const summary = await reconcilePendingAuditAnchors(config, fixture.deps);
+  assert.deepEqual(summary, { checked: 1, confirmed: 0, failed: 0, pending: 0, skipped: 1 });
+  assert.equal(fixture.updates.length, 0);
+  assert.equal(fixture.retryUpdates.length, 1);
+  assert.equal(fixture.retryUpdates[0].id, anchor.id);
+  assert.match(fixture.retryUpdates[0].errorMessage, /^AUDIT_RECONCILIATION_RETRY: RPC request timed out$/);
+  assert.equal(anchor.status, "CONFIRMED");
+  assert.equal(fixture.logs.length, 1);
 });

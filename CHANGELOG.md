@@ -217,3 +217,10 @@
 - Merge PR #45 (commit `b706ef6`).
 - CI run #50803983444 pass: Backend, Frontend và Blockchain build/test/deploy local.
 - Đây chưa phải testnet reorg hoặc kiểm thử end-to-end Backend–RPC–PostgreSQL.
+
+
+## [Unreleased] – Audit worker retry fairness
+- Khi RPC reconciliation lỗi tạm thời, lưu thông tin retry vào errorMessage nhưng giữ nguyên trạng thái và block metadata của anchor.
+- Làm mới updatedAt để tránh các bản ghi lỗi cũ chiếm liên tục đầu batch oldest-first và trì hoãn các anchor khác.
+- Bổ sung unit test cho RPC timeout và bảo toàn trạng thái.
+- Đang chờ CI trong PR #46.

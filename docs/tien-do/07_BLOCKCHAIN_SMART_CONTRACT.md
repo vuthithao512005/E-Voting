@@ -201,3 +201,12 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Sau đó test gọi `evm_revert` để quay lại snapshot trước transaction; receipt không còn tồn tại trên canonical local chain và commitment được khôi phục về zero.
 - Đây là mô phỏng local EVM cho trường hợp transaction bị loại khỏi chain; không phải testnet reorg hoặc kiểm thử end-to-end Backend/worker/PostgreSQL.
 - PR #45 đã merge vào `main` (commit `b706ef6`). CI run #50803983444 pass cả ba job Backend, Frontend và Blockchain. Đây là mô phỏng local EVM, chưa phải testnet reorg hoặc end-to-end Backend–RPC–PostgreSQL.
+
+
+## Công bằng batch khi RPC tạm thời lỗi
+
+- Worker truy vấn anchor PENDING/CONFIRMED theo `updatedAt ASC`. Nếu một anchor lỗi RPC mà không được cập nhật, nó có thể liên tục đứng đầu batch và trì hoãn các anchor khác.
+- Khi lỗi RPC, worker ghi thông tin retry vào `errorMessage` với tiền tố `AUDIT_RECONCILIATION_RETRY`, không thay đổi trạng thái PENDING/CONFIRMED hoặc block metadata.
+- Cập nhật bản ghi làm mới trường `updatedAt` do Prisma quản lý, giúp bản ghi lỗi tạm thời được đưa xuống sau trong batch oldest-first. Chu kỳ sau sẽ thử lại.
+- Có unit test cho tình huống RPC timeout, bảo đảm trạng thái anchor được giữ nguyên và lỗi retry được lưu.
+- Thay đổi đang chờ CI trong PR #46.
