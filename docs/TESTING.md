@@ -117,3 +117,16 @@ Không coi việc build frontend thành công là bằng chứng đã kiểm th�
 | RESULTS-ACCESS-05 | Cuộc bầu cử CLOSED nhưng Rules Engine không đạt | HTTP 403, kết quả không được trả về | Đã có kiểm thử tích hợp hiện hữu; tiếp tục xác nhận CI |
 
 Không coi API integration test là kiểm thử giao diện hoặc kiểm toán bảo mật độc lập.
+
+
+## Checklist — HTTP access control cho bản ghi kiểm toán Blockchain
+
+**Trạng thái:** Bổ sung vào audit integration test. Chờ CI chạy trên PostgreSQL và Hardhat; chưa thay thế kiểm thử UI hoặc đánh giá bảo mật độc lập.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| AUDIT-HTTP-01 | Request không JWT gọi API xem audit anchor | HTTP 401 | Chờ CI |
+| AUDIT-HTTP-02 | Student gọi API xem audit anchor | HTTP 403 | Chờ CI |
+| AUDIT-HTTP-03 | Admin gọi API xem audit anchor đã CONFIRMED | HTTP 200, trạng thái và transaction hash khớp dữ liệu đã đối soát | Chờ CI |
+| AUDIT-HTTP-04 | Kiểm tra payload HTTP trả về | Không lộ encryptedVerificationData hoặc salt xác minh | Chờ CI |
+
