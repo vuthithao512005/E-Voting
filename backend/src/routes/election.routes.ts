@@ -157,7 +157,7 @@ router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res)
     await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
     const current = await tx.election.findUnique({ where: { id: electionId }, select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } } });
     if (!current) return "NOT_FOUND" as const;
-    if (current.status === "CLOSED" || current._count.ballots > 0 || current._count.participations > 0) return "LOCKED" as const;
+    if (current.status === "OPEN" || current.status === "CLOSED" || current._count.ballots > 0 || current._count.participations > 0) return "LOCKED" as const;
     for (let index = 0; index < rows.data.length; index++) {
       const parsed = z.object({ candidateCode: z.string().trim().min(1), fullName: z.string().trim().min(2), manifesto: z.string().optional() }).safeParse(rows.data[index]);
       if (!parsed.success) { errors.push({ row: index + 2, message: "Ma ung vien hoac ho ten khong hop le." }); continue; }
@@ -202,6 +202,9 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     if (current.status === "CLOSED" && parsed.data.status !== "CLOSED") {
       return { error: "CLOSED_LOCKED" as const };
     }
+    if (current.status === "OPEN" && parsed.data.status !== "OPEN" && parsed.data.status !== "CLOSED") {
+      return { error: "OPEN_LOCKED" as const };
+    }
     if ((current._count.ballots > 0 || current._count.participations > 0) &&
         parsed.data.status !== current.status && parsed.data.status !== "CLOSED") {
       return { error: "HAS_VOTES" as const };
@@ -244,6 +247,7 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
   if ("error" in election) {
     if (election.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
     if (election.error === "CLOSED_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai." });
+    if (election.error === "OPEN_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da mo; chi duoc phep dong, khong the quay lai trang thai truoc khi mo." });
     if (election.error === "RULES_FAILED") return res.status(409).json({ message: "Cuoc bau cu chua dap ung cac dieu kien mo.", ruleResults: election.ruleResults });
     return res.status(409).json({ message: "Cuoc bau cu da co phieu, khong the thay doi trang thai theo cach nay." });
   }
@@ -259,15 +263,15 @@ router.delete("/:id", authenticate, requireAdmin, async (req, res) => {
     await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
     const election = await tx.election.findUnique({
       where: { id: electionId },
-      select: { id: true, _count: { select: { ballots: true, participations: true } } }
+      select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
     });
     if (!election) return "NOT_FOUND" as const;
-    if (election._count.ballots > 0 || election._count.participations > 0) return "HAS_VOTES" as const;
+    if (election.status === "OPEN" || election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) return "LOCKED" as const;
     await tx.election.delete({ where: { id: electionId } });
     return "DELETED" as const;
   });
   if (result === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
-  if (result === "HAS_VOTES") return res.status(409).json({
+  if (result === "LOCKED") return res.status(409).json({
     message: "Khong the xoa cuoc bau cu da phat sinh luot bo phieu. Hay giu lai de bao toan lich su."
   });
   return res.json({ message: "Da xoa cuoc bau cu." });
@@ -295,7 +299,7 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
       select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
     });
     if (!election) return { error: "NOT_FOUND" as const };
-    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
+    if (election.status === "OPEN" || election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
       return { error: "LOCKED" as const };
     }
     const created = await tx.candidate.create({ data: { electionId, ...parsed.data } });
@@ -342,7 +346,7 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
     if (!election) return { error: "NOT_FOUND" as const };
     const existing = await tx.candidate.findFirst({ where: { id: candidateId, electionId }, select: { id: true } });
     if (!existing) return { error: "CANDIDATE_NOT_FOUND" as const };
-    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
+    if (election.status === "OPEN" || election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
       return { error: "LOCKED" as const };
     }
     if (parsed.data.candidateCode) {
@@ -380,7 +384,7 @@ router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async 
     if (!election) return "NOT_FOUND" as const;
     const existing = await tx.candidate.findFirst({ where: { id: candidateId, electionId }, select: { id: true } });
     if (!existing) return "CANDIDATE_NOT_FOUND" as const;
-    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) return "LOCKED" as const;
+    if (election.status === "OPEN" || election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) return "LOCKED" as const;
     await tx.candidate.delete({ where: { id: candidateId } });
     return "DELETED" as const;
   });
@@ -663,7 +667,7 @@ router.delete("/:id/eligibility/:studentId", authenticate, requireAdmin, async (
       select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
     });
     if (!election) return { error: "NOT_FOUND" as const };
-    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
+    if (election.status === "OPEN" || election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
       return { error: "LOCKED" as const };
     }
     const eligibility = await tx.eligibility.findUnique({
@@ -706,7 +710,7 @@ router.post("/:id/eligibility", authenticate, requireAdmin, async (req, res) => 
       select: { id: true, status: true, _count: { select: { ballots: true, participations: true } } }
     });
     if (!election) return { error: "NOT_FOUND" as const };
-    if (election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
+    if (election.status === "OPEN" || election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
       return { error: "LOCKED" as const };
     }
     const saved = await tx.eligibility.upsert({
