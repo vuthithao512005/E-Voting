@@ -109,3 +109,26 @@ Mỗi khi hoàn thành một đầu việc:
 
 ---
 *Tài liệu tiến độ được lập từ tình trạng mã nguồn và tài liệu đã rà soát; các mục chưa được kiểm thử trực tiếp được ghi rõ là cần xác minh, không mặc định là đã hoàn thành.*
+
+
+## 3.2. Biểu mẫu nghiệp vụ phục vụ yêu cầu học phần
+
+| Biểu mẫu/yêu cầu tham khảo | Cách thể hiện trong E-Voting | Trạng thái |
+|---|---|---|
+| Danh sách sản phẩm | Danh sách cuộc bầu cử và danh sách ứng viên | Đã có |
+| Chi tiết sản phẩm | Chi tiết cuộc bầu cử, thời gian, trạng thái và ứng viên | Đã có |
+| Hóa đơn | Biên nhận điện tử xác nhận lượt tham gia bỏ phiếu | Đã bổ sung giao diện |
+| Thanh toán | Luồng xác nhận và gửi lá phiếu; không phát sinh thanh toán tiền | Đã có |
+| Đăng ký | Tạo tài khoản sinh viên | Quản trị viên tạo tài khoản; chưa có đăng ký công khai |
+| Đăng nhập | Đăng nhập bằng mã sinh viên và mật khẩu | Đã có |
+| Liên hệ | Biểu mẫu gửi câu hỏi/góp ý | Chưa triển khai |
+
+### Biên nhận điện tử sau khi bỏ phiếu
+- Sau khi API ghi nhận phiếu thành công, giao diện hiển thị biên nhận gồm mã biên nhận, tên cuộc bầu cử, mã sinh viên, họ tên, thời điểm và trạng thái.
+- Có chức năng in biên nhận.
+- Biên nhận **không hiển thị ứng viên đã chọn**, không chứa nội dung lá phiếu và không được dùng để tra cứu lựa chọn; mục tiêu là xác nhận lượt tham gia nhưng không làm lộ tính bí mật của lá phiếu.
+- Mã biên nhận hiện sử dụng ID bản ghi phản hồi từ API. Đây là mã tham chiếu kỹ thuật, chưa phải mã xác minh độc lập hoặc bằng chứng blockchain.
+- Cần kiểm thử thao tác bỏ phiếu thành công, in biên nhận, đóng biên nhận và trường hợp API trả lỗi trước khi đánh dấu hoàn tất.
+
+**Giới hạn đối chiếu đề bài:** Đây là cách ánh xạ các ví dụ biểu mẫu sang nghiệp vụ bầu cử. E-Voting không có danh mục hàng hóa, hóa đơn bán hàng hoặc cổng thanh toán. Nếu giảng viên yêu cầu đúng module Product với các trường ProductID, ProductName, Quantity, Unit, Price..., cần triển khai module Product riêng; không nên mô tả biên nhận bỏ phiếu là hóa đơn thương mại.
+
