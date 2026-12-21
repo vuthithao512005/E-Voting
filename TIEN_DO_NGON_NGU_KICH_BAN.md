@@ -223,3 +223,11 @@ Mỗi khi hoàn thành một đầu việc:
 - Xác nhận API trả HTTP 409 và không tạo `VoteParticipation` hoặc `Ballot`.
 - Bổ sung trường hợp ID cuộc bầu cử đúng định dạng UUID nhưng không tồn tại: API phải trả HTTP 404.
 - Các kiểm thử chạy trong transaction/database PostgreSQL CI; không thay đổi logic nghiệp vụ hoặc giao diện.
+
+### 3.14. Kiểm thử bất biến danh sách người đủ điều kiện trên Smart Contract
+
+- Bổ sung Hardhat test xác nhận địa chỉ ví zero và mã cuộc bầu cử không tồn tại bị từ chối.
+- Kiểm tra cấp quyền lặp lại không làm tăng bộ đếm; thu hồi lặp lại không làm giảm bộ đếm lần thứ hai hoặc gây underflow.
+- Kiểm tra cấp lại quyền sau khi thu hồi cập nhật đúng mapping và `eligibleVoterCount`.
+- Chỉ bổ sung kiểm thử, không thay đổi logic contract hoặc dữ liệu đang triển khai.
+- Chờ CI Blockchain chạy thành công trước khi xác nhận đầu việc.
