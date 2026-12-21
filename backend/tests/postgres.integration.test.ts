@@ -243,6 +243,74 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(await prisma.voteParticipation.count({ where: { electionId: expiredElection.id } }), 0);
     assert.equal(await prisma.ballot.count({ where: { electionId: expiredElection.id } }), 0);
 
+    // Reject malformed, cross-election, ineligible and administrator voting attempts without writes.
+    const malformedVoteResponse = await fetch(voteUrl, {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ candidateId: "not-a-uuid" })
+    });
+    assert.equal(malformedVoteResponse.status, 400);
+
+    const crossElectionCandidateResponse = await fetch(voteUrl, {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ candidateId: candidate.id })
+    });
+    assert.equal(crossElectionCandidateResponse.status, 400,
+      "A candidate belonging to another election must not be accepted.");
+
+    const adminStudent = await prisma.student.create({
+      data: {
+        studentCode: "ITADMIN" + suffix.replace(/-/g, "").slice(0, 8),
+        fullName: "Integration Voting Administrator",
+        email: "it-voting-admin-" + suffix + "@example.test",
+        passwordHash: "not-a-real-password-hash",
+        role: "ADMIN"
+      },
+      select: { id: true, studentCode: true }
+    });
+    createdStudentIds.push(adminStudent.id);
+    const adminVoteToken = jwt.sign(
+      { studentCode: adminStudent.studentCode, role: "ADMIN" },
+      env.JWT_SECRET,
+      { subject: adminStudent.id, expiresIn: "5m" }
+    );
+    const adminVoteResponse = await fetch(voteUrl, {
+      method: "POST",
+      headers: { authorization: "Bearer " + adminVoteToken, "content-type": "application/json" },
+      body: JSON.stringify({ candidateId: voteCandidate.id })
+    });
+    assert.equal(adminVoteResponse.status, 403, "Administrator accounts must not cast student ballots.");
+
+    const ineligibleElection = await prisma.election.create({
+      data: {
+        title: "Ineligible Voter Integration " + suffix,
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 60_000),
+        status: "OPEN",
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(ineligibleElection.id);
+    const ineligibleCandidate = await prisma.candidate.create({
+      data: {
+        electionId: ineligibleElection.id,
+        candidateCode: "CAND-INELIGIBLE",
+        fullName: "Ineligible Election Candidate"
+      }
+    });
+    const ineligibleVoteResponse = await fetch(
+      "http://127.0.0.1:" + address.port + "/api/elections/" + ineligibleElection.id + "/vote",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ candidateId: ineligibleCandidate.id })
+      }
+    );
+    assert.equal(ineligibleVoteResponse.status, 403, "A student without Eligibility must not vote.");
+    assert.equal(await prisma.voteParticipation.count({ where: { electionId: ineligibleElection.id } }), 0);
+    assert.equal(await prisma.ballot.count({ where: { electionId: ineligibleElection.id } }), 0);
+
     // Verify rule snapshot and execution persistence against PostgreSQL, not a mock.
     const persistedRule = await prisma.rule.create({
       data: {
