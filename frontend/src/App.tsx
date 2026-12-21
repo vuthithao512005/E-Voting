@@ -103,7 +103,7 @@ function App() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [activeSection, user, students]);
+  }, [activeSection, user, students, exportStudentData]);
 
   function exportStudentData(format: "json" | "csv") {
     const rows = students.map((s:any) => ({ studentCode:s.studentCode, fullName:s.fullName, email:s.email, classCode:s.class?.code || "", className:s.class?.name || "", role:s.role }));
