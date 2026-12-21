@@ -420,3 +420,24 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Bằng chứng: PR run #469 và main run #470 đều PASS 4/4 jobs.
 - ESLint hiện còn 86 warnings (không phải 0); cần giảm dần bằng sửa kiểu dữ liệu và React effects, không tắt toàn bộ rule.
 - Trạng thái: hoàn thành cấu hình; khoản nợ lint vẫn đang mở.
+
+
+### 3.33. Rà soát sâu luồng Student và nghiệp vụ bỏ phiếu
+
+Đã đối chiếu `frontend/src/App.tsx`, `backend/src/routes/election.routes.ts`, `backend/src/routes/student.routes.ts` và `backend/tests/postgres.integration.test.ts`.
+
+**Đã có trong mã nguồn và có kiểm thử API/DB tương ứng:**
+- Sinh viên xem danh sách cuộc bầu cử, xem điều kiện tham gia và trạng thái đã bỏ phiếu.
+- Bỏ phiếu qua transaction PostgreSQL; khóa dòng Election; kiểm tra trạng thái và thời gian, eligibility, candidate thuộc đúng election.
+- Unique constraint ngăn bỏ phiếu hai lần; test gửi đồng thời hai request và xác nhận chỉ một request thành công.
+- Participation receipt không tiết lộ candidateId; lịch sử tham gia không truy vấn/hiển thị ứng viên đã chọn.
+- Test các trường hợp ngoài thời gian, sai ứng viên, không đủ điều kiện và rollback khi ghi Ballot thất bại.
+
+**Còn phải hoàn thiện/đánh giá:**
+- [ ] Trang Hồ sơ cá nhân hiện chỉ xem; chưa có luồng sinh viên tự cập nhật email/thông tin liên hệ hoặc đổi mật khẩu.
+- [ ] Khu vực Thông báo hiện là nội dung tĩnh “chưa có thông báo mới”, chưa kết nối nguồn thông báo sự kiện (cuộc bầu cử mở/đóng, kết quả được công bố).
+- [ ] Chưa xác nhận giao diện thực tế trên trình duyệt cho các trạng thái: mất mạng khi gửi phiếu, gửi trùng, hết thời gian trong lúc đang chọn, reload ngay sau khi gửi phiếu.
+- [ ] Chưa xác nhận toàn bộ thao tác từ Admin UI đến trang Student UI trên cùng một phiên triển khai.
+- [ ] Cần quyết định rõ yêu cầu nghiệp vụ: Student có được xem kết quả tổng hợp sau khi election CLOSED hay kết quả chỉ dành cho Admin. API hiện mô tả route results chỉ dành cho Admin; không tự mở quyền khi chưa có yêu cầu được xác nhận.
+
+**Trạng thái:** nghiệp vụ Backend bỏ phiếu đã có kiểm thử tích hợp đáng kể; các mục UI/UX và quyết định chính sách kết quả vẫn chưa được xác nhận hoàn tất. Không đánh dấu toàn bộ luồng Student là hoàn thành chỉ dựa vào test API.
