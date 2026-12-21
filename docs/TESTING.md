@@ -191,3 +191,15 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | AUDIT-UI-RACE-01 | Chuyển nhanh từ cuộc bầu cử A sang B khi yêu cầu tải A chưa hoàn tất | Không hiển thị commitment/trạng thái của A trong màn hình B | Chưa chạy UI |
 | AUDIT-UI-RACE-02 | Chuyển sang cuộc bầu cử chưa có bản ghi kiểm toán | Xóa dữ liệu cũ và hiển thị trạng thái chưa có commitment | Chưa chạy UI |
 | AUDIT-UI-RACE-03 | Làm mới liên tiếp trạng thái kiểm toán | Chỉ phản hồi mới nhất cập nhật dữ liệu và trạng thái loading | Chưa chạy UI |
+
+
+## Checklist — Snapshot số cử tri đủ điều kiện
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| VOTE-DENOMINATOR-01 | Mở cuộc bầu cử có 2 cử tri đủ điều kiện | Lưu snapshot bằng 2 tại thời điểm mở | Chờ CI |
+| VOTE-DENOMINATOR-02 | Có 1 lượt bỏ phiếu, đóng cuộc bầu cử rồi xóa tài khoản cử tri còn lại | Eligibility hiện tại còn 1 nhưng mẫu số kết quả vẫn là 2 | Chờ CI |
+| VOTE-DENOMINATOR-03 | Kiểm tra kết quả sau khi xóa tài khoản | Tổng phiếu 1, cử tri đủ điều kiện 2, tỷ lệ tham gia 50% | Chờ CI |
+| VOTE-DENOMINATOR-04 | Neo kết quả Blockchain sau thay đổi tài khoản | Snapshot commitment sử dụng cùng mẫu số đã chốt như API kết quả | Chờ CI |
+| VOTE-DENOMINATOR-05 | Đọc cuộc bầu cử cũ chưa có snapshot | Dùng số Eligibility hiện tại theo cơ chế tương thích, không tự tạo dữ liệu lịch sử | Chờ CI |
+
