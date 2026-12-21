@@ -299,3 +299,13 @@ Mỗi khi hoàn thành một đầu việc:
 - Có cấu hình `AUDIT_RECONCILE_INTERVAL_MS` và `AUDIT_RECONCILE_BATCH_SIZE`; worker không chạy nếu chưa cấu hình Blockchain reader.
 - Bổ sung 4 unit tests cho trạng thái CONFIRMED, FAILED, PENDING và bỏ qua bản ghi khác chain/contract.
 - Trạng thái: đã merge vào `main` qua PR #39 (commit `2417048`); CI run #50795121902 thành công ở Backend, Frontend và Blockchain; Backend 52/52 tests.
+
+
+### 3.21. Script triển khai ElectionAuditRegistry
+
+- Thêm `scripts/deploy-audit-registry.ts` để deploy riêng `ElectionAuditRegistry` lên Sepolia hoặc Hardhat local.
+- Script đợi receipt, đọc runtime bytecode và in JSON gồm chain ID, deployer, owner, contract address, runtime code hash, transaction hash và block number.
+- Thêm lệnh `npm run deploy:audit-registry` và `npm run deploy:audit-registry:local`; CI chạy deploy mô phỏng để kiểm tra script.
+- Bổ sung tài liệu cấu hình Hardhat keystore, chuyển quyền owner sang publisher wallet chuyên dụng và điền các biến `AUDIT_*` của Backend.
+- Không triển khai Sepolia thật trong CI; không lưu RPC/private key/AES key trong repository.
+- Trạng thái: đang triển khai trên nhánh `feat/deploy-audit-registry-script`; chờ CI.
