@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { access, realpath } from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
