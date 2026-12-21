@@ -835,6 +835,13 @@ router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, r
 
   const anchor = await prisma.electionAuditAnchor.findUnique({ where: { electionId } });
   if (!anchor) return res.status(404).json({ message: "Cuộc bầu cử chưa có bản ghi kiểm toán Blockchain." });
+  if (
+    anchor.chainId !== BigInt(env.AUDIT_CHAIN_ID!) ||
+    anchor.contractAddress.toLowerCase() !== env.AUDIT_CONTRACT_ADDRESS!.toLowerCase() ||
+    anchor.contractCodeHash.toLowerCase() !== env.AUDIT_CONTRACT_CODE_HASH!.toLowerCase()
+  ) {
+    return res.status(409).json({ message: "Cấu hình chain hoặc Smart Contract khác với bản ghi kiểm toán; từ chối xác minh trên mạng khác." });
+  }
 
   const payload = decryptVerificationPayload(anchor.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
   const snapshotReferenceMatches = payload.snapshot.electionRef === anchor.electionRef;
