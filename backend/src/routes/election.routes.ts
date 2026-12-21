@@ -76,7 +76,7 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
   }
 
   const { candidates = [], eligibleStudentIds = [], ...electionData } = parsed.data;
-  const candidateCodes = candidates.map(item => item.candidateCode);
+  const candidateCodes = candidates.map(item => item.candidateCode.trim().toLocaleLowerCase("en-US"));
   if (new Set(candidateCodes).size !== candidateCodes.length) {
     return res.status(409).json({ message: "Ma ung vien bi trung trong danh sach." });
   }
@@ -318,9 +318,9 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
 
   const schema = z.object({
-    candidateCode: z.string().min(1),
-    fullName: z.string().min(2),
-    manifesto: z.string().optional()
+    candidateCode: z.string().trim().min(1).max(30),
+    fullName: z.string().trim().min(2),
+    manifesto: z.string().trim().max(2000).optional()
   });
   const parsed = schema.safeParse(req.body);
 
@@ -338,11 +338,17 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
     if (election.status === "OPEN" || election.status === "CLOSED" || election._count.ballots > 0 || election._count.participations > 0) {
       return { error: "LOCKED" as const };
     }
+    const duplicate = await tx.candidate.findFirst({
+      where: { electionId, candidateCode: { equals: parsed.data.candidateCode, mode: "insensitive" } },
+      select: { id: true }
+    });
+    if (duplicate) return { error: "DUPLICATE_CODE" as const };
     const created = await tx.candidate.create({ data: { electionId, ...parsed.data } });
     return { candidate: created };
   });
   if ("error" in candidate) {
     if (candidate.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (candidate.error === "DUPLICATE_CODE") return res.status(409).json({ message: "Ma ung vien da duoc su dung trong cuoc bau cu nay." });
     return res.status(409).json({ message: "Khong the them ung vien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
 
@@ -387,7 +393,7 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
     }
     if (parsed.data.candidateCode) {
       const duplicate = await tx.candidate.findFirst({
-        where: { electionId, id: { not: candidateId }, candidateCode: { equals: parsed.data.candidateCode } },
+        where: { electionId, id: { not: candidateId }, candidateCode: { equals: parsed.data.candidateCode, mode: "insensitive" } },
         select: { id: true }
       });
       if (duplicate) return { error: "DUPLICATE_CODE" as const };
