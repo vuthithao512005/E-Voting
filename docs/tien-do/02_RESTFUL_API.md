@@ -125,3 +125,10 @@ try { Invoke-RestMethod "$base/api/students" -Headers @{ Authorization = "Bearer
 - Nhánh đạt: mở election, gửi phiếu qua API, đóng election; `GET /api/elections/:id/results` trả 200 và số phiếu tổng hợp đúng.
 - Nhánh không đạt: mở rồi đóng election nhưng không có người tham gia; API kết quả trả 403 theo luật tỷ lệ tham gia, RuleExecution ghi nhận `passed=false`.
 - Hai nhánh xác nhận giai đoạn `BEFORE_RESULT_PUBLICATION` sử dụng snapshot đã khóa từ lúc mở election.
+
+
+## Kiểm thử CRUD sinh viên và lớp học (PostgreSQL 16, 21/12/2026)
+- Qua HTTP API với JWT Admin: tạo lớp, lấy danh sách, cập nhật tên lớp và xóa lớp.
+- Tạo sinh viên gắn với lớp vừa tạo, lấy danh sách, cập nhật mã/tên/email/lớp và xóa sinh viên.
+- Sau thao tác xóa, truy vấn PostgreSQL xác nhận bản ghi sinh viên và lớp đã được xóa.
+- Đây là kiểm thử CRUD cơ bản cho hai module; chưa bao phủ nhập hàng loạt, phân trang/tìm kiếm mọi tổ hợp và toàn bộ API election/candidate/eligibility.
