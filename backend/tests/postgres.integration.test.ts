@@ -211,6 +211,50 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(currentVoteHistory.election.title, voteElection.title);
     assert.ok(historyBody.data?.every(item => !("candidateId" in item)), "Voting history must not reveal the selected candidate.");
 
+    // Reject votes before startAt even when the election status has already been set to OPEN.
+    const upcomingElection = await prisma.election.create({
+      data: {
+        title: "Upcoming Boundary Integration " + suffix,
+        startAt: new Date(Date.now() + 120_000),
+        endAt: new Date(Date.now() + 240_000),
+        status: "OPEN",
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(upcomingElection.id);
+    const upcomingCandidate = await prisma.candidate.create({
+      data: {
+        electionId: upcomingElection.id,
+        candidateCode: "CAND-UPCOMING",
+        fullName: "Upcoming Boundary Candidate"
+      }
+    });
+    await prisma.eligibility.create({
+      data: { electionId: upcomingElection.id, studentId: student.id }
+    });
+    const upcomingVoteResponse = await fetch(
+      "http://127.0.0.1:" + address.port + "/api/elections/" + upcomingElection.id + "/vote",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ candidateId: upcomingCandidate.id })
+      }
+    );
+    assert.equal(upcomingVoteResponse.status, 409, "Voting must be rejected before startAt.");
+    assert.equal(await prisma.voteParticipation.count({ where: { electionId: upcomingElection.id } }), 0);
+    assert.equal(await prisma.ballot.count({ where: { electionId: upcomingElection.id } }), 0);
+
+    // A well-formed but unknown election ID must return 404 without creating vote records.
+    const missingElectionResponse = await fetch(
+      "http://127.0.0.1:" + address.port + "/api/elections/" + randomUUID() + "/vote",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ candidateId: voteCandidate.id })
+      }
+    );
+    assert.equal(missingElectionResponse.status, 404);
+
     const expiredElection = await prisma.election.create({
       data: {
         title: "Expired Boundary Integration " + suffix,
