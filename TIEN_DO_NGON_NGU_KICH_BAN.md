@@ -482,3 +482,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Bổ sung kiểm thử tích hợp PostgreSQL cho trường hợp thêm mới và cập nhật mã ứng viên trùng khác kiểu chữ.
 - Không thay đổi quy tắc khóa chỉnh sửa ứng viên khi cuộc bầu cử đã mở/đóng hoặc đã phát sinh lượt bỏ phiếu.
 - Trạng thái: chờ CI kiểm tra; chưa đánh dấu hoàn thành trước khi CI thành công.
+
+
+## 3.38. Đồng bộ khóa thao tác quản trị trên giao diện
+
+- Giao diện quản lý cuộc bầu cử và ứng viên hiện khóa thao tác khi trạng thái là `OPEN` hoặc `CLOSED`, hoặc đã phát sinh lá phiếu/lượt tham gia; khớp với điều kiện từ chối của Backend API.
+- Nút xóa cuộc bầu cử cũng bị vô hiệu hóa khi cuộc bầu cử đã mở/đóng, thay vì chỉ chờ API trả lỗi.
+- Nội dung mô tả trang quản lý ứng viên được cập nhật để phản ánh đủ thao tác thêm/sửa/xóa.
+- Đây là điều chỉnh trạng thái điều khiển trên UI; cần chạy kiểm thử thủ công trình duyệt để xác nhận thao tác và thông báo. Không coi CI build là bằng chứng E2E.

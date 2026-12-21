@@ -79,3 +79,15 @@ Không đánh dấu các trường hợp “Chưa chạy UI” là đạt chỉ 
 | ADMIN-CANDIDATE-CODE-02 | Thêm ứng viên có mã chỉ khác kiểu chữ với mã đã tồn tại | HTTP 409, không tạo bản ghi | Chờ CI |
 | ADMIN-CANDIDATE-CODE-03 | Sửa mã ứng viên thành mã của ứng viên khác nhưng khác kiểu chữ | HTTP 409, dữ liệu cũ được giữ nguyên | Chờ CI |
 | ADMIN-CANDIDATE-CODE-04 | Sửa thông tin ứng viên mà không đổi mã | Cập nhật thành công nếu cuộc bầu cử còn cho phép chỉnh sửa | Chờ CI |
+
+
+## Checklist — Khóa thao tác quản trị khi cuộc bầu cử đã mở
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| ADMIN-LOCK-UI-01 | Chọn cuộc bầu cử trạng thái OPEN nhưng chưa có phiếu | Form thêm/sửa ứng viên và nút sửa/xóa từng ứng viên bị khóa; hiển thị lý do | Chưa chạy UI |
+| ADMIN-LOCK-UI-02 | Chọn cuộc bầu cử trạng thái CLOSED | Không cho thêm/sửa/xóa ứng viên hoặc xóa cuộc bầu cử | Chưa chạy UI |
+| ADMIN-LOCK-UI-03 | Cuộc bầu cử chưa mở nhưng đã có lượt tham gia/lá phiếu | Các thao tác làm thay đổi ứng viên và xóa cuộc bầu cử bị khóa | Chưa chạy UI |
+| ADMIN-LOCK-UI-04 | Cuộc bầu cử ở trạng thái DRAFT/SCHEDULED, chưa có phiếu | Có thể thao tác quản lý ứng viên và xóa cuộc bầu cử theo quyền Admin | Chưa chạy UI |
+
+Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
