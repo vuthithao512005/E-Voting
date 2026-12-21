@@ -175,6 +175,14 @@ Mỗi khi hoàn thành một đầu việc:
 - Không thay đổi dữ liệu lịch sử trên máy chủ hoặc bản ghi bỏ phiếu trong cơ sở dữ liệu.
 
 
+## 3.11. Kiểm thử ranh giới thời gian bỏ phiếu trên Smart Contract
+
+- Bổ sung Hardhat test kiểm tra thời điểm đúng bằng `endAt`: giao dịch bỏ phiếu phải bị từ chối với lỗi `ElectionNotInVotingWindow`.
+- Xác nhận sau giao dịch bị từ chối, `hasVoted` vẫn là `false`, tổng phiếu vẫn bằng 0 và số phiếu ứng viên không thay đổi.
+- Kiểm thử dùng mạng Hardhat mô phỏng và helper điều khiển thời gian; không gửi giao dịch lên testnet/mainnet.
+- Quy ước cửa sổ bỏ phiếu `[startAt, endAt)` được kiểm tra riêng ở Smart Contract, đồng bộ với Backend.
+- Chỉ đánh dấu hoàn tất sau khi workflow Blockchain chạy test thành công.
+
 ## 3.10. Kiểm thử tính nguyên tử của giao dịch bỏ phiếu
 
 - Bổ sung kiểm thử tích hợp PostgreSQL gọi endpoint bỏ phiếu thật.
