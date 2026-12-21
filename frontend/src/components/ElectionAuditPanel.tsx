@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import "./ElectionAuditPanel.css";
 
-const API_URL = "http://localhost:3000";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
 
 type AuditStatus = "PENDING" | "CONFIRMED" | "FAILED";
 type AuditAnchor = {
