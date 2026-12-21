@@ -367,3 +367,12 @@ Mỗi khi hoàn thành một đầu việc:
 - Prisma tự cập nhật `updatedAt`, đưa bản ghi lỗi tạm thời về sau trong thứ tự oldest-first để batch tiếp theo có thể xử lý các anchor khác.
 - Bổ sung unit test xác nhận lỗi RPC không làm đổi trạng thái, không ghi đè metadata trạng thái qua luồng update chính và có ghi nhận retry metadata.
 - Trạng thái: đã merge PR #46 vào `main` (commit `9e2366e`). CI run #50806733933 thành công ở cả Backend, Frontend và Blockchain; Backend build/test, Prisma generate/migration, PostgreSQL backup/restore và request report đều pass.
+
+
+### 3.28. Kiểm thử tích hợp Backend – Hardhat RPC – PostgreSQL
+
+- Bổ sung bài kiểm thử tích hợp riêng: triển khai `ElectionAuditRegistry` lên Hardhat JSON-RPC node dùng trong CI, Backend gửi commitment và lưu transaction hash vào PostgreSQL, sau đó reconciliation worker đọc receipt/trạng thái on-chain và cập nhật anchor.
+- Kiểm tra đồng thời chain ID, runtime bytecode hash, publisher owner, commitment on-chain, transaction receipt, block number/hash và trạng thái CONFIRMED trong PostgreSQL.
+- Bổ sung network `localRpc` chỉ phục vụ kết nối tới Hardhat local node; CI sử dụng private key mặc định công khai của Hardhat trên mạng thử nghiệm cục bộ, không dùng khóa thật.
+- Tách job `audit-integration` trong GitHub Actions với PostgreSQL và RPC node dùng riêng, không phụ thuộc database hay node của các job khác.
+- Trạng thái: PR #47 đã có CI run #50811593319 thành công ở cả 4 job Backend, Frontend, Blockchain và audit-integration. Đang rà soát lần cuối trước khi merge.
