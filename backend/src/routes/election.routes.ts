@@ -715,8 +715,8 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
   }
 
   if (!anchor) return res.status(500).json({ message: "Không thể khởi tạo bản ghi kiểm toán." });
-  if (existing?.status === "FAILED") {
-    const previousPayload = decryptVerificationPayload(existing.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
+  if (anchor.status === "FAILED") {
+    const previousPayload = decryptVerificationPayload(anchor.encryptedVerificationData, env.AUDIT_ENCRYPTION_KEY!);
     if (canonicalJson(previousPayload.snapshot) !== canonicalJson(resultData.snapshot)) {
       return res.status(409).json({ message: "Kết quả hiện tại khác snapshot đã được tạo commitment trước đó. Không tự động tái sử dụng commitment cũ." });
     }
