@@ -462,3 +462,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - CI PR #52 (run #478) pass 4/4 jobs. CI main sau merge run #479 đang chờ tại thời điểm ghi nhận.
 - Đây là thông báo suy diễn từ trạng thái dữ liệu hiện tại, không phải sự kiện được lưu bền vững, push notification hoặc hệ thống đã đọc/chưa đọc. Admin chưa có feed cảnh báo riêng.
 - Cần kiểm thử trực tiếp trên trình duyệt với election ở từng trạng thái và xác nhận điều hướng đến đúng election.
+
+
+### 3.36. Kiểm tra dữ liệu ứng viên trước khi tạo cuộc bầu cử
+
+- Đã bổ sung kiểm tra ở Frontend: mọi sinh viên được chọn làm ứng viên phải còn tồn tại trong danh sách đã tải và có mã sinh viên/họ tên hợp lệ.
+- Chuẩn hóa mã sinh viên trước khi kiểm tra trùng; nếu có lựa chọn cũ không còn hợp lệ hoặc mã bị trùng, dừng thao tác và hiển thị hướng dẫn chọn lại thay vì phát sinh lỗi truy cập thuộc tính của giá trị không tồn tại.
+- Payload tạo cuộc bầu cử được dựng từ danh sách ứng viên đã kiểm tra.
+- Sửa thông báo dự phòng khi tải kết quả để hiển thị tiếng Việt có dấu.
+- Giới hạn xác minh: chưa có bộ kiểm thử component/browser cho Frontend; cần kiểm tra thủ công các trường hợp chọn ứng viên, tải lại danh sách sinh viên và gửi form.
+- Trạng thái: thay đổi đã đưa vào PR để CI kiểm tra; chưa đánh dấu hoàn tất cho đến khi CI thành công.

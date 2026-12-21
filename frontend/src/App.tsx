@@ -228,6 +228,20 @@ function App() {
       setActionError("Thời gian kết thúc phải sau thời gian bắt đầu.");
       return;
     }
+
+    const selectedCandidates = newCandidateStudentIds.map(studentId =>
+      students.find(student => student.id === studentId)
+    );
+    if (selectedCandidates.some(student => !student || !student.studentCode || !student.fullName)) {
+      setActionError("Danh sách ứng viên có sinh viên không còn hợp lệ. Vui lòng tải lại danh sách và chọn lại ứng viên.");
+      return;
+    }
+    const candidateCodes = selectedCandidates.map(student => student!.studentCode.trim().toLocaleLowerCase("vi-VN"));
+    if (new Set(candidateCodes).size !== candidateCodes.length) {
+      setActionError("Danh sách ứng viên có mã sinh viên bị trùng. Vui lòng kiểm tra lại.");
+      return;
+    }
+
     try {
       const response = await fetch(`${API_URL}/api/elections`, {
         method: "POST",
@@ -237,10 +251,11 @@ function App() {
           description: electionDescription.trim(),
           startAt: new Date(electionStart).toISOString(),
           endAt: new Date(electionEnd).toISOString(),
-          candidates: newCandidateStudentIds.map(studentId => {
-            const student = students.find(item => item.id === studentId);
-            return { candidateCode: student.studentCode, fullName: student.fullName, manifesto: "" };
-          }),
+          candidates: selectedCandidates.map(student => ({
+            candidateCode: student!.studentCode.trim(),
+            fullName: student!.fullName.trim(),
+            manifesto: ""
+          })),
           eligibleStudentIds: newEligibleStudentIds
         })
       });
@@ -739,10 +754,10 @@ function App() {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Khong the tai ket qua bau cu.");
+      if (!response.ok) throw new Error(data.message || "Không thể tải kết quả bầu cử.");
       setElectionResults(data.data);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Khong the tai ket qua bau cu.");
+      setActionError(err instanceof Error ? err.message : "Không thể tải kết quả bầu cử.");
     } finally {
       setResultsLoading(false);
     }
