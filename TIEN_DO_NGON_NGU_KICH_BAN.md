@@ -321,3 +321,11 @@ Mỗi khi hoàn thành một đầu việc:
 - Cải thiện thao tác mở bầu cử trong transaction Serializable; nếu luật không đạt, rollback snapshot mới nhưng vẫn giữ RuleExecution để audit và cho phép Admin sửa cấu hình.
 - Bổ sung UI chọn phạm vi, lọc trạng thái, khôi phục và xóa mềm; cập nhật kiểm thử PostgreSQL cho luật GLOBAL không có group và luồng xóa/khôi phục.
 - Trạng thái: đã merge vào `main` qua PR #41 (commit `e27f638`); CI run #50798006933 thành công: Backend 54/54 tests, Frontend build và Blockchain build/test/deploy mô phỏng đều pass. PR #29 và #30 cũ đã đóng vì được thay thế bởi PR #41.
+
+
+### 3.23. Gia cố thao tác Admin trong panel kiểm toán
+
+- Không hiển thị nút gửi lại commitment khi giao dịch PENDING đã có transaction hash; Admin phải dùng nút đối soát.
+- Thêm hộp xác nhận trước khi gửi giao dịch neo commitment vì thao tác Blockchain không thể xóa sau khi được xác nhận.
+- Trạng thái FAILED hoặc PENDING chưa có transaction hash vẫn cho phép Admin thử neo lại theo kiểm tra idempotency của Backend.
+- Trạng thái: đang triển khai trên nhánh `fix/audit-panel-pending-actions`; chờ CI Frontend.
