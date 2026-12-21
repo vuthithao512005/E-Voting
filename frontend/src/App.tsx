@@ -92,6 +92,7 @@ function App() {
   const [selectedVoteElectionId, setSelectedVoteElectionId] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
   const [voteSubmitting, setVoteSubmitting] = useState(false);
+  const voteSubmissionLock = useRef(false);
   const [voteReceipt, setVoteReceipt] = useState<VoteReceiptData | null>(null);
   const [resultElectionId, setResultElectionId] = useState("");
   const [electionResults, setElectionResults] = useState<any>(null);
@@ -699,31 +700,35 @@ function App() {
   }
 
   async function submitVote() {
+    if (voteSubmissionLock.current) return;
     if (!selectedVoteElectionId || !selectedCandidateId) {
       setActionError("Vui lòng chọn một ứng viên trước khi bỏ phiếu.");
       return;
     }
-    const election = elections.find((item) => item.id === selectedVoteElectionId);
-    const candidate = election?.candidates?.find((item: any) => item.id === selectedCandidateId);
+    const electionId = selectedVoteElectionId;
+    const candidateId = selectedCandidateId;
+    const election = elections.find((item) => item.id === electionId);
+    const candidate = election?.candidates?.find((item: any) => item.id === candidateId);
     if (!election || !candidate) return;
     if (!window.confirm(`Bạn xác nhận bỏ phiếu cho ứng viên ${candidate.fullName}? Sau khi gửi, bạn không thể thay đổi lựa chọn.`)) return;
 
     const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
+    voteSubmissionLock.current = true;
     setVoteSubmitting(true);
     setActionError("");
     setActionMessage("");
     try {
-      const response = await fetch(`${API_URL}/api/elections/${selectedVoteElectionId}/vote`, {
+      const response = await fetch(`${API_URL}/api/elections/${electionId}/vote`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ candidateId: selectedCandidateId })
+        body: JSON.stringify({ candidateId })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể gửi phiếu bầu.");
       setVoteStatuses((current) => ({
         ...current,
-        [selectedVoteElectionId]: { eligible: true, hasVoted: true }
+        [electionId]: { eligible: true, hasVoted: true }
       }));
       setSelectedCandidateId("");
       void loadMyVoteHistory(token);
@@ -750,12 +755,12 @@ function App() {
         }
 
         const confirmedParticipation = (Array.isArray(historyData.data) ? historyData.data : [])
-          .find((item: any) => item.election?.id === selectedVoteElectionId);
+          .find((item: any) => item.election?.id === electionId);
 
         if (confirmedParticipation) {
           setVoteStatuses((current) => ({
             ...current,
-            [selectedVoteElectionId]: { eligible: true, hasVoted: true }
+            [electionId]: { eligible: true, hasVoted: true }
           }));
           setSelectedCandidateId("");
           setVoteReceipt({
@@ -774,6 +779,7 @@ function App() {
         setActionError("Không xác minh được trạng thái phiếu do mất kết nối. Hãy kiểm tra lại kết nối và tải lại lịch sử tham gia trước khi thử gửi lại. Hệ thống vẫn ngăn ghi nhận phiếu trùng.");
       }
     } finally {
+      voteSubmissionLock.current = false;
       setVoteSubmitting(false);
     }
   }
