@@ -24,7 +24,14 @@ async function main() {
     await execFileAsync("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", "--file", filePath], { env: postgresEnvironment(connectionString), windowsHide: true, timeout: 600000, maxBuffer: 10 * 1024 * 1024 });
     const result = await stat(filePath);
     if (result.size === 0) throw new Error("File backup rong.");
-    let removedBackups = 0;,    try {,      const retentionDays = process.env.BACKUP_RETENTION_DAYS === undefined ? 14 : Number(process.env.BACKUP_RETENTION_DAYS);,      removedBackups = await cleanupOldBackups(backupDirectory, retentionDays);,    } catch (cleanupError) {,      console.warn("Canh bao: backup da tao thanh cong nhung khong the don dep backup cu:", cleanupError instanceof Error ? cleanupError.message : cleanupError);,    },    process.stdout.write("Backup thanh cong: " + filePath + "\\nKich thuoc: " + result.size + " bytes\\nSo backup cu da xoa: " + removedBackups + "\\n");
+    let removedBackups = 0;
+    try {
+      const retentionDays = process.env.BACKUP_RETENTION_DAYS === undefined ? 14 : Number(process.env.BACKUP_RETENTION_DAYS);
+      removedBackups = await cleanupOldBackups(backupDirectory, retentionDays);
+    } catch (cleanupError) {
+      console.warn("Canh bao: backup da tao thanh cong nhung khong the don dep backup cu:", cleanupError instanceof Error ? cleanupError.message : cleanupError);
+    }
+    process.stdout.write("Backup thanh cong: " + filePath + "\nKich thuoc: " + result.size + " bytes\nSo backup cu da xoa: " + removedBackups + "\n");
   } catch (error) {
     await unlink(filePath).catch(() => undefined);
     if (error instanceof Error && "code" in error && error.code === "ENOENT") throw new Error("Khong tim thay pg_dump. Cai PostgreSQL client tools va them pg_dump vao PATH.");
