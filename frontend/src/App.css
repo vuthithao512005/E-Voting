@@ -1280,3 +1280,22 @@ td small { color: #625b6d !important; }
   .student-pagination { align-items: flex-start; flex-direction: column; }
   .student-directory-toolbar { flex-wrap: wrap; }
 }
+
+
+/* Vote participation receipt */
+.vote-receipt-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:24px;background:rgba(15,23,42,.62);backdrop-filter:blur(5px)}
+.vote-receipt-card{width:min(100%,620px);max-height:calc(100vh - 48px);overflow:auto;background:var(--panel-bg,#fff);color:var(--text-primary,#172033);border:1px solid var(--border-color,#e5e7eb);border-radius:20px;padding:30px;box-shadow:0 24px 80px rgba(0,0,0,.24)}
+.vote-receipt-success{width:48px;height:48px;display:grid;place-items:center;margin:0 auto 14px;border-radius:50%;background:#dcfce7;color:#15803d;font-size:28px;font-weight:800}
+.vote-receipt-eyebrow{text-align:center;font-size:11px;font-weight:800;letter-spacing:.14em;color:#64748b}
+.vote-receipt-card h2{text-align:center;margin:8px 0 10px;font-size:23px}
+.vote-receipt-note{text-align:center;color:var(--text-secondary,#64748b);font-size:13px;line-height:1.65;margin:0 auto 22px;max-width:490px}
+.vote-receipt-details{margin:0;border:1px solid var(--border-color,#e5e7eb);border-radius:12px;overflow:hidden}
+.vote-receipt-details>div{display:grid;grid-template-columns: minmax(130px,.8fr) 1.2fr;gap:14px;padding:12px 15px;border-bottom:1px solid var(--border-color,#e5e7eb)}
+.vote-receipt-details>div:last-child{border-bottom:0}
+.vote-receipt-details dt{font-size:13px;color:var(--text-secondary,#64748b)}
+.vote-receipt-details dd{margin:0;text-align:right;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.vote-receipt-status{color:#15803d}
+.vote-receipt-actions{display:flex;justify-content:center;gap:10px;margin-top:22px}
+.vote-receipt-footnote{text-align:center;color:var(--text-secondary,#64748b);font-size:11px;line-height:1.5;margin:16px 0 0}
+@media(max-width:520px){.vote-receipt-card{padding:22px 16px}.vote-receipt-details>div{grid-template-columns:1fr;gap:4px}.vote-receipt-details dd{text-align:left}.vote-receipt-actions{flex-direction:column}.vote-receipt-actions button{width:100%}}
+@media print{body *{visibility:hidden!important}.vote-receipt-overlay,.vote-receipt-overlay *{visibility:visible!important}.vote-receipt-overlay{position:absolute;inset:0;padding:0;background:#fff;display:block}.vote-receipt-card{width:100%;max-height:none;overflow:visible;border:0;box-shadow:none;padding:20px}.vote-receipt-actions{display:none!important}.vote-receipt-footnote{color:#475569}}
