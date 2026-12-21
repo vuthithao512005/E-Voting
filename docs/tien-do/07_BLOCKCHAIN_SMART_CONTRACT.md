@@ -123,7 +123,7 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 **Lưu ý:** Contract không thể tự biết Backend đã đóng election hoặc Rules Engine đã cho phép công bố. Đây là trách nhiệm của Backend và quy trình vận hành. Commitment cũng không chứng minh phép kiểm phiếu đúng; salt phải được tạo bằng CSPRNG và được bảo vệ ngoài blockchain.
 
 
-## Backend – neo commitment kết quả (đang triển khai)
+## Backend – neo commitment kết quả (đã tích hợp; chờ testnet và đối soát)
 
 - Endpoint quản trị `POST /api/elections/:id/audit-anchor` chỉ hoạt động khi cuộc bầu cử đã CLOSED, số lượt tham gia khớp số lá phiếu và Rules Engine cho phép công bố kết quả.
 - Snapshot phiên bản 1 chỉ gồm số liệu tổng hợp và mã tham chiếu ứng viên được băm; không đưa mã sinh viên, lựa chọn từng cử tri, tên ứng viên, mã ứng viên hoặc địa chỉ ví lên Blockchain.
@@ -131,4 +131,5 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Backend kiểm tra chain ID, sự tồn tại và keccak256 runtime bytecode theo hash allowlist, cùng quyền owner trước khi gửi giao dịch. Chỉ chuyển trạng thái CONFIRMED sau khi transaction receipt thành công và đủ số confirmation cấu hình.
 - Bản ghi lưu trạng thái PENDING/CONFIRMED/FAILED, transaction hash, block number, chain ID, contract address và runtime bytecode hash. Gửi lại cùng commitment là idempotent; không ghi đè commitment khác.
 - Cấu hình RPC, publisher private key và AES key chỉ qua biến môi trường/secret manager; không commit khóa thật. Không bật publish nếu thiếu cấu hình.
-- Giới hạn hiện tại: chưa chạy testnet thật; giao dịch PENDING cần bước đối soát tiếp theo; khóa AES trong biến môi trường chỉ phù hợp giai đoạn phát triển, production cần KMS/HSM hoặc cơ chế quản lý bí mật tương đương.
+- CI run #50792831213 đã pass: Backend 47/47 tests, Prisma generate/migrate/build; Frontend build; Blockchain build/test/deploy mô phỏng.
+- Đã merge Backend adapter vào `main` qua PR #36. Giới hạn hiện tại: chưa chạy testnet thật; giao dịch PENDING cần bước đối soát tiếp theo; khóa AES trong biến môi trường chỉ phù hợp giai đoạn phát triển, production cần KMS/HSM hoặc cơ chế quản lý bí mật tương đương.
