@@ -32,3 +32,5 @@
 
 
 - 21/12/2026: Thêm test PostgreSQL kích hoạt lỗi có chủ đích sau bước đánh giá Rules trong API mở election; xác nhận transaction rollback toàn bộ cập nhật trạng thái, snapshot và lịch sử thực thi chưa commit. CI PostgreSQL 16 thành công.
+
+- 21/12/2026: Kiểm thử PostgreSQL 16 cho API `GET /results`: luật công bố kết quả đạt khi tỷ lệ tham gia đạt ngưỡng và bị chặn HTTP 403 khi không đạt; cả hai nhánh ghi RuleExecution dựa trên snapshot đã khóa.
