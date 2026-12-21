@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { keccak256, toUtf8Bytes } from "ethers";
 
@@ -20,6 +20,8 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
 
   const { prisma } = await import("../src/config/database.js");
   const {
+    createAuditCommitment,
+    encryptVerificationPayload,
     publishElectionCommitment,
     readOnChainElectionCommitment,
     reconcileElectionAuditTransaction
@@ -81,7 +83,19 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
     electionId = election.id;
 
     const electionRef = keccak256(toUtf8Bytes("audit-integration-election:" + suffix));
-    const commitment = keccak256(toUtf8Bytes("audit-integration-commitment:" + suffix));
+    const snapshot = {
+      version: 1,
+      electionRef,
+      summary: { totalVotes: 0, eligibleCount: 0 },
+      candidates: []
+    };
+    const salt = "0x" + randomBytes(32).toString("hex");
+    const commitment = createAuditCommitment(snapshot, salt);
+    const encryptedVerificationData = encryptVerificationPayload(
+      { snapshot, salt },
+      randomBytes(32).toString("hex")
+    );
+    assert.equal(encryptedVerificationData.includes(salt), false);
     let anchorId: string | undefined;
     let submittedTransactionHash: string | undefined;
 
@@ -101,7 +115,7 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
             contractCodeHash,
             transactionHash,
             status: "PENDING",
-            encryptedVerificationData: "integration-test-payload"
+            encryptedVerificationData
           }
         });
         anchorId = anchor.id;
