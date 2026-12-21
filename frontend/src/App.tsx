@@ -668,7 +668,7 @@ function App() {
       setSelectedCandidateId("");
       setVoteReceipt({
         electionTitle: election.title,
-        receiptId: String(data.data?.id || "N/A"),
+        receiptId: String(data.data?.receiptId || "N/A"),
         createdAt: String(data.data?.createdAt || new Date().toISOString()),
         studentCode: user?.studentCode || "",
         fullName: user?.fullName || ""
