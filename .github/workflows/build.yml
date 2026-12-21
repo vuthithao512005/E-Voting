@@ -1,4 +1,4 @@
-name: Build verification
+name: Build and test verification
 
 on:
   push:
@@ -41,3 +41,4 @@ jobs:
       - run: npm run build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
+      - run: npm test
