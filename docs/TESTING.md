@@ -213,3 +213,11 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | STUDENT-VOTE-LOCK-02 | Đổi cuộc bầu cử đang chọn trong lúc POST đang chờ | Request và bước đối chiếu vẫn gắn với electionId đã xác nhận ban đầu | Chờ CI / UI |
 | STUDENT-VOTE-LOCK-03 | POST lỗi và API lịch sử cũng lỗi, sau đó thử lại khi đã tải lại trạng thái | Khóa gửi được giải phóng; không tự gửi lại phiếu khi chưa xác minh | Chờ CI / UI |
 
+
+
+## Checklist — Không xóa nhầm lựa chọn ở cuộc bầu cử khác khi request đang chạy
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| STUDENT-VOTE-CONTEXT-01 | Gửi phiếu cho A, trong lúc request chờ chuyển sang B và chọn ứng viên B; sau đó A trả thành công | Biên nhận ghi nhận A; lựa chọn ứng viên B vẫn được giữ nguyên | Chưa chạy UI |
+| STUDENT-VOTE-CONTEXT-02 | Gửi phiếu cho A, chuyển sang B; POST A lỗi nhưng API lịch sử xác nhận A đã ghi nhận | Biên nhận hiển thị cho A; lựa chọn ứng viên B không bị xóa | Chưa chạy UI |
