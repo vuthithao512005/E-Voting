@@ -11,6 +11,7 @@ const envSchema = z.object({
   AUDIT_RPC_URL: z.preprocess(value => value === "" ? undefined : value, z.string().url().optional()),
   AUDIT_CHAIN_ID: z.preprocess(value => value === "" ? undefined : value, z.coerce.number().int().positive().optional()),
   AUDIT_CONTRACT_ADDRESS: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional()),
+  AUDIT_CONTRACT_CODE_HASH: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^0x[a-fA-F0-9]{64}$/).optional()),
   AUDIT_PUBLISHER_PRIVATE_KEY: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^0x[a-fA-F0-9]{64}$/).optional()),
   AUDIT_ENCRYPTION_KEY: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^[a-fA-F0-9]{64}$/).optional()),
   AUDIT_CONFIRMATIONS: z.coerce.number().int().min(1).default(2)
@@ -23,6 +24,7 @@ export function isAuditPublisherConfigured(): boolean {
     env.AUDIT_RPC_URL &&
     env.AUDIT_CHAIN_ID &&
     env.AUDIT_CONTRACT_ADDRESS &&
+    env.AUDIT_CONTRACT_CODE_HASH &&
     env.AUDIT_PUBLISHER_PRIVATE_KEY &&
     env.AUDIT_ENCRYPTION_KEY
   );
