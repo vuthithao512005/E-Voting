@@ -266,3 +266,15 @@ Mỗi khi hoàn thành một đầu việc:
 - CI run #50792831213 trên head cuối PR #36: Backend Prisma generate/migrate/build và 47/47 tests thành công; Frontend build và Blockchain build/test/deploy mô phỏng thành công.
 - Giới hạn còn lại: chưa chạy Sepolia thật; chưa có job đối soát PENDING và API xác minh on-chain độc lập; khóa mã hóa/publisher key cần KMS/HSM hoặc secret manager khi triển khai production.
 - Trạng thái: đã merge vào `main` qua PR #36 (commit `e3e4384`); CI run #50792831213 thành công ở cả Backend, Frontend và Blockchain; Backend 47/47 tests. Chưa triển khai Sepolia và chưa yêu cầu cập nhật code local.
+
+
+### 3.18. Đối soát giao dịch và xác minh commitment Blockchain
+
+- Thêm API Admin `POST /api/elections/:id/audit-anchor/reconcile` để kiểm tra transaction receipt, trạng thái thành công/thất bại, số confirmation và commitment thực tế trong registry.
+- Giao dịch chưa có receipt hoặc chưa đủ confirmation tiếp tục giữ trạng thái PENDING; chỉ chuyển CONFIRMED khi receipt thành công, registry lưu đúng commitment và đạt ngưỡng confirmations.
+- Giao dịch revert, commitment xung đột hoặc receipt thành công nhưng registry không có đúng commitment được đánh dấu FAILED để quản trị viên kiểm tra.
+- Thêm API Admin `GET /api/elections/:id/audit-anchor/verify`: giải mã payload nội bộ, tính lại commitment từ snapshot + salt, sau đó đọc commitment trên Blockchain và trả hai kết quả off-chain/on-chain.
+- API xác minh không trả snapshot hoặc salt ra client; chỉ trả trạng thái kiểm tra và metadata công khai của bản ghi.
+- Đối soát/xác minh bắt buộc dùng đúng chain ID, contract address và runtime bytecode hash đã lưu trong bản ghi; từ chối nếu cấu hình môi trường trỏ sang mạng hoặc contract khác.
+- Còn cần kiểm thử API với RPC giả lập và tình huống reorg/RPC timeout; hiện chưa chạy testnet thật.
+- Trạng thái: đang triển khai trên nhánh `feat/audit-verification-reconciliation`, PR tiếp theo sẽ được tạo sau khi CI xác nhận.
