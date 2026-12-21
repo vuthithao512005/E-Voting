@@ -479,7 +479,7 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     ]);
     assert.ok(savedVersion);
     const snapshot = savedVersion.snapshot as Record<string, any>;
-    assert.equal(snapshot.BEFORE_ELECTION_OPEN.items[0].rule.conditions[0].value, 2);
+    assert.equal(snapshot.BEFORE_ELECTION_OPEN.group.items[0].rule.conditions[0].value, 2);
     assert.equal(versionCount, 1, "Locking an already locked rule set must not create another version.");
     assert.equal(executionRows.length, 1);
     assert.equal(executionRows[0].passed, true);
