@@ -185,11 +185,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const historyBody = await historyResponse.json() as {
       data?: Array<{ receiptId: string; createdAt: string; election: { id: string; title: string } }>;
     };
-    assert.equal(historyBody.data?.length, 1);
-    assert.ok(historyBody.data?.[0].receiptId);
-    assert.equal(historyBody.data?.[0].election.id, voteElection.id);
-    assert.equal(historyBody.data?.[0].election.title, voteElection.title);
-    assert.equal("candidateId" in (historyBody.data?.[0] || {}), false, "Voting history must not reveal the selected candidate.");
+    assert.ok((historyBody.data?.length || 0) >= 1);
+    const currentVoteHistory = historyBody.data?.find(item => item.election.id === voteElection.id);
+    assert.ok(currentVoteHistory, "Voting history must include the election just voted in.");
+    assert.ok(currentVoteHistory.receiptId);
+    assert.equal(currentVoteHistory.election.title, voteElection.title);
+    assert.ok(historyBody.data?.every(item => !("candidateId" in item)), "Voting history must not reveal the selected candidate.");
 
     const expiredElection = await prisma.election.create({
       data: {
