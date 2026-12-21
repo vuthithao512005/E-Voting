@@ -613,6 +613,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
         commitment: existing.commitment,
         chainId: existing.chainId.toString(),
         contractAddress: existing.contractAddress,
+        contractCodeHash: existing.contractCodeHash,
         transactionHash: existing.transactionHash,
         blockNumber: existing.blockNumber?.toString() ?? null,
         confirmedAt: existing.confirmedAt
@@ -704,6 +705,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
           snapshotVersion: 1,
           chainId: BigInt(env.AUDIT_CHAIN_ID!),
           contractAddress: env.AUDIT_CONTRACT_ADDRESS!,
+          contractCodeHash: env.AUDIT_CONTRACT_CODE_HASH!,
           encryptedVerificationData,
           status: "PENDING"
         }
@@ -731,6 +733,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
       rpcUrl: env.AUDIT_RPC_URL!,
       chainId: env.AUDIT_CHAIN_ID!,
       contractAddress: env.AUDIT_CONTRACT_ADDRESS!,
+      contractCodeHash: env.AUDIT_CONTRACT_CODE_HASH!,
       privateKey: env.AUDIT_PUBLISHER_PRIVATE_KEY!,
       confirmations: env.AUDIT_CONFIRMATIONS
     }, anchor.electionRef, anchor.commitment, async transactionHash => {
@@ -760,6 +763,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
         commitment: confirmed.commitment,
         chainId: confirmed.chainId.toString(),
         contractAddress: confirmed.contractAddress,
+        contractCodeHash: confirmed.contractCodeHash,
         transactionHash: confirmed.transactionHash,
         blockNumber: confirmed.blockNumber?.toString() ?? null,
         confirmedAt: confirmed.confirmedAt
@@ -804,6 +808,7 @@ router.get("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) => 
       commitment: anchor.commitment,
       chainId: anchor.chainId.toString(),
       contractAddress: anchor.contractAddress,
+      contractCodeHash: anchor.contractCodeHash,
       transactionHash: anchor.transactionHash,
       blockNumber: anchor.blockNumber?.toString() ?? null,
       lastAttemptFailed: anchor.status === "FAILED",
