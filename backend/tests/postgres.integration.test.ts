@@ -452,6 +452,25 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       });
       assert.equal(apiCandidateDelete.status, 200);
 
+      const adminAccount = await prisma.student.create({
+        data: {
+          studentCode: "ITADMIN" + label + suffix.replace(/-/g, "").slice(0, 8),
+          fullName: "Integration Admin Account",
+          email: "it-admin-" + label.toLowerCase() + "-" + suffix + "@example.test",
+          passwordHash: "not-a-real-password-hash",
+          role: "ADMIN"
+        },
+        select: { id: true, studentCode: true }
+      });
+      createdStudentIds.push(adminAccount.id);
+      const adminEligibilityResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/eligibility", {
+        method: "POST",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ studentCode: adminAccount.studentCode })
+      });
+      assert.equal(adminEligibilityResponse.status, 404, "An administrator account must not be added as an eligible voter.");
+      assert.equal(await prisma.eligibility.count({ where: { electionId: resultElection.id, studentId: adminAccount.id } }), 0);
+
       const eligibilityCreate = () => fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/eligibility", {
         method: "POST",
         headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
