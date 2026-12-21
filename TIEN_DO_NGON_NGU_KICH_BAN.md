@@ -166,3 +166,10 @@ Mỗi khi hoàn thành một đầu việc:
 - Khi sinh viên chọn **Tham gia bỏ phiếu** trên thẻ cuộc bầu cử đang mở, giao diện lưu đúng mã cuộc bầu cử, xóa lựa chọn ứng viên cũ và chuyển sang trang Lá phiếu.
 - Với cuộc bầu cử chưa mở, đã kết thúc hoặc sinh viên đã bỏ phiếu, nút vẫn chỉ mở trang trạng thái chung, không tự chọn cuộc bầu cử để gửi phiếu.
 - Không thay đổi API hoặc quy tắc xác thực; Backend vẫn là nơi quyết định quyền và thời gian bỏ phiếu.
+
+
+## 3.7. Xóa dữ liệu cá nhân khỏi giao diện khi đăng xuất
+
+- Khi đăng xuất, giao diện xóa lịch sử tham gia, lỗi tải lịch sử, biên nhận đang mở, trạng thái quyền bỏ phiếu và lựa chọn cuộc bầu cử/ứng viên đang chọn khỏi state phía trình duyệt.
+- Mục đích: tránh hiển thị tạm dữ liệu của tài khoản trước nếu một sinh viên khác đăng nhập trên cùng trình duyệt.
+- Không thay đổi dữ liệu lịch sử trên máy chủ hoặc bản ghi bỏ phiếu trong cơ sở dữ liệu.
