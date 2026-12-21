@@ -43,7 +43,7 @@ test("encrypted verification payload round-trips without exposing the salt", () 
 test("encrypted verification payload rejects tampering and a wrong key", () => {
   const encrypted = encryptVerificationPayload({ snapshot, salt }, key);
   const parts = encrypted.split(".");
-  parts[3] = `${parts[3].slice(0, -2)}AA`;
+  parts[2] = `${parts[2][0] === "A" ? "B" : "A"}${parts[2].slice(1)}`;
   assert.throws(() => decryptVerificationPayload(parts.join("."), key));
   assert.throws(() => decryptVerificationPayload(encrypted, "55".repeat(32)));
 });
