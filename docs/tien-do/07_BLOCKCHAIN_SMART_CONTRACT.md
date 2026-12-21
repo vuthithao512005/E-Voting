@@ -209,4 +209,4 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Khi lỗi RPC, worker ghi thông tin retry vào `errorMessage` với tiền tố `AUDIT_RECONCILIATION_RETRY`, không thay đổi trạng thái PENDING/CONFIRMED hoặc block metadata.
 - Cập nhật bản ghi làm mới trường `updatedAt` do Prisma quản lý, giúp bản ghi lỗi tạm thời được đưa xuống sau trong batch oldest-first. Chu kỳ sau sẽ thử lại.
 - Có unit test cho tình huống RPC timeout, bảo đảm trạng thái anchor được giữ nguyên và lỗi retry được lưu.
-- Thay đổi đang chờ CI trong PR #46.
+- PR #46 đã merge vào `main` (commit `9e2366e`). CI run #50806733933 thành công ở cả Backend, Frontend và Blockchain; Backend build/test, Prisma generate/migration, PostgreSQL backup/restore và request report đều pass.
