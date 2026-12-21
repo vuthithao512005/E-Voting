@@ -62,11 +62,11 @@ contract EVoting {
     }
 
     modifier electionExists(uint256 electionId) {
-        if (elections[electionId].status == ElectionStatus.DRAFT &&
-            bytes(elections[electionId].title).length == 0) {
-            revert InvalidElection();
-        }
-        if (electionId == 0 || electionId >= nextElectionId) revert InvalidElection();
+        if (
+            electionId == 0 ||
+            electionId >= nextElectionId ||
+            bytes(elections[electionId].title).length == 0
+        ) revert InvalidElection();
         _;
     }
 
