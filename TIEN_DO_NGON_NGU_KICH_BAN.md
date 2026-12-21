@@ -277,4 +277,4 @@ Mỗi khi hoàn thành một đầu việc:
 - API xác minh không trả snapshot hoặc salt ra client; chỉ trả trạng thái kiểm tra và metadata. Trường `verified` chỉ true khi bản ghi đã CONFIRMED và cả commitment off-chain/on-chain đều khớp.
 - Đối soát/xác minh bắt buộc dùng đúng chain ID, contract address và runtime bytecode hash đã lưu trong bản ghi; từ chối nếu cấu hình môi trường trỏ sang mạng hoặc contract khác.
 - Còn cần kiểm thử API với RPC giả lập và tình huống reorg/RPC timeout; hiện chưa chạy testnet thật.
-- Trạng thái: đang triển khai trên nhánh `feat/audit-verification-reconciliation`, PR tiếp theo sẽ được tạo sau khi CI xác nhận.
+- Trạng thái: đã merge vào `main` qua PR #37 (commit `ac6d9b1`); CI run #50793861281 thành công ở Backend, Frontend và Blockchain; Backend 48/48 tests. Đây là đối soát do Admin chủ động gọi, chưa có worker định kỳ tự động.
