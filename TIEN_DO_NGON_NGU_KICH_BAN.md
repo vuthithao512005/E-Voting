@@ -207,3 +207,12 @@ Mỗi khi hoàn thành một đầu việc:
 - Kiểm tra danh sách trang hợp lệ theo vai trò ADMIN/STUDENT; nếu trang đã lưu không thuộc quyền truy cập của tài khoản hiện tại thì chuyển về **Tổng quan**.
 - Khi đăng xuất, xóa khóa trang đã lưu để không mang trạng thái điều hướng sang tài khoản khác.
 - Chỉ lưu tên trang; không lưu token, dữ liệu cá nhân, lá phiếu hoặc lựa chọn ứng viên bổ sung vào khóa này.
+
+
+## 3.12. Tự cập nhật trạng thái thời gian bỏ phiếu trên giao diện
+
+- Giao diện cập nhật đồng hồ nội bộ mỗi 15 giây khi người dùng giữ trang mở.
+- Các khu vực Tổng quan sinh viên, Chi tiết cuộc bầu cử và Lá phiếu dùng cùng mốc thời gian cập nhật để tự chuyển trạng thái khi đến `startAt` hoặc `endAt`, không yêu cầu tải lại trang.
+- Backend vẫn là nơi quyết định cuối cùng: API chỉ nhận phiếu trong cửa sổ thời gian `[startAt, endAt)`; đồng hồ Frontend chỉ phục vụ hiển thị và trải nghiệm.
+- Phạm vi thay đổi: `frontend/src/App.tsx`; không thay đổi API, database hoặc Smart Contract.
+- Trạng thái: đã triển khai trên nhánh `fix/voting-window-live-refresh`, PR #31; chờ GitHub Actions xác nhận build.
