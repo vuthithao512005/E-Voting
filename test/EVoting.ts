@@ -69,6 +69,32 @@ describe("EVoting", function () {
     expect(election.status).to.equal(0n);
   });
 
+  it("keeps eligible voter counts correct when eligibility is repeated or revoked", async function () {
+    const { contract, voter, other } = await createDraftElection();
+
+    await expect(
+      contract.setEligibility(1n, "0x0000000000000000000000000000000000000000", true)
+    ).to.be.revertedWithCustomError(contract, "InvalidVoter");
+
+    await contract.setEligibility(1n, voter.address, true);
+    await contract.setEligibility(1n, voter.address, true);
+    await contract.setEligibility(1n, other.address, true);
+    expect((await contract.getElection(1n)).eligibleVoterCount).to.equal(2n);
+
+    await contract.setEligibility(1n, voter.address, false);
+    await contract.setEligibility(1n, voter.address, false);
+    expect(await contract.isEligible(1n, voter.address)).to.equal(false);
+    expect((await contract.getElection(1n)).eligibleVoterCount).to.equal(1n);
+
+    await contract.setEligibility(1n, voter.address, true);
+    expect(await contract.isEligible(1n, voter.address)).to.equal(true);
+    expect((await contract.getElection(1n)).eligibleVoterCount).to.equal(2n);
+
+    await expect(
+      contract.setEligibility(999n, voter.address, true)
+    ).to.be.revertedWithCustomError(contract, "InvalidElection");
+  });
+
   it("requires at least one candidate and one eligible voter before opening", async function () {
     const { contract, startAt } = await createDraftElection();
     await networkHelpers.time.increaseTo(Number(startAt));
