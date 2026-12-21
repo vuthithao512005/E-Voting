@@ -7,7 +7,7 @@ import {
 
 export type PendingAuditAnchor = {
   id: string;
-  status: "PENDING" | "CONFIRMED";
+  status: "PENDING" | "CONFIRMED" | "FAILED";
   electionRef: string;
   commitment: string;
   chainId: bigint;
