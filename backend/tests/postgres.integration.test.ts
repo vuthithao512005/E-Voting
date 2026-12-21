@@ -988,6 +988,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
         headers: { authorization: "Bearer " + openingAdminToken }
       });
       assert.equal(resultsResponse.status, submitVote ? 200 : 403);
+      const studentResultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results", {
+        headers: { authorization: "Bearer " + token }
+      });
+      assert.equal(studentResultsResponse.status, 403);
+      const anonymousResultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results");
+      assert.equal(anonymousResultsResponse.status, 401);
       const [resultRuleSet, resultVersion, resultExecution] = await Promise.all([
         prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: resultElection.id } }),
         prisma.ruleVersion.findFirst({ where: { ruleSet: { electionId: resultElection.id } }, orderBy: { version: "desc" } }),
@@ -1002,6 +1008,9 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       if (submitVote) {
         const resultBody = await resultsResponse.json() as { data?: { summary?: { totalVotes?: number } } };
         assert.equal(resultBody.data?.summary?.totalVotes, 1);
+        assert.equal(resultBody.data?.summary?.participationCount, 1);
+        assert.equal((resultBody.data as any)?.participations, undefined);
+        assert.equal(JSON.stringify(resultBody.data).includes(student.studentCode), false);
       }
     };
     await runResultScenario("PASS", true);
