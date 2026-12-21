@@ -311,6 +311,61 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(await prisma.voteParticipation.count({ where: { electionId: ineligibleElection.id } }), 0);
     assert.equal(await prisma.ballot.count({ where: { electionId: ineligibleElection.id } }), 0);
 
+    // A failure while inserting the anonymous ballot must roll back the participation receipt too.
+    const rollbackVoteElection = await prisma.election.create({
+      data: {
+        title: "Vote Atomicity Rollback " + suffix,
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 60_000),
+        status: "OPEN",
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(rollbackVoteElection.id);
+    const rollbackVoteCandidate = await prisma.candidate.create({
+      data: {
+        electionId: rollbackVoteElection.id,
+        candidateCode: "CAND-ROLLBACK",
+        fullName: "Vote Rollback Candidate"
+      }
+    });
+    await prisma.eligibility.create({
+      data: { electionId: rollbackVoteElection.id, studentId: student.id }
+    });
+
+    let voteRollbackTriggerName = "it_fail_ballot_" + suffix.replace(/-/g, "");
+    let voteRollbackFunctionName = "it_fail_ballot_fn_" + suffix.replace(/-/g, "");
+    await prisma.$executeRawUnsafe(
+      `CREATE FUNCTION "${voteRollbackFunctionName}"() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN IF NEW."electionId" = ''${rollbackVoteElection.id}''::uuid THEN RAISE EXCEPTION ''INTENTIONAL_BALLOT_INSERT_FAILURE''; END IF; RETURN NEW; END;'`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER "${voteRollbackTriggerName}" BEFORE INSERT ON "Ballot" FOR EACH ROW EXECUTE FUNCTION "${voteRollbackFunctionName}"()`
+    );
+    try {
+      const failedBallotResponse = await fetch(
+        "http://127.0.0.1:" + address.port + "/api/elections/" + rollbackVoteElection.id + "/vote",
+        {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({ candidateId: rollbackVoteCandidate.id })
+        }
+      );
+      assert.equal(failedBallotResponse.status, 500);
+      assert.equal(
+        await prisma.voteParticipation.count({ where: { electionId: rollbackVoteElection.id, studentId: student.id } }),
+        0,
+        "A failed Ballot insert must roll back VoteParticipation."
+      );
+      assert.equal(
+        await prisma.ballot.count({ where: { electionId: rollbackVoteElection.id } }),
+        0,
+        "A failed vote transaction must not leave a partial ballot."
+      );
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS "${voteRollbackTriggerName}" ON "Ballot"`);
+      await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${voteRollbackFunctionName}"()`);
+    }
+
     // Verify rule snapshot and execution persistence against PostgreSQL, not a mock.
     const persistedRule = await prisma.rule.create({
       data: {
