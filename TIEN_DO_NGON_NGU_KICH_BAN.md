@@ -671,7 +671,7 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 
 - CI #557 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration và Browser E2E đều thành công.
 - PostgreSQL integration test xác nhận ba API bulk import: sinh viên (dòng hợp lệ, mã trùng không phân biệt hoa/thường, lớp không tồn tại, bcrypt), cuộc bầu cử (thời gian kết thúc không hợp lệ) và ứng viên (mã trùng khác kiểu chữ).
-- Bổ sung kiểm thử bảo mật cho API nhập sinh viên: không JWT phải bị 401, tài khoản STUDENT phải bị 403, Admin gửi danh sách rỗng phải bị 400. Test và tài liệu đã commit; CI #559 đang chờ kết quả.
+- Bổ sung kiểm thử bảo mật cho API nhập sinh viên: không JWT phải bị 401, tài khoản STUDENT phải bị 403, Admin gửi danh sách rỗng phải bị 400. Test và tài liệu đã commit; CI #559 PASS 5/5.
 - **Tiến độ giai đoạn 2:** 96%. **Giai đoạn 8:** 86%. **Tổng thể ước tính:** 85,3% theo trung bình 8 giai đoạn.
 
 
@@ -679,7 +679,7 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 
 - Thay bảng mô tả nhiều dòng bằng một dòng hướng dẫn gồm thứ tự cột, giới hạn nhập và định dạng Excel/CSV được hỗ trợ.
 - Giữ nguyên file mẫu, xem trước tối đa 10 dòng và kiểm tra lỗi dữ liệu theo từng dòng.
-- **Trạng thái:** đã commit giao diện; chờ CI frontend và Browser E2E xác nhận.
+- **Trạng thái:** đã commit giao diện; CI #563 PASS 5/5.
 
 
 ## 3.60. Bổ sung Browser E2E cho nhập Rules CSV
@@ -688,4 +688,14 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Kiểm tra Frontend đọc file, hiển thị xem trước, gửi POST `/api/rules/bulk` bằng JWT Admin thật và nhận summary 1 dòng hợp lệ/0 lỗi.
 - Đọc lại catalog Rules từ Backend/PostgreSQL để xác nhận luật được lưu; sau đó xóa mềm luật tạm bằng API để database CI không bị tích lũy dữ liệu kiểm thử.
 - Bổ sung checklist RULE-CSV-E2E-01 đến 03 trong `docs/TESTING.md`.
-- **Trạng thái:** đã thêm kịch bản; chờ CI Browser E2E xác nhận.
+- **Trạng thái:** CI #565 và #566 PASS 5/5; luồng Rules CSV đã được xác nhận trên Chromium/PostgreSQL.
+
+
+## 3.61. Mở rộng Browser E2E cho ba luồng bulk import chính
+
+- Bổ sung kiểm thử trình duyệt Admin nhập CSV UTF-8 có BOM tại ba trang Sinh viên, Cuộc bầu cử và Ứng viên.
+- Sinh viên: đọc header tiếng Việt, xem trước một dòng, gọi API bulk thật, kiểm tra summary 1/1 và xác minh bản ghi trong PostgreSQL; xóa tài khoản tạm sau khi kiểm tra.
+- Cuộc bầu cử: nhập một cuộc bầu cử DRAFT với thời gian ISO 8601 có múi giờ; xác nhận API trả ID bản ghi đã tạo.
+- Ứng viên: chọn cuộc bầu cử DRAFT vừa nhập, đọc CSV, gửi đúng endpoint gắn ứng viên vào election; đọc lại danh sách để xác minh ứng viên đã lưu.
+- Dọn cuộc bầu cử DRAFT tạm qua API sau khi xác minh; việc xóa election sẽ dọn luôn candidate liên quan. Không tác động cuộc bầu cử E2E bỏ phiếu chính.
+- **Trạng thái:** đã thêm test và checklist CSV-BULK-UI-01 đến 03; chờ CI xác nhận.
