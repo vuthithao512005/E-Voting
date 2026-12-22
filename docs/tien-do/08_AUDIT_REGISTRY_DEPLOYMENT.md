@@ -83,3 +83,9 @@ Sau khi cấu hình, khởi động lại Backend. Worker chỉ hoạt động k
 - Commitment không chứng minh quy trình kiểm phiếu đúng, không cung cấp ZKP và không làm prototype bỏ phiếu hiện tại trở thành ẩn danh.
 - Worker đã có logic kiểm tra canonical block hash và hạ trạng thái khi receipt biến mất, nhưng vẫn cần integration test tạo reorg thực tế trên local chain/testnet, kiểm thử RPC timeout và review threat model trước khi dùng cho môi trường thật.
 - Production cần KMS/HSM hoặc secret manager phù hợp để bảo vệ publisher key và AES key; phải có quy trình backup/rotation.
+
+
+## Cập nhật 22/12/2026 – Kiểm tra cấu hình môi trường
+- Backend env schema từ chối CORS wildcard/path; production chỉ chấp nhận HTTPS origins.
+- Audit Reader yêu cầu đủ 4 biến RPC/chain/address/code hash; Publisher yêu cầu thêm private key và AES key.
+- CI #623 PASS 5/5, bao gồm env schema tests và Audit Integration với cấu hình đầy đủ.
