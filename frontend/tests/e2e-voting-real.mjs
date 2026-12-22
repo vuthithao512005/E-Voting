@@ -179,6 +179,42 @@ try {
   assert.equal(resultBody.data.summary.participationCount, 1);
   assert.equal(resultBody.data.candidates[0].votes, 1);
   console.log("PASS real Admin close-and-results workflow: close through UI and verify published aggregate results");
+
+  await adminPage.getByRole("heading", { name: "Kiểm toán Blockchain" }).waitFor();
+  await adminPage.getByRole("button", { name: "Tạo và neo commitment" }).waitFor();
+  adminPage.once("dialog", dialog => dialog.accept());
+  const anchorResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections/" + adminCreatedElectionId + "/audit-anchor" &&
+    response.request().method() === "POST"
+  );
+  await adminPage.getByRole("button", { name: "Tạo và neo commitment" }).click();
+  const anchorResponse = await anchorResponsePromise;
+  assert.equal(anchorResponse.status(), 200, "Admin UI must publish the result commitment to the disposable Hardhat chain.");
+  await adminPage.getByText("Đã xác nhận trên Blockchain", { exact: true }).waitFor({ timeout: 15000 });
+
+  const anchorReadResponse = await adminPage.request.get(apiUrl + "/api/elections/" + adminCreatedElectionId + "/audit-anchor", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(anchorReadResponse.status(), 200);
+  const anchorReadBody = await anchorReadResponse.json();
+  assert.equal(anchorReadBody.data.status, "CONFIRMED");
+  assert.ok(anchorReadBody.data.transactionHash);
+  assert.ok(!("encryptedVerificationData" in anchorReadBody.data), "Audit API must not expose encrypted verification payload.");
+
+  const verifyResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections/" + adminCreatedElectionId + "/audit-anchor/verify" &&
+    response.request().method() === "GET"
+  );
+  await adminPage.getByRole("button", { name: "Xác minh commitment" }).click();
+  const verifyResponse = await verifyResponsePromise;
+  assert.equal(verifyResponse.status(), 200);
+  const verifyBody = await verifyResponse.json();
+  assert.equal(verifyBody.data.verified, true);
+  assert.equal(verifyBody.data.offChainValid, true);
+  assert.equal(verifyBody.data.onChainMatches, true);
+  await adminPage.getByText("Commitment hợp lệ và đã được xác nhận trên Blockchain.", { exact: true }).waitFor();
+  await adminPage.getByText("Đã xác minh", { exact: true }).waitFor();
+  console.log("PASS real Admin Blockchain audit workflow: publish commitment, read confirmed anchor, verify off-chain and on-chain match");
 } finally {
   await adminPage.close();
   await browser.close();
