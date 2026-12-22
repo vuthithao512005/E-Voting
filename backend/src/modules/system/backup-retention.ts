@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const BACKUP_FILE_PATTERN = /^evoting-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z\\.dump$/;
+const BACKUP_FILE_PATTERN = /^evoting-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.dump$/;
 
 async function sha256File(filePath: string): Promise<string> {
   const hash = createHash("sha256");
@@ -75,8 +75,7 @@ export async function finalizeBackupFile(temporaryPath: string, finalPath: strin
 /** Refuse restore when the checksum sidecar is missing, malformed, or mismatched. */
 export async function verifyBackupChecksum(backupPath: string): Promise<string> {
   const checksumPath = backupPath + ".sha256";
-  const expected = (await import("node:fs/promises")).readFile(checksumPath, "utf8");
-  const expectedDigest = (await expected).trim();
+  const expectedDigest = (await readFile(checksumPath, "utf8")).trim();
   if (!/^[a-f0-9]{64}$/i.test(expectedDigest)) {
     throw new Error("File checksum backup khong hop le.");
   }
