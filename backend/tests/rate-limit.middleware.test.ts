@@ -72,3 +72,30 @@ test("rate limiter rejects invalid configuration", () => {
   assert.throws(() => createRateLimiter({ windowMs: 0, maxRequests: 1 }));
   assert.throws(() => createRateLimiter({ windowMs: 1_000, maxRequests: 0 }));
 });
+
+
+test("rate limiter does not evict active clients when the tracking capacity is full", () => {
+  const limiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 1,
+    maxTrackedClients: 1,
+    now: () => 1_000
+  });
+
+  assert.equal(invoke(limiter, "192.0.2.20").nextCalled, true);
+
+  const capacityBlocked = invoke(limiter, "192.0.2.21");
+  assert.equal(capacityBlocked.statusCode, 503);
+  assert.equal(capacityBlocked.headers.get("retry-after"), "60");
+
+  // The first client's counter remains intact instead of being evicted.
+  assert.equal(invoke(limiter, "192.0.2.20").statusCode, 429);
+});
+
+test("rate limiter rejects an invalid client tracking capacity", () => {
+  assert.throws(() => createRateLimiter({
+    windowMs: 1_000,
+    maxRequests: 1,
+    maxTrackedClients: 0
+  }));
+});
