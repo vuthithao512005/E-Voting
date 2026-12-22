@@ -357,3 +357,13 @@ Các test gọi Express HTTP API với JWT Admin và xác minh dữ liệu trự
 
 - Hướng dẫn nhập Excel/CSV hiển thị một dòng: thứ tự cột, giới hạn số dòng và định dạng tệp hỗ trợ.
 - Giữ chức năng tải file mẫu, xem trước dữ liệu và thông báo lỗi theo từng dòng.
+
+
+## Checklist — Nhập Rules CSV qua trình duyệt (2026-12-22)
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| RULE-CSV-E2E-01 | Admin mở Quản lý Rules, chọn Tạo luật mới và tải CSV UTF-8 có BOM | Frontend đọc đúng tiêu đề tiếng Việt và xem trước 1 quy tắc | Đã thêm Browser E2E, chờ CI |
+| RULE-CSV-E2E-02 | Admin xác nhận nhập quy tắc từ CSV | API thật trả tổng 1, nhập 1, lỗi 0; quy tắc xuất hiện trong catalog PostgreSQL | Đã thêm Browser E2E, chờ CI |
+| RULE-CSV-E2E-03 | Dọn dữ liệu kiểm thử sau khi xác minh | Quy tắc E2E được xóa mềm qua API Admin; không để lại luật hoạt động trong database CI | Đã thêm Browser E2E, chờ CI |
+
