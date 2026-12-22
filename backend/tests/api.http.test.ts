@@ -175,10 +175,11 @@ test("login route applies rate limiting before credential validation", async () 
       body: JSON.stringify({})
     });
     await response.arrayBuffer();
-    responses.push({ status: response.status, retryAfter: response.headers.get("retry-after") });
+    responses.push({ status: response.status, retryAfter: response.headers.get("retry-after"), cacheControl: response.headers.get("cache-control") });
   }
 
   const limited = responses.filter(response => response.status === 429);
   assert.ok(limited.length > 0, "excess login requests must receive HTTP 429");
   assert.ok(limited.every(response => Number(response.retryAfter) > 0));
+  assert.ok(limited.every(response => /no-store/i.test(response.cacheControl || "")));
 });
