@@ -69,6 +69,36 @@ test("login rejects a request with missing credentials before database access", 
   assert.equal(response.body.message, "Du lieu dang nhap khong hop le.");
 });
 
+
+test("protected APIs reject correctly signed JWTs with missing expiration or invalid role", async () => {
+  const noExpiry = jwt.sign(
+    { studentCode: "SV-NO-EXP", role: "STUDENT" },
+    env.JWT_SECRET,
+    { subject: "00000000-0000-4000-8000-000000000099" }
+  );
+  const invalidRole = jwt.sign(
+    { studentCode: "SV-INVALID-ROLE", role: "ROOT" },
+    env.JWT_SECRET,
+    { subject: "00000000-0000-4000-8000-000000000098", expiresIn: "5m" }
+  );
+
+  const noExpiryResponse = await request("/api/elections", { token: noExpiry });
+  const invalidRoleResponse = await request("/api/elections", { token: invalidRole });
+
+  assert.equal(noExpiryResponse.status, 401);
+  assert.equal(invalidRoleResponse.status, 401);
+});
+
+test("protected APIs reject correctly signed JWTs without a subject", async () => {
+  const token = jwt.sign(
+    { studentCode: "SV-NO-SUBJECT", role: "STUDENT" },
+    env.JWT_SECRET,
+    { expiresIn: "5m" }
+  );
+  const response = await request("/api/elections", { token });
+  assert.equal(response.status, 401);
+});
+
 test("student and class management APIs reject unauthenticated requests", async () => {
   const studentResponse = await request("/api/students");
   const classResponse = await request("/api/classes");
