@@ -81,3 +81,15 @@ Middleware `securityHeaders` thiết lập thêm:
 - `Expires: 0`: đánh dấu response hết hạn ngay lập tức.
 
 Các header được áp dụng toàn bộ response qua Express middleware, bao gồm response thành công và lỗi. Đã bổ sung unit test kiểm tra header và HTTP integration test kiểm tra cả endpoint health lẫn endpoint bị từ chối quyền. Đây là biện pháp giảm lưu vết dữ liệu nhạy cảm ở cache, không phải cơ chế xóa dữ liệu đã lưu trước đó.
+
+
+## Giới hạn request đăng nhập
+
+Route `POST /api/auth/login` được bảo vệ bởi `loginRateLimiter`:
+
+- Tối đa 10 request từ cùng IP trong 15 phút.
+- Khi vượt ngưỡng, trả HTTP 429 và header `Retry-After`; handler xác thực không được gọi.
+- Bộ đếm tách theo IP và tự hết hiệu lực sau cửa sổ thời gian.
+- Unit tests kiểm tra ngưỡng, IP độc lập, reset cửa sổ và cấu hình không hợp lệ.
+
+**Giới hạn:** Đây là limiter process-local, không đồng bộ giữa nhiều Backend replicas và bị reset khi tiến trình khởi động lại. Khi triển khai nhiều replicas, cần chuyển sang Redis hoặc API gateway limiter dùng chung. Hiện không bật `trust proxy`; nếu đặt Backend sau reverse proxy, cần cấu hình proxy tin cậy theo đúng dải IP triển khai trước khi dựa vào `req.ip`. Cần theo dõi false positive để tránh khóa nhầm người dùng chung mạng.
