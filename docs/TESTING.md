@@ -447,3 +447,19 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 
 - API tạo luật cũng chỉ chấp nhận số hữu hạn; thao tác duyệt liên kết nhóm để phát hiện vòng lặp bị giới hạn độ sâu 8 và tối đa 200 nhóm.
 - **Trạng thái:** đã bổ sung mã và unit tests; chờ CI xác nhận.
+
+
+### AUTH-JWT-01 — Token ký hợp lệ nhưng thiếu exp
+- Kỳ vọng: HTTP 401; không gọi next.
+
+### AUTH-JWT-02 — Token có role không thuộc ADMIN/STUDENT
+- Kỳ vọng: HTTP 401; không gán danh tính không hợp lệ vào request.
+
+### AUTH-JWT-03 — Token thiếu subject
+- Kỳ vọng: HTTP 401.
+
+### AUTH-JWT-04 — Token có studentCode rỗng
+- Kỳ vọng: HTTP 401.
+
+- Middleware chỉ cho phép JWT HS256 và kiểm tra đầy đủ subject, studentCode, role, expiration trước khi gắn req.user.
+- **Trạng thái:** đã thêm test; chờ CI.
