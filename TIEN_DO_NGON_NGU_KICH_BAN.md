@@ -706,6 +706,7 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Đặt giới hạn cấu trúc Rules Engine: tối đa 8 cấp lồng nhau, 50 mục trực tiếp trong một nhóm và 200 nhóm trong một cây tải từ PostgreSQL.
 - Bộ đánh giá evaluateRuleTree từ chối theo cơ chế fail-closed khi cây vượt giới hạn, có node không hợp lệ, toán tử không hỗ trợ hoặc nhóm rỗng; tránh đệ quy không giới hạn từ snapshot/cấu trúc cũ.
 - loadRuleGroupTree kiểm tra vòng lặp, độ sâu, tổng số nhóm và số mục trực tiếp trước khi tiếp tục tải cây.
-- Thêm 6 unit tests cho quá độ sâu, quá số mục, quá 200 nhóm và snapshot sai cấu trúc.
-- Không thay đổi phần trăm tiến độ; chỉ cập nhật sau khi CI xác nhận.
-- **Trạng thái:** đã thêm mã và test; chờ CI.
+- Thêm 6 unit tests cho quá độ sâu, quá số mục, quá 200 nhóm và snapshot sai cấu trúc; CI #570 đã PASS 5/5 trên commit `d169042`.
+- Bổ sung kiểm tra ngay tại API cập nhật liên kết nhóm: từ chối trước khi ghi DB nếu cây kết quả vượt 8 cấp, vượt 200 nhóm hoặc tạo vòng lặp; vẫn giữ giới hạn 50 mục trực tiếp.
+- Thêm 3 unit tests cho validator cấu trúc trước khi lưu và cập nhật checklist RULE-LIMIT-07 đến 09 trong `docs/TESTING.md`.
+- **Trạng thái:** phần giới hạn khi tải/đánh giá đã được CI #570 xác nhận; phần kiểm tra trước khi lưu vừa bổ sung, đang chờ CI mới.
