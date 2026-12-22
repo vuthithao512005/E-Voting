@@ -89,3 +89,11 @@ Sau khi cấu hình, khởi động lại Backend. Worker chỉ hoạt động k
 - Backend env schema từ chối CORS wildcard/path; production chỉ chấp nhận HTTPS origins.
 - Audit Reader yêu cầu đủ 4 biến RPC/chain/address/code hash; Publisher yêu cầu thêm private key và AES key.
 - CI #623 PASS 5/5, bao gồm env schema tests và Audit Integration với cấu hình đầy đủ.
+
+## Cổng an toàn cho workflow Sepolia
+
+- Workflow deploy chỉ chạy job khi được dispatch từ branch `main` và người vận hành nhập chính xác `DEPLOY_AUDIT_REGISTRY_TO_SEPOLIA`.
+- Job gắn với GitHub Environment `sepolia`; cần cấu hình environment secrets và reviewer/approval protection trong repository settings trước khi dùng.
+- CI kiểm tra tĩnh các điều kiện main-only, confirmation, environment và chain ID 11155111; CI không tự gửi giao dịch lên Sepolia.
+- Sau khi deploy, artifact lưu metadata contract, chain ID, địa chỉ, runtime code hash, transaction hash và block number. Không lưu private key hoặc RPC secret vào artifact.
+- Đây là cổng giảm rủi ro thao tác nhầm, không thay thế review mã nguồn, kiểm tra địa chỉ/bytecode trên explorer và quy trình phê duyệt triển khai.
