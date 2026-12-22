@@ -3,6 +3,7 @@ import { access, realpath } from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { verifyBackupChecksum } from "../src/modules/system/backup-retention.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -26,6 +27,7 @@ async function main() {
   const requestedFile = await realpath(path.resolve(process.cwd(), backupFile));
   if (!requestedFile.startsWith(backupDirectory + path.sep)) throw new Error("Chi cho phep restore file nam trong thu muc backend/backups.");
   await access(requestedFile);
+  await verifyBackupChecksum(requestedFile);
   await execFileAsync("pg_restore", ["--list", requestedFile], { env, windowsHide: true, timeout: 60000, maxBuffer: 10 * 1024 * 1024 });
   process.stdout.write("Canh bao: database '" + databaseName + "' se bi ghi de bang noi dung backup.\n");
   await execFileAsync("pg_restore", ["--clean", "--if-exists", "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction", "--dbname", databaseName, requestedFile], { env, windowsHide: true, timeout: 600000, maxBuffer: 10 * 1024 * 1024 });
