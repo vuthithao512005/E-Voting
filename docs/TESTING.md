@@ -425,3 +425,13 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Tạo nhóm NOT đã lưu với hai mục con.
 - Kỳ vọng: bộ tải từ chối cấu trúc; NOT chỉ được có đúng một toán hạng. **CI PASS 5/5 (run #584).**
 
+
+
+### RULE-TREE-04 — Bộ đánh giá gặp toán hạng có cả luật và nhóm con
+- Truyền cây nhóm AND có một mục đồng thời chứa `rule` và `childGroup`.
+- Kỳ vọng: bộ đánh giá từ chối toán hạng mơ hồ, không tự chọn một nhánh.
+
+### RULE-TREE-05 — NOT gặp toán hạng có cả luật và nhóm con
+- Truyền cây nhóm NOT có một mục đồng thời chứa `rule` và `childGroup`.
+- Kỳ vọng: NOT fail-closed, không phủ định kết quả của một toán hạng mơ hồ.
+
