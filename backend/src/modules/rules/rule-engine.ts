@@ -68,10 +68,12 @@ function compareCondition(left: unknown, operator: string, right: unknown): bool
   // Fail closed: missing context must never satisfy NOT_EQUALS or NOT_IN.
   if (left === undefined || left === null) return false;
   switch (operator) {
-    case "EQUALS": return left === right;
-    case "NOT_EQUALS": return left !== right;
-    case "IN": return Array.isArray(right) && right.includes(left);
-    case "NOT_IN": return Array.isArray(right) && !right.includes(left);
+    // Rule fields are numeric. Reject malformed persisted snapshots instead of
+    // allowing strings, NaN, Infinity, or non-finite list members to satisfy a rule.
+    case "EQUALS": return typeof left === "number" && Number.isFinite(left) && typeof right === "number" && Number.isFinite(right) && left === right;
+    case "NOT_EQUALS": return typeof left === "number" && Number.isFinite(left) && typeof right === "number" && Number.isFinite(right) && left !== right;
+    case "IN": return typeof left === "number" && Number.isFinite(left) && Array.isArray(right) && right.length > 0 && right.every(value => typeof value === "number" && Number.isFinite(value)) && right.includes(left);
+    case "NOT_IN": return typeof left === "number" && Number.isFinite(left) && Array.isArray(right) && right.length > 0 && right.every(value => typeof value === "number" && Number.isFinite(value)) && !right.includes(left);
     case "GREATER_THAN":
       return typeof left === "number" && typeof right === "number" && Number.isFinite(left) && Number.isFinite(right) && left > right;
     case "GREATER_THAN_OR_EQUAL":
