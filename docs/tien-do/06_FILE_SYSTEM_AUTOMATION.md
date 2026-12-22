@@ -84,3 +84,5 @@ Thay đường dẫn dự án và npm bằng đường dẫn thật trên máy. 
 - CI backend chạy backup thật trên PostgreSQL 16 dùng cho kiểm thử, rồi restore vào database tạm riêng; sau thay đổi này bước restore cũng xác minh checksum.
 
 **Lưu ý tương thích:** các file backup tạo trước khi có sidecar không thể restore trực tiếp theo quy tắc mới. Cần tạo sidecar SHA-256 cho file cũ sau khi xác minh nguồn backup, ví dụ PowerShell: `(Get-FileHash .\backups\ten-file.dump -Algorithm SHA256).Hash | Set-Content -NoNewline .\backups\ten-file.dump.sha256`. Không tự tạo checksum cho file không rõ nguồn gốc hoặc đã nghi bị thay đổi.
+
+**Giới hạn bảo mật:** SHA-256 sidecar phát hiện file dump bị hỏng hoặc thay đổi khi sidecar còn nguyên vẹn; nó không phải chữ ký số. Nếu cùng một người có thể sửa cả dump và sidecar thì checksum có thể được tính lại. Production cần lưu bản sao checksum/manifest ở vị trí tách quyền ghi, hoặc dùng chữ ký số/HMAC và kho lưu trữ bất biến.
