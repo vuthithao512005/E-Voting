@@ -134,3 +134,64 @@ test("requireAdmin allows an administrator account", () => {
   assert.equal(response.statusCode, 200);
   assert.equal(next.wasCalled(), true);
 });
+
+
+test("authenticate rejects a correctly signed token without an expiration claim", () => {
+  const token = jwt.sign(
+    { studentCode: "SV001", role: "STUDENT" },
+    secret,
+    { subject: "student-1" }
+  );
+  const response = createResponse();
+  const next = createNext();
+
+  authenticate(createRequest(`Bearer ${token}`), response as unknown as Response, next.next);
+
+  assert.equal(response.statusCode, 401);
+  assert.equal(next.wasCalled(), false);
+});
+
+test("authenticate rejects a correctly signed token with an unsupported role", () => {
+  const token = jwt.sign(
+    { studentCode: "SV001", role: "SUPER_ADMIN" },
+    secret,
+    { subject: "student-1", expiresIn: "5m" }
+  );
+  const response = createResponse();
+  const next = createNext();
+
+  authenticate(createRequest(`Bearer ${token}`), response as unknown as Response, next.next);
+
+  assert.equal(response.statusCode, 401);
+  assert.equal(next.wasCalled(), false);
+});
+
+test("authenticate rejects a correctly signed token without a subject", () => {
+  const token = jwt.sign(
+    { studentCode: "SV001", role: "STUDENT" },
+    secret,
+    { expiresIn: "5m" }
+  );
+  const response = createResponse();
+  const next = createNext();
+
+  authenticate(createRequest(`Bearer ${token}`), response as unknown as Response, next.next);
+
+  assert.equal(response.statusCode, 401);
+  assert.equal(next.wasCalled(), false);
+});
+
+test("authenticate rejects a correctly signed token with an empty student code", () => {
+  const token = jwt.sign(
+    { studentCode: "  ", role: "STUDENT" },
+    secret,
+    { subject: "student-1", expiresIn: "5m" }
+  );
+  const response = createResponse();
+  const next = createNext();
+
+  authenticate(createRequest(`Bearer ${token}`), response as unknown as Response, next.next);
+
+  assert.equal(response.statusCode, 401);
+  assert.equal(next.wasCalled(), false);
+});
