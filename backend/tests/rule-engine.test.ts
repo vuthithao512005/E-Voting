@@ -228,6 +228,62 @@ test("locked election evaluation uses the immutable snapshot and records executi
 });
 
 
+test("NOT fails closed when its nested rule is missing required context", () => {
+  const nested = {
+    operator: "NOT",
+    items: [{
+      executionOrder: 0,
+      rule: {
+        ...passingRule,
+        conditions: [{
+          field: "election.candidateCount",
+          operator: "GREATER_THAN",
+          value: 2,
+          conditionOrder: 0
+        }]
+      }
+    }]
+  };
+  const result = evaluateRuleTree(nested, { election: {} });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("NOT fails closed when its nested group is structurally invalid", () => {
+  const nested = {
+    operator: "NOT",
+    items: [{
+      executionOrder: 0,
+      rule: null,
+      childGroup: { operator: "AND", items: [] }
+    }]
+  };
+  const result = evaluateRuleTree(nested, { election: { candidateCount: 5 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("NOT still passes when a valid nested condition is false", () => {
+  const nested = {
+    operator: "NOT",
+    items: [{
+      executionOrder: 0,
+      rule: {
+        ...passingRule,
+        conditions: [{
+          field: "election.candidateCount",
+          operator: "GREATER_THAN",
+          value: 10,
+          conditionOrder: 0
+        }]
+      }
+    }]
+  };
+  const result = evaluateRuleTree(nested, { election: { candidateCount: 5 } });
+  assert.equal(result.passed, true);
+  assert.equal(result.evaluations.length, 1);
+});
+
 test("rule evaluation fails closed when a group tree exceeds maximum depth", () => {
   let nested: any = { operator: "AND", items: [ruleItem(passingRule)] };
   for (let depth = 1; depth < 9; depth++) {
