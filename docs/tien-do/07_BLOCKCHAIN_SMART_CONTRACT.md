@@ -221,3 +221,11 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Khóa publisher trong job là private key mặc định công khai của Hardhat, chỉ dùng trên node local dùng một lần; không sử dụng Sepolia hoặc secret triển khai thật.
 - Phạm vi hiện tại kiểm tra luồng publish/reconcile thành công. Các kịch bản RPC timeout, reorg, retry fairness vẫn được kiểm tra bằng unit test và Hardhat reorg simulation riêng; chưa thay thế kiểm thử testnet hoặc security review.
 - PR #47 đã merge vào `main` (commit `e823a30`). CI run #50811944613 pass cả 4 job Backend, Frontend, Blockchain và audit-integration.
+
+
+## Kiểm thử reorg xuyên Backend – Hardhat – PostgreSQL
+
+- Mở rộng `backend/tests/audit-blockchain.integration.test.ts`: tạo snapshot Hardhat trước khi publish commitment, publish và xác nhận anchor trong PostgreSQL, sau đó gọi `evm_revert` để loại transaction khỏi local chain.
+- Chạy worker thật với Prisma repository adapter; xác minh receipt biến mất khiến anchor CONFIRMED được hạ về PENDING, đồng thời xóa blockNumber, blockHash và confirmedAt cũ.
+- CI audit-integration run #601 PASS; xác nhận test chạy trên PostgreSQL 16 disposable và Hardhat JSON-RPC local.
+- Đây là kiểm thử reorg mô phỏng có tích hợp Backend/RPC/DB; chưa chứng minh cách xử lý mọi dạng fork/reorg trên Sepolia hoặc mainnet. Vẫn còn kiểm thử testnet, distributed lock/worker multi-replica, KMS/HSM và security review.
