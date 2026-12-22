@@ -23,6 +23,9 @@ export function createRateLimiter(options: RateLimitOptions) {
   if (!Number.isSafeInteger(options.maxRequests) || options.maxRequests < 1) {
     throw new Error("maxRequests must be a positive safe integer.");
   }
+  if (!Number.isSafeInteger(maxTrackedClients) || maxTrackedClients < 1) {
+    throw new Error("maxTrackedClients must be a positive safe integer.");
+  }
 
   return function rateLimit(req: Request, res: Response, next: NextFunction) {
     const currentTime = now();
@@ -30,6 +33,23 @@ export function createRateLimiter(options: RateLimitOptions) {
     let record = attempts.get(clientKey);
 
     if (!record || record.resetAt <= currentTime) {
+      if (!record && attempts.size >= maxTrackedClients) {
+        for (const [key, value] of attempts) {
+          if (value.resetAt <= currentTime) attempts.delete(key);
+        }
+
+        // Never evict an active client's counter to make room for a new IP:
+        // that would let an attacker reset limits by rotating source addresses.
+        if (attempts.size >= maxTrackedClients) {
+          const earliestResetAt = Math.min(...Array.from(attempts.values(), value => value.resetAt));
+          const retryAfterSeconds = Math.max(1, Math.ceil((earliestResetAt - currentTime) / 1000));
+          res.setHeader("Retry-After", String(retryAfterSeconds));
+          return res.status(503).json({
+            message: "Hệ thống đang quá tải. Vui lòng thử lại sau."
+          });
+        }
+      }
+
       record = { count: 0, resetAt: currentTime + options.windowMs };
       attempts.set(clientKey, record);
     }
@@ -43,18 +63,6 @@ export function createRateLimiter(options: RateLimitOptions) {
     }
 
     record.count += 1;
-
-    if (attempts.size > maxTrackedClients) {
-      for (const [key, value] of attempts) {
-        if (value.resetAt <= currentTime) attempts.delete(key);
-      }
-      while (attempts.size > maxTrackedClients) {
-        const oldestKey = attempts.keys().next().value;
-        if (oldestKey === undefined) break;
-        attempts.delete(oldestKey);
-      }
-    }
-
     return next();
   };
 }
