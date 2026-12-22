@@ -36,7 +36,7 @@ try {
   const electionForm = adminPage.locator("form.election-form");
   await electionForm.waitFor({ state: "visible" });
 
-  const startAt = new Date(Date.now() + 60 * 60_000);
+  const startAt = new Date(Date.now() - 60_000);
   const endAt = new Date(Date.now() + 2 * 60 * 60_000);
   await electionForm.getByLabel("Tên cuộc bầu cử").fill("Browser E2E Admin Created Election");
   await electionForm.getByLabel("Mô tả").fill("Kiểm thử tạo cuộc bầu cử qua giao diện Admin.");
@@ -63,13 +63,23 @@ try {
   assert.equal(createdElection.candidates[0].candidateCode, "STUDENT_E2E");
   assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
 
+  const openElectionResponse = await adminPage.request.patch(apiUrl + "/api/elections/" + createdElection.id + "/status", {
+    headers: { authorization: "Bearer " + adminToken },
+    data: { status: "OPEN" }
+  });
+  assert.equal(openElectionResponse.status(), 200, "Admin must be able to open the prepared election.");
+  assert.equal((await openElectionResponse.json()).data.status, "OPEN");
+
   const adminElectionList = await adminPage.request.get(apiUrl + "/api/elections", {
     headers: { authorization: "Bearer " + adminToken }
   });
   assert.equal(adminElectionList.status(), 200);
   const adminElectionBody = await adminElectionList.json();
-  assert.ok(adminElectionBody.data.some(item => item.id === createdElection.id), "Created election must be present in the persisted election list.");
-  console.log("PASS real Admin election creation: login, candidate selection, voter eligibility, PostgreSQL persistence");
+  const persistedElection = adminElectionBody.data.find(item => item.id === createdElection.id);
+  assert.ok(persistedElection, "Created election must be present in the persisted election list.");
+  assert.equal(persistedElection.status, "OPEN");
+  assert.equal(persistedElection.eligibleVoterCountSnapshot, 1, "Opening must lock the eligible-voter snapshot.");
+  console.log("PASS real Admin election workflow: create, select candidate/voters, open election, persist locked voter snapshot");
 } finally {
   await adminPage.close();
 }
