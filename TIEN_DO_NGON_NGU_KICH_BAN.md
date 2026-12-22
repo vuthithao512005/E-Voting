@@ -600,3 +600,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Đã sửa `frontend/tests/e2e-voting-real.mjs`: nhấn nút **Hoàn tất**, chờ dialog biên nhận chuyển sang hidden, sau đó mới mở Lịch sử và xác nhận biên nhận hiển thị.
 - Chỉ thay đổi test, không thay đổi nghiệp vụ bỏ phiếu hoặc dữ liệu ứng dụng.
 - **Trạng thái:** đã đẩy commit `bb9a579` lên nhánh PR #73; chờ CI chạy lại. PR chưa merge.
+
+
+## 3.52. Kiểm thử Admin tạo cuộc bầu cử bằng giao diện thật
+
+- Mở rộng Browser E2E trên PostgreSQL để đăng nhập Admin bằng JWT thật và chờ danh sách sinh viên tải xong.
+- Thực hiện qua giao diện: tạo cuộc bầu cử, nhập thời gian, chọn ứng viên, chọn cử tri đủ điều kiện.
+- Xác minh HTTP 201, trạng thái DRAFT, dữ liệu ứng viên, số cử tri và sự tồn tại của cuộc bầu cử qua API danh sách.
+- Fixture được làm sạch cuộc bầu cử cùng tên trước mỗi lần chạy để tránh dữ liệu trùng.
+- **Trạng thái:** đã đẩy lên nhánh PR #73; chờ CI. Luồng Student bỏ phiếu thật vẫn giữ nguyên và chạy sau phần Admin.
