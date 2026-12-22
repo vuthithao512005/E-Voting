@@ -34,7 +34,7 @@ jobs:
       - name: Verify Sepolia deployment is manually gated and main-only
         shell: bash
         run: |
-          DEPLOY_WORKFLOW="../.github/workflows/deploy-audit-registry-sepolia.yml"
+          DEPLOY_WORKFLOW=".github/workflows/deploy-audit-registry-sepolia.yml"
           grep -Fq "type: string" "$DEPLOY_WORKFLOW"
           grep -Fq "DEPLOY_AUDIT_REGISTRY_TO_SEPOLIA" "$DEPLOY_WORKFLOW"
           grep -Fq "github.ref == 'refs/heads/main'" "$DEPLOY_WORKFLOW"
