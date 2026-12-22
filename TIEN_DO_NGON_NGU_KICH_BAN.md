@@ -729,3 +729,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Bổ sung ba ca RULE-TREE-01..03 trong `docs/TESTING.md`.
 - CI #584 PASS 5/5; Backend build và toàn bộ test thành công, Browser E2E hoàn tất luồng Admin/Student, Audit Integration và Blockchain đều đạt.
 - **Trạng thái:** hoàn tất kiểm tra tính toàn vẹn cây nhóm luật đã lưu.
+
+
+## 3.65. Từ chối toán hạng mơ hồ trong bộ đánh giá Rules Engine
+
+- Gia cố `evaluateRuleTree` và bước preflight của NOT: mỗi toán hạng phải là chính xác một luật hoặc một nhóm con.
+- Từ chối dữ liệu snapshot/cây đánh giá có đồng thời `rule` và `childGroup`, hoặc không có cả hai; không âm thầm ưu tiên một nhánh.
+- Bổ sung hai unit test cho nhóm AND và NOT với toán hạng mơ hồ; thêm RULE-TREE-04..05 vào checklist.
+- **Trạng thái:** đã commit mã, kiểm thử và tài liệu; chờ CI xác nhận.
