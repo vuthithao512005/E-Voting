@@ -19,7 +19,7 @@
 | Method | Endpoint | Quyền | Mục đích / status chính |
 |---|---|---|---|
 | POST | /login | Công khai | Đăng nhập; 200, 400 dữ liệu sai, 401 thông tin không đúng. |
-| GET | /me | JWT | Lấy tài khoản hiện tại; 200, 401, 404. |
+| GET | /me | JWT | Lấy tài khoản hiện tại; 200, 401, 404. |\n| PATCH | /me/profile | JWT | Cập nhật họ tên/email; 200, 400 validation, 409 email trùng. |\n| PATCH | /me/password | JWT | Đổi mật khẩu sau khi xác minh mật khẩu hiện tại; 200, 400 dữ liệu/mật khẩu sai. |
 
 ### Students – /api/students (ADMIN)
 | Method | Endpoint | Mục đích / status chính |
@@ -52,7 +52,7 @@
 | POST | /:id/candidates | ADMIN | Thêm ứng viên. |
 | PATCH | /:id/candidates/:candidateId | ADMIN | Cập nhật ứng viên. |
 | DELETE | /:id/candidates/:candidateId | ADMIN | Xóa ứng viên. |
-| GET | /:id/eligibility/me | JWT | Kiểm tra quyền tham gia của tài khoản hiện tại. |
+| GET | /my/participations | JWT | Lịch sử tham gia và mã biên nhận; không trả candidateId. |\n| GET | /:id/eligibility/me | JWT | Kiểm tra quyền tham gia của tài khoản hiện tại. |
 | POST | /:id/vote | JWT | Gửi phiếu; kiểm tra điều kiện, trạng thái và chống bỏ phiếu trùng. |
 | GET | /:id/results | ADMIN | Lấy kết quả tổng hợp theo trạng thái nghiệp vụ. |
 | GET | /:id/eligibility | ADMIN | Danh sách người đủ điều kiện. |
@@ -145,3 +145,9 @@ try { Invoke-RestMethod "$base/api/students" -Headers @{ Authorization = "Bearer
 - Sau khi trạng thái chuyển sang `OPEN`, API từ chối thêm/sửa/xóa ứng viên, nhập ứng viên hàng loạt, thêm/xóa sinh viên đủ điều kiện và xóa election (HTTP 409).
 - Không cho phép chuyển election từ `OPEN` ngược về `DRAFT`/`SCHEDULED`; chỉ được đóng. Không cho phép đóng election khi chưa từng mở; election `CLOSED` không được mở lại.
 - CI kiểm tra các nhánh trên qua Express API và xác nhận dữ liệu không bị thay đổi giữa cuộc bầu cử.
+
+
+## Cập nhật 22/12/2026 – JWT và API tài khoản
+- Bổ sung vào ma trận endpoint hai API tài khoản: cập nhật hồ sơ PATCH /api/auth/me/profile và đổi mật khẩu PATCH /api/auth/me/password.
+- Ghi rõ API lịch sử GET /api/elections/my/participations: trả mã biên nhận, không trả candidateId.
+- Middleware xác thực chỉ nhận HS256 và kiểm tra claim bắt buộc. CI #594/#595 PASS 5/5 cho unit và HTTP integration test.
