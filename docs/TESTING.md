@@ -384,17 +384,17 @@ Các ca này kiểm tra luồng giao diện đọc CSV, xem trước, xác nhậ
 
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
-| RULE-LIMIT-01 | Đánh giá cây nhóm lồng sâu hơn 8 cấp | Từ chối theo cơ chế fail-closed, không tiếp tục đệ quy vô hạn | Đã thêm unit test, chờ CI |
-| RULE-LIMIT-02 | Đánh giá nhóm có hơn 50 mục trực tiếp | Từ chối theo cơ chế fail-closed | Đã thêm unit test, chờ CI |
-| RULE-LIMIT-03 | Tải cây nhóm đã lưu có độ sâu vượt 8 cấp | Backend từ chối tải cấu trúc vượt giới hạn | Đã thêm unit test, chờ CI |
-| RULE-LIMIT-04 | Tải nhóm đã lưu có hơn 50 mục trực tiếp | Backend từ chối tải cấu trúc vượt giới hạn | Đã thêm unit test, chờ CI |
+| RULE-LIMIT-01 | Đánh giá cây nhóm lồng sâu hơn 8 cấp | Từ chối theo cơ chế fail-closed, không tiếp tục đệ quy vô hạn | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-02 | Đánh giá nhóm có hơn 50 mục trực tiếp | Từ chối theo cơ chế fail-closed | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-03 | Tải cây nhóm đã lưu có độ sâu vượt 8 cấp | Backend từ chối tải cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-04 | Tải nhóm đã lưu có hơn 50 mục trực tiếp | Backend từ chối tải cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
 
 Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp trong một nhóm và 200 nhóm trong một cây được tải. Unit tests cũng kiểm tra snapshot sai cấu trúc và cây tải vượt 200 nhóm. Khi vượt giới hạn, thao tác đánh giá phải fail-closed; loader từ chối cấu trúc lưu vượt giới hạn để tránh đệ quy/truy vấn không kiểm soát.
 
 
-| RULE-LIMIT-05 | Đánh giá snapshot có trường items sai kiểu | Fail-closed, không phát sinh lỗi runtime | Đã thêm unit test, chờ CI |
-| RULE-LIMIT-06 | Tải cây có hơn 200 nhóm | Backend từ chối trước khi tải toàn bộ cấu trúc | Đã thêm unit test, chờ CI |
+| RULE-LIMIT-05 | Đánh giá snapshot có trường items sai kiểu | Fail-closed, không phát sinh lỗi runtime | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-06 | Tải cây có hơn 200 nhóm | Backend từ chối trước khi tải toàn bộ cấu trúc | CI PASS 5/5 (run #575) |
 
-| RULE-LIMIT-07 | Admin lưu nhóm tạo cây lồng sâu hơn 8 cấp | API trả 400, không ghi cấu trúc vượt giới hạn | Đã thêm unit test cho validator |
-| RULE-LIMIT-08 | Admin lưu nhóm tạo cây có hơn 200 nhóm | API trả 400, không ghi cấu trúc vượt giới hạn | Đã thêm unit test cho validator |
-| RULE-LIMIT-09 | Admin lưu nhóm tạo vòng lặp qua liên kết nhóm con có sẵn | API trả 400, không ghi cấu trúc vòng lặp | Đã thêm unit test cho validator |
+| RULE-LIMIT-07 | Admin lưu nhóm tạo cây lồng sâu hơn 8 cấp | API trả 400, không ghi cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-08 | Admin lưu nhóm tạo cây có hơn 200 nhóm | API trả 400, không ghi cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-09 | Admin lưu nhóm tạo vòng lặp qua liên kết nhóm con có sẵn | API trả 400, không ghi cấu trúc vòng lặp | CI PASS 5/5 (run #575) |
