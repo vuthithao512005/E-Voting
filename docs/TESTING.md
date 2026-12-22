@@ -579,3 +579,4 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 | BACKUP-CHECKSUM-02 | Thay đổi nội dung file dump sau khi tạo checksum | Restore bị từ chối trước khi gọi `pg_restore` | Có unit test |
 | BACKUP-CHECKSUM-03 | Thiếu hoặc sai định dạng sidecar checksum | Restore bị từ chối | Có unit test |
 | BACKUP-CHECKSUM-04 | Xóa backup quá hạn | Xóa cả `.dump` và sidecar tương ứng | Có unit test |
+| BACKUP-CHECKSUM-05 | CI thử restore một bản dump đã bị sửa rồi restore bản gốc | Bản bị sửa bị từ chối trước `pg_restore`; bản gốc restore được vào DB tạm | CI Backend |
