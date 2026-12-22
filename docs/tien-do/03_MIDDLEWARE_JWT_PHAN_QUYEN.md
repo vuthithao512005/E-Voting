@@ -40,4 +40,5 @@
 - Sau khi xác minh chữ ký, middleware kiểm tra payload phải là object, có `sub` và `studentCode` không rỗng, role chỉ thuộc `ADMIN` hoặc `STUDENT`, và `exp` là Unix timestamp hợp lệ còn hiệu lực.
 - Không còn ép kiểu payload JWT một cách mù quáng; token ký hợp lệ nhưng thiếu claim/role sai cũng bị từ chối HTTP 401.
 - Bổ sung 4 unit test: token không có exp, role không hỗ trợ, thiếu subject và studentCode rỗng.
-- CI #594 PASS 5/5 xác nhận 4 ca unit test JWT mới; CI #595 PASS 5/5 xác nhận kiểm tra claim JWT ở cấp HTTP API.\n- **Trạng thái:** hoàn tất kiểm tra chữ ký HS256 và claim bắt buộc; còn chính sách thu hồi token/session và review vận hành log.
+- CI #594 PASS 5/5 xác nhận 4 ca unit test JWT mới; CI #595 PASS 5/5 xác nhận kiểm tra claim JWT ở cấp HTTP API.
+- **Trạng thái:** hoàn tất kiểm tra chữ ký HS256 và claim bắt buộc; còn chính sách thu hồi token/session và review vận hành log.
