@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 
-async function runRole(role) {
-  const page = await browser.newPage();
+async function runRole(role, viewportWidth) {
+  const page = await browser.newPage({ viewport: { width: viewportWidth, height: 844 } });
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -21,11 +21,24 @@ async function runRole(role) {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
 
+  async function assertNoHorizontalOverflow(context) {
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth
+    }));
+    assert.ok(
+      dimensions.document <= dimensions.viewport + 1 && dimensions.body <= dimensions.viewport + 1,
+      `Horizontal overflow at ${viewportWidth}px after ${context}: ${JSON.stringify(dimensions)}`
+    );
+  }
+
   await page.goto("http://127.0.0.1:5173");
   await page.getByLabel("Mã sinh viên / Tài khoản").fill(role === "ADMIN" ? "ADMIN" : "SV001");
   await page.getByLabel("Mật khẩu", { exact: true }).fill("password123");
   await page.getByRole("button", { name: /ĐĂNG NHẬP/i }).click();
   await page.getByRole("button", { name: /Tổng quan/i }).waitFor({ state: "visible", timeout: 15000 });
+  await assertNoHorizontalOverflow("login");
 
   const expected = role === "ADMIN"
     ? ["Cuộc bầu cử", "Ứng viên", "Sinh viên", "Lớp học", "Báo cáo", "Quản lý Rules"]
@@ -35,23 +48,33 @@ async function runRole(role) {
     const menu = page.getByRole("button", { name: new RegExp(label, "i") }).first();
     await menu.waitFor({ state: "visible", timeout: 10000 });
     await menu.click();
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(100);
+    await assertNoHorizontalOverflow(`navigation to ${label}`);
   }
 
   const bodyText = await page.locator("body").innerText();
   assert.match(bodyText, /E-VOTING/);
   assert.match(bodyText, /Tổng quan|Overview/);
+
+  await page.getByRole("button", { name: "Đổi giao diện sáng tối" }).click();
+  assert.ok(await page.locator("main.dashboard").evaluate(element => element.classList.contains("theme-dark")));
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await page.getByRole("button", { name: "Switch to Vietnamese" }).waitFor({ state: "visible" });
+  await assertNoHorizontalOverflow("theme and language toggles");
+
+  console.log(`PASS responsive browser navigation: ${role} at ${viewportWidth}px, dark mode, English mode, no horizontal overflow`);
   await page.close();
 }
 
 try {
-  for (const role of ["ADMIN", "STUDENT"]) {
-    try {
-      await runRole(role);
-      console.log(`PASS browser navigation smoke: ${role}`);
-    } catch (error) {
-      failures.push({ role, error: error instanceof Error ? error.message : String(error) });
-      console.error(`FAIL browser navigation smoke: ${role}`, error);
+  for (const viewportWidth of [390, 768, 1280]) {
+    for (const role of ["ADMIN", "STUDENT"]) {
+      try {
+        await runRole(role, viewportWidth);
+      } catch (error) {
+        failures.push({ role, viewportWidth, error: error instanceof Error ? error.message : String(error) });
+        console.error(`FAIL responsive browser navigation: ${role} at ${viewportWidth}px`, error);
+      }
     }
   }
 } finally {
