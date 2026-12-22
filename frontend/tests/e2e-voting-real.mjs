@@ -8,6 +8,7 @@ const page = await browser.newPage();
 let studentToken = "";
 let adminToken = "";
 let adminCreatedElectionId = "";
+let importedRuleId = "";
 
 function toLocalInputValue(date) {
   const pad = value => String(value).padStart(2, "0");
@@ -32,6 +33,41 @@ try {
   assert.equal(adminStudentsResponse.status(), 200, "Admin dashboard must load the real student roster.");
   adminToken = (await adminLogin.json()).token;
   assert.ok(adminToken, "Admin login must return a JWT.");
+
+  await adminPage.locator("button.side-link").filter({ hasText: "Quản lý Rules" }).click();
+  await adminPage.getByRole("button", { name: /Tạo luật mới/ }).click();
+  const importedRuleCode = "E2E_RULE_" + Date.now().toString(36).toUpperCase();
+  const csvContent = [
+    "Mã quy tắc,Tên quy tắc,Giai đoạn áp dụng,Dữ liệu cần kiểm tra,Điều kiện so sánh,Giá trị so sánh,Thông báo khi không đạt,Mô tả",
+    importedRuleCode + ",Kiểm thử nhập luật qua trình duyệt,Trước khi mở cuộc bầu cử,Số lượng ứng viên,>=,2,Chưa đủ ứng viên,Rule CSV browser E2E"
+  ].join("\\n");
+  await adminPage.locator(".rules-file-picker input[type=\\\"file\\\"]").setInputFiles({
+    name: "rules-browser-e2e.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("\\uFEFF" + csvContent, "utf8")
+  });
+  await adminPage.getByText("Đã đọc 1 luật từ file.", { exact: false }).waitFor({ timeout: 10000 });
+  const importRulesResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/rules/bulk" && response.request().method() === "POST"
+  );
+  await adminPage.getByRole("button", { name: "Nhập 1 quy tắc" }).click();
+  const importRulesResponse = await importRulesResponsePromise;
+  assert.equal(importRulesResponse.status(), 200, "Rules CSV import must call the real Admin API.");
+  const importRulesBody = await importRulesResponse.json();
+  assert.deepEqual(importRulesBody.summary, { total: 1, imported: 1, failed: 0 });
+  await adminPage.getByText("Nhập thành công 1 luật.", { exact: true }).waitFor();
+  const rulesCatalogResponse = await adminPage.request.get(apiUrl + "/api/rules/catalog", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(rulesCatalogResponse.status(), 200);
+  const rulesCatalog = await rulesCatalogResponse.json();
+  const importedRule = rulesCatalog.dynamicRules.find(rule => rule.code === importedRuleCode);
+  assert.ok(importedRule, "Imported CSV rule must persist in the real PostgreSQL-backed catalog.");
+  importedRuleId = importedRule.id;
+  const cleanupRuleResponse = await adminPage.request.delete(apiUrl + "/api/rules/" + importedRuleId, {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(cleanupRuleResponse.status(), 200, "E2E must soft-delete its temporary imported rule.");
 
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
   await adminPage.getByRole("button", { name: /Tạo cuộc bầu cử/ }).click();
