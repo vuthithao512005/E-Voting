@@ -745,3 +745,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Giai đoạn 8 (Kiểm thử/triển khai/tài liệu) tăng từ 86% lên 90%: Browser E2E đã bao phủ luồng Admin tạo/mở/đóng election, Student bỏ phiếu/biên nhận/lịch sử/reload/chống bỏ phiếu trùng, Admin xem kết quả và publish/verify Blockchain; CI kiểm tra backend, frontend, PostgreSQL, backup/restore và report. Còn checklist UI thủ công, kiểm thử testnet/production, hướng dẫn triển khai, báo cáo và video demo.
 - CI #584 và #586 xác nhận 5/5 job; CI #587 trên commit tài liệu mới nhất cũng PASS 5/5.
 - Công thức giữ nguyên: trung bình cộng 8 giai đoạn; (85 + 96 + 75 + 95 + 97 + 80 + 70 + 90) / 8 = **86,0%**.
+
+
+## 3.67. Gia cố toán hạng số và giới hạn duyệt liên kết nhóm
+
+- Bộ so sánh Rules Engine chỉ chấp nhận toán hạng số hữu hạn cho EQUALS/NOT_EQUALS/IN/NOT_IN; snapshot sai kiểu hoặc chứa Infinity/NaN không thể làm điều kiện đạt.
+- API tạo luật từ chối giá trị không hữu hạn, bao gồm phần tử trong danh sách IN/NOT_IN.
+- Duyệt cây nhóm để phát hiện liên kết vòng lặp có giới hạn độ sâu 8 và tối đa 200 nhóm; dữ liệu cũ vượt ngưỡng sẽ bị từ chối trước khi lưu liên kết mới.
+- Bổ sung hai unit test RULE-OPERAND-01..02 cho snapshot sai kiểu và số không hữu hạn.
+- **Trạng thái:** đã commit mã, test và checklist; chờ CI xác nhận.
