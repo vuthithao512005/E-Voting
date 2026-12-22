@@ -1,10 +1,12 @@
 import type { Request, Response, NextFunction } from "express";
+import { createHash } from "node:crypto";
 
 type RateLimitOptions = {
   windowMs: number;
   maxRequests: number;
   now?: () => number;
   maxTrackedClients?: number;
+  keyGenerator?: (req: Request) => string;
 };
 
 /**
@@ -29,7 +31,9 @@ export function createRateLimiter(options: RateLimitOptions) {
 
   return function rateLimit(req: Request, res: Response, next: NextFunction) {
     const currentTime = now();
-    const clientKey = req.ip || req.socket.remoteAddress || "unknown";
+    const clientKey = options.keyGenerator
+      ? options.keyGenerator(req)
+      : req.ip || req.socket.remoteAddress || "unknown";
     let record = attempts.get(clientKey);
 
     if (!record || record.resetAt <= currentTime) {
@@ -67,7 +71,33 @@ export function createRateLimiter(options: RateLimitOptions) {
   };
 }
 
-export const loginRateLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
+const loginWindowMs = 15 * 60 * 1000;
+
+const loginIpRateLimiter = createRateLimiter({
+  windowMs: loginWindowMs,
   maxRequests: 10
 });
+
+const loginAccountRateLimiter = createRateLimiter({
+  windowMs: loginWindowMs,
+  maxRequests: 30,
+  keyGenerator: req => {
+    const studentCode = typeof req.body?.studentCode === "string"
+      ? req.body.studentCode.trim().toLowerCase()
+      : "";
+    const identity = studentCode || (req.ip || req.socket.remoteAddress || "unknown");
+    const digest = createHash("sha256").update(identity).digest("hex");
+    return `login-account:${digest}`;
+  }
+});
+
+/**
+ * Apply both per-IP and per-account limits. Hashing the normalized student
+ * code keeps the in-memory tracking key from retaining the raw identifier.
+ */
+export function loginRateLimiter(req: Request, res: Response, next: NextFunction) {
+  return loginIpRateLimiter(req, res, error => {
+    if (error) return next(error);
+    return loginAccountRateLimiter(req, res, next);
+  });
+}
