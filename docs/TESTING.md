@@ -351,3 +351,9 @@ Các test gọi Express HTTP API với JWT Admin và xác minh dữ liệu trự
 | CSV-BULK-SEC-02 | Tài khoản STUDENT gọi API nhập sinh viên | HTTP 403; không tạo dữ liệu | Chờ CI |
 | CSV-BULK-SEC-03 | Admin gửi danh sách rỗng | HTTP 400; không tạo dữ liệu | Chờ CI |
 
+
+
+### Giao diện hướng dẫn nhập file
+
+- Hướng dẫn nhập Excel/CSV hiển thị một dòng: thứ tự cột, giới hạn số dòng và định dạng tệp hỗ trợ.
+- Giữ chức năng tải file mẫu, xem trước dữ liệu và thông báo lỗi theo từng dòng.
