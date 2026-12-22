@@ -510,3 +510,17 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Gửi request qua Express app và kiểm tra các header: nosniff, frame deny, referrer policy, permissions policy, cross-domain policy và CSP.
 - Kỳ vọng: tất cả header có giá trị đúng; middleware gọi next và không làm thay đổi payload/luồng API.
 - **Trạng thái:** unit test mới được thêm; chờ CI.
+
+
+### API-BODY-01 — JSON request vượt giới hạn
+- Gửi JSON body lớn hơn giới hạn 1 MB.
+- Kỳ vọng: HTTP 413 với thông báo chung; không trả stack trace hoặc nội dung request.
+
+### API-BODY-02 — JSON sai cú pháp
+- Gửi body có Content-Type application/json nhưng cú pháp JSON không hợp lệ.
+- Kỳ vọng: HTTP 400, không trả parser internals.
+
+### API-BODY-03 — Encoding/charset không hỗ trợ
+- Mô phỏng body-parser error loại encoding/charset unsupported.
+- Kỳ vọng: HTTP 415 với thông báo an toàn.
+- **Trạng thái:** unit tests đã thêm; chờ CI.
