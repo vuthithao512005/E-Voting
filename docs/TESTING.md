@@ -503,4 +503,4 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Xác nhận layout desktop và các menu hiện đủ.
 - Kỳ vọng: điều hướng, dark mode và VI/EN hoạt động; không tràn ngang.
 
-**Trạng thái:** test Playwright đã thêm, chờ CI run #608.
+**Trạng thái:** CI #611 PASS 5/5; Browser E2E xác nhận responsive matrix 390/768/1280px cho ADMIN/STUDENT, dark mode, English và không tràn ngang.
