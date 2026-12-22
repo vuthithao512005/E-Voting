@@ -118,8 +118,9 @@ export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
     if (!current || depth > MAX_RULE_GROUP_DEPTH) return false;
     visitedNodes++;
     if (visitedNodes > MAX_RULE_GROUP_NODES) return false;
-    const items = [...(current.items || [])].sort((a, b) => a.executionOrder - b.executionOrder);
-    if (items.length === 0 || items.length > MAX_RULE_GROUP_ITEMS) return false;
+    const sourceItems = current.items;
+    if (!Array.isArray(sourceItems) || sourceItems.length === 0 || sourceItems.length > MAX_RULE_GROUP_ITEMS) return false;
+    const items = [...sourceItems].sort((a, b) => a.executionOrder - b.executionOrder);
     if (current.operator === "NOT") return items.length === 1 ? !evaluateItem(items[0], depth) : false;
     if (current.operator === "OR") return items.some(item => evaluateItem(item, depth));
     if (current.operator === "SEQUENCE") {
@@ -162,7 +163,7 @@ export async function loadRuleGroupTree(
     }
   });
   if (!group) return null;
-  if (group.items.length > MAX_RULE_GROUP_ITEMS) {
+  if (!Array.isArray(group.items) || group.items.length > MAX_RULE_GROUP_ITEMS) {
     throw new Error(`Mỗi nhóm luật chỉ được chứa tối đa ${MAX_RULE_GROUP_ITEMS} mục.`);
   }
   const nextAncestors = [...ancestors, groupId];
