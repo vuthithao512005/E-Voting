@@ -54,3 +54,11 @@ Backend đăng ký middleware security headers trước CORS và các route API:
 - `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`
 
 Có unit test xác minh đầy đủ header và việc middleware tiếp tục request. Đây là baseline cho JSON API, không thay thế HTTPS/TLS, rate limiting, secret management, WAF hoặc security review. HSTS chưa được bật tự động vì TLS termination/proxy chưa được xác định cho môi trường triển khai.
+
+
+## Chuẩn hóa lỗi JSON/body parser
+- Request JSON vượt giới hạn 1 MB được trả HTTP 413 thay vì lỗi máy chủ 500.
+- JSON sai cú pháp được trả HTTP 400.
+- Encoding/charset không hỗ trợ được trả HTTP 415.
+- Thông báo client không chứa parser detail hoặc nội dung request.
+- Unit tests bao phủ ba loại lỗi; chờ CI xác nhận.
