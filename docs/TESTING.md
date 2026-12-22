@@ -489,3 +489,18 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 ### AUTOMATION-DAILY-01 — Chạy tác vụ bảo trì theo thứ tự
 - Chạy `npm run maintenance:daily` trong CI có PostgreSQL, pg_dump/pg_restore và request log mẫu.
 - Kỳ vọng: backup thành công trước, request report được tạo sau; kiểm tra cả hai file đầu ra. **Chờ CI run #602.**
+
+
+### UI-RESPONSIVE-01 — Admin/Student trên điện thoại 390px
+- Đăng nhập bằng mock API; mở từng mục menu theo vai trò.
+- Kỳ vọng: không có horizontal overflow ở document/body; chuyển chế độ tối và English không làm tràn layout.
+
+### UI-RESPONSIVE-02 — Admin/Student trên tablet 768px
+- Lặp lại điều hướng và kiểm tra chiều rộng document/body.
+- Kỳ vọng: Sidebar chuyển thành thanh điều hướng phía trên nội dung, không còn chiếm cột cố định.
+
+### UI-RESPONSIVE-03 — Admin/Student trên desktop 1280px
+- Xác nhận layout desktop và các menu hiện đủ.
+- Kỳ vọng: điều hướng, dark mode và VI/EN hoạt động; không tràn ngang.
+
+**Trạng thái:** test Playwright đã thêm, chờ CI run #608.
