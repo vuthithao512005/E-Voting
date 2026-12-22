@@ -70,3 +70,14 @@ Có unit test xác minh đầy đủ header và việc middleware tiếp tục r
 - Chuẩn hóa body-parser errors: 400/413/415; không log payload bị từ chối hoặc validation payload.
 - Bổ sung unit tests cho env schema và log sanitization; CI #623 PASS 5/5.
 - Còn rate limiting, token revocation/session và security review độc lập.
+
+
+## Bổ sung chống lưu cache cho API
+
+Middleware `securityHeaders` thiết lập thêm:
+
+- `Cache-Control: no-store, max-age=0`: yêu cầu browser và intermediary cache không lưu response.
+- `Pragma: no-cache`: tương thích với cache HTTP cũ.
+- `Expires: 0`: đánh dấu response hết hạn ngay lập tức.
+
+Các header được áp dụng toàn bộ response qua Express middleware, bao gồm response thành công và lỗi. Đã bổ sung unit test kiểm tra header và HTTP integration test kiểm tra cả endpoint health lẫn endpoint bị từ chối quyền. Đây là biện pháp giảm lưu vết dữ liệu nhạy cảm ở cache, không phải cơ chế xóa dữ liệu đã lưu trước đó.
