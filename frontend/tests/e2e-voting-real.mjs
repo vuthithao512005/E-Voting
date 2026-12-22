@@ -6,6 +6,7 @@ const apiUrl = "http://127.0.0.1:3000";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
 let studentToken = "";
+let adminCreatedElectionId = "";
 
 function toLocalInputValue(date) {
   const pad = value => String(value).padStart(2, "0");
@@ -43,11 +44,12 @@ try {
   await electionForm.getByLabel("Thời gian bắt đầu").fill(toLocalInputValue(startAt));
   await electionForm.getByLabel("Thời gian kết thúc").fill(toLocalInputValue(endAt));
 
-  for (const rosterIndex of [0, 1]) {
-    const studentRow = electionForm.locator(".eligible-roster").nth(rosterIndex)
-      .locator("label.election-row").filter({ hasText: "Student Browser E2E" });
-    await studentRow.locator('input[type="checkbox"]').check();
-  }
+  const candidateRow = electionForm.locator(".eligible-roster").nth(0)
+    .locator("label.election-row").filter({ hasText: "Candidate Browser E2E" });
+  const eligibleVoterRow = electionForm.locator(".eligible-roster").nth(1)
+    .locator("label.election-row").filter({ hasText: "Student Browser E2E" });
+  await candidateRow.locator('input[type="checkbox"]').check();
+  await eligibleVoterRow.locator('input[type="checkbox"]').check();
 
   const createElectionPromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections" && response.request().method() === "POST"
@@ -60,7 +62,8 @@ try {
   assert.equal(createdElection.title, "Browser E2E Admin Created Election");
   assert.equal(createdElection.status, "DRAFT");
   assert.equal(createdElection.candidates.length, 1, "Admin UI must persist the selected candidate.");
-  assert.equal(createdElection.candidates[0].candidateCode, "STUDENT_E2E");
+  assert.equal(createdElection.candidates[0].candidateCode, "CANDIDATE_E2E");
+  adminCreatedElectionId = createdElection.id;
   assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
 
   const openElectionResponse = await adminPage.request.patch(apiUrl + "/api/elections/" + createdElection.id + "/status", {
@@ -101,7 +104,7 @@ try {
   assert.ok(studentToken, "Login must return a JWT.");
 
   await page.getByRole("button", { name: /Lá phiếu của tôi/ }).click();
-  const election = page.locator(".voting-election-card").filter({ hasText: "Browser E2E Voting Flow" });
+  const election = page.locator(".voting-election-card").filter({ hasText: "Browser E2E Admin Created Election" });
   await election.waitFor({ state: "visible", timeout: 15000 });
   await election.getByRole("button", { name: "Xem ứng viên và bỏ phiếu" }).click();
   await election.getByRole("button", { name: /Candidate Browser E2E/ }).click();
@@ -117,7 +120,7 @@ try {
   });
   assert.equal(historyResponse.status(), 200);
   const historyBody = await historyResponse.json();
-  const receipt = historyBody.data.find(item => item.election.title === "Browser E2E Voting Flow");
+  const receipt = historyBody.data.find(item => item.election.title === "Browser E2E Admin Created Election");
   assert.ok(receipt?.receiptId, "Voting history must expose a receipt ID.");
   assert.ok(historyBody.data.every(item => !("candidateId" in item)), "History must not reveal the selected candidate.");
 
@@ -125,8 +128,9 @@ try {
     headers: { authorization: "Bearer " + studentToken }
   });
   const electionBody = await electionResponse.json();
-  const fixtureElection = electionBody.data.find(item => item.title === "Browser E2E Voting Flow");
-  assert.ok(fixtureElection, "Student election list must include the fixture election.");
+  const fixtureElection = electionBody.data.find(item => item.title === "Browser E2E Admin Created Election");
+  assert.ok(fixtureElection, "Student election list must include the election created by Admin.");
+  assert.equal(fixtureElection.id, adminCreatedElectionId, "Student must vote in the exact election created by Admin.");
   const candidateId = fixtureElection.candidates[0].id;
   const duplicateResponse = await page.request.post(apiUrl + "/api/elections/" + fixtureElection.id + "/vote", {
     headers: { authorization: "Bearer " + studentToken },
