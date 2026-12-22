@@ -599,7 +599,9 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Lần chạy đầu thất bại ở bước chuyển sang menu Lịch sử vì hộp thoại biên nhận vẫn mở và chặn tương tác. Đây là lỗi điều khiển luồng trong test; không phải lỗi ghi nhận phiếu.
 - Đã sửa `frontend/tests/e2e-voting-real.mjs`: nhấn nút **Hoàn tất**, chờ dialog biên nhận chuyển sang hidden, sau đó mới mở Lịch sử và xác nhận biên nhận hiển thị.
 - Chỉ thay đổi test, không thay đổi nghiệp vụ bỏ phiếu hoặc dữ liệu ứng dụng.
-- **Trạng thái:** đã đẩy commit `bb9a579` lên nhánh PR #73; chờ CI chạy lại. PR chưa merge.
+- Lượt CI #538 phát hiện selector menu bị trùng tên accessible; đã giới hạn selector vào `button.side-link` để chọn đúng điều hướng.
+- Lượt CI #539 xác nhận PASS: Backend, Frontend, Blockchain, Audit Integration và Browser E2E đều xanh. Log trình duyệt xác nhận Student gửi phiếu, nhận biên nhận, xem lịch sử và lần gửi trùng bị từ chối.
+- **Trạng thái:** đã kiểm thử thành công trên CI với PostgreSQL riêng; PR #73 vẫn đang mở, chưa merge.
 
 
 ## 3.52. Kiểm thử Admin tạo cuộc bầu cử bằng giao diện thật
@@ -608,4 +610,6 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Thực hiện qua giao diện: tạo cuộc bầu cử, nhập thời gian, chọn ứng viên, chọn cử tri đủ điều kiện.
 - Xác minh HTTP 201, trạng thái DRAFT, dữ liệu ứng viên và số cử tri; tiếp tục mở cuộc bầu cử bằng API thật và xác minh trạng thái OPEN cùng snapshot số cử tri đủ điều kiện đã khóa.
 - Fixture được làm sạch cuộc bầu cử cùng tên trước mỗi lần chạy để tránh dữ liệu trùng.
-- **Trạng thái:** đã đẩy lên nhánh PR #73; chờ CI. Luồng Student bỏ phiếu thật vẫn giữ nguyên và chạy sau phần Admin.
+- Trong quá trình xác minh, test được chỉnh theo đúng hợp đồng API: endpoint đổi trạng thái trả đối tượng cuộc bầu cử tại `data.election`, không phải `data` trực tiếp. Không thay đổi Backend vì nghiệp vụ và response contract hiện tại đã đúng.
+- CI #539 xác nhận PASS cho luồng Admin tạo DRAFT qua giao diện, chọn ứng viên/cử tri, mở thành OPEN và khóa snapshot cử tri đủ điều kiện.
+- **Trạng thái:** đã kiểm thử thành công trên CI với Backend/JWT/PostgreSQL thật; PR #73 vẫn đang mở, chưa merge.
