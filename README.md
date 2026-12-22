@@ -84,7 +84,7 @@ ADMIN_EMAIL=<ADMIN_EMAIL>
 ADMIN_PASSWORD=<ADMIN_PASSWORD_AT_LEAST_12_CHARACTERS>
 ```
 
-Thay các giá trị trong dấu `<...>` bằng cấu hình của máy. Không đưa file `.env`, mật khẩu, JWT secret hoặc thông tin kết nối thật lên GitHub.
+Thay các giá trị trong dấu `<...>` bằng cấu hình của máy. Trong production, `CORS_ORIGIN` phải là origin HTTPS chính xác (không wildcard, không path); có thể khai báo nhiều origin, phân tách bằng dấu phẩy. Không đưa file `.env`, mật khẩu, JWT secret hoặc thông tin kết nối thật lên GitHub.
 
 Cài đặt và chạy Backend:
 
@@ -300,7 +300,7 @@ npm run deploy:evoting:local
 npm run deploy:evoting
 ```
 
-Sau khi triển khai Sepolia, cần lưu lại contract address và chain ID để cấu hình tích hợp Backend ở bước tiếp theo. Không dùng private key của ví có tài sản thật.
+Sau khi triển khai Sepolia, lưu contract address, chain ID và runtime code hash; cấu hình đầy đủ nhóm biến AUDIT_* trong secret manager Backend rồi khởi động lại service để adapter publisher/worker hiện có kết nối đúng contract. Không dùng private key của ví có tài sản thật.
 
 **Cảnh báo quyền riêng tư:** prototype này không bảo đảm bỏ phiếu ẩn danh. Địa chỉ gửi transaction và `candidateId` trong calldata có thể quan sát công khai trên blockchain; không sử dụng cho bầu cử thật hoặc dữ liệu nhạy cảm. Muốn có tính bí mật cần thiết kế riêng (ví dụ commit-reveal hoặc zero-knowledge proof), đánh giá bảo mật và quy trình quản lý khóa.
 
