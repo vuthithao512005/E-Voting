@@ -435,3 +435,15 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Truyền cây nhóm NOT có một mục đồng thời chứa `rule` và `childGroup`.
 - Kỳ vọng: NOT fail-closed, không phủ định kết quả của một toán hạng mơ hồ.
 
+
+
+### RULE-OPERAND-01 — IN/NOT_IN có phần tử không hữu hạn
+- Tạo snapshot kiểm thử có toán hạng `Infinity` trong danh sách IN.
+- Kỳ vọng: evaluator từ chối điều kiện số không hữu hạn, không cho phép dữ liệu snapshot lỗi làm luật đạt.
+
+### RULE-OPERAND-02 — EQUALS có kiểu dữ liệu sai
+- Tạo snapshot kiểm thử có giá trị chuỗi cho trường số.
+- Kỳ vọng: evaluator từ chối so sánh sai kiểu dữ liệu.
+
+- API tạo luật cũng chỉ chấp nhận số hữu hạn; thao tác duyệt liên kết nhóm để phát hiện vòng lặp bị giới hạn độ sâu 8 và tối đa 200 nhóm.
+- **Trạng thái:** đã bổ sung mã và unit tests; chờ CI xác nhận.
