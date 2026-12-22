@@ -171,6 +171,8 @@ Các lệnh trên là hướng dẫn kiểm tra; kết quả cần được ch�
 
 ## 11. Lưu ý an toàn
 
+Backend áp dụng các HTTP security headers cho API JSON: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` và Content Security Policy hạn chế nội dung thực thi. Đây là lớp phòng vệ bổ sung, không thay thế TLS, kiểm soát truy cập, kiểm thử bảo mật hoặc cấu hình reverse proxy.
+
 - Không commit file môi trường hoặc thông tin xác thực.
 - Sử dụng JWT secret đủ dài và mật khẩu Admin mạnh.
 - Chỉ cấp quyền bỏ phiếu cho sinh viên đủ điều kiện.
@@ -230,7 +232,7 @@ npm run dev
 
 Tất cả API Rules yêu cầu đăng nhập Admin.
 
-**Phạm vi Blockchain:** repository có prototype Smart Contract `contracts/EVoting.sol` và bộ kiểm thử Hardhat; contract hiện chưa tích hợp với Backend và chưa triển khai Sepolia. Module Rules được thực thi ở Backend/PostgreSQL; chưa được thực thi bởi Smart Contract.
+**Phạm vi Blockchain:** `contracts/EVoting.sol` là prototype bỏ phiếu on-chain độc lập, chưa tích hợp với luồng bỏ phiếu Backend và chưa triển khai Sepolia. `ElectionAuditRegistry` là contract kiểm toán riêng đã được Backend tích hợp qua ethers.js adapter, API publish/verify và worker đối soát; CI hiện chỉ xác nhận trên Hardhat local chain, chưa chứng minh triển khai testnet/production. Module Rules được thực thi ở Backend/PostgreSQL, không phải trong Smart Contract.
 
 
 ## 13. Nhật ký hệ thống và sao lưu PostgreSQL
