@@ -310,6 +310,35 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
     const revertBody = await revertResponse.json() as { result?: boolean };
     assert.equal(revertBody.result, true);
 
+    // Mine a replacement block at the orphaned height to prove the canonical
+    // chain has a different block hash, not merely a missing receipt.
+    const replacementMineResponse = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "evm_mine", params: [], id: 3 })
+    });
+    assert.equal(replacementMineResponse.status, 200);
+    const canonicalBlockResponse = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "eth_getBlockByNumber",
+        params: ["0x" + published.blockNumber!.toString(16), false],
+        id: 4
+      })
+    });
+    assert.equal(canonicalBlockResponse.status, 200);
+    const canonicalBlockBody = await canonicalBlockResponse.json() as {
+      result?: { hash?: string } | null;
+    };
+    assert.ok(canonicalBlockBody.result?.hash, "The replacement canonical block must exist.");
+    assert.notEqual(
+      canonicalBlockBody.result.hash.toLowerCase(),
+      published.blockHash!.toLowerCase(),
+      "The replacement block must have a different hash from the orphaned block."
+    );
+
     const reorgSummary = await reconcilePendingAuditAnchors(readerConfig, {
       findPending: async () => [await prisma.electionAuditAnchor.findUniqueOrThrow({ where: { id: anchorId! } })],
       update: (id, data) => prisma.electionAuditAnchor.update({ where: { id }, data }),
