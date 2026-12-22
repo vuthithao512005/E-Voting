@@ -60,7 +60,7 @@ export async function finalizeBackupFile(temporaryPath: string, finalPath: strin
   const checksumTemporaryPath = temporaryPath + ".sha256.partial";
   const checksumFinalPath = finalPath + ".sha256";
 
-  await writeFile(checksumTemporaryPath, digest + "\\n", { flag: "wx" });
+  await writeFile(checksumTemporaryPath, digest + "\n", { flag: "wx" });
   try {
     await rename(temporaryPath, finalPath);
     await rename(checksumTemporaryPath, checksumFinalPath);
