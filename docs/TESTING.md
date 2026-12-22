@@ -402,26 +402,26 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 
 ### RULE-NOT-01 — NOT với context bị thiếu
 - Tạo nhóm NOT chứa luật con tham chiếu trường context không có.
-- Kỳ vọng: nhóm NOT không đạt; không được đảo lỗi thiếu dữ liệu thành kết quả đạt.
+- Kỳ vọng: nhóm NOT không đạt; không được đảo lỗi thiếu dữ liệu thành kết quả đạt. **CI PASS 5/5 (run #584).**
 
 ### RULE-NOT-02 — NOT với nhóm con không hợp lệ
 - Tạo nhóm NOT chứa nhóm AND rỗng hoặc cấu trúc con sai.
-- Kỳ vọng: nhóm NOT không đạt.
+- Kỳ vọng: nhóm NOT không đạt. **CI PASS 5/5 (run #584).**
 
 ### RULE-NOT-03 — NOT với điều kiện hợp lệ nhưng không thỏa mãn
 - Tạo nhóm NOT chứa luật có điều kiện số hợp lệ; cung cấp context đầy đủ nhưng điều kiện sai.
-- Kỳ vọng: nhóm NOT đạt theo đúng phép phủ định logic.
+- Kỳ vọng: nhóm NOT đạt theo đúng phép phủ định logic. **CI PASS 5/5 (run #584).**
 
 
 ### RULE-TREE-01 — Dữ liệu nhóm luật đã lưu không liên kết đúng một đối tượng
 - Tạo fixture có một mục đồng thời có `ruleId` và `childGroupId`.
-- Kỳ vọng: bộ tải cây luật từ chối cấu trúc, không âm thầm ưu tiên một trong hai liên kết.
+- Kỳ vọng: bộ tải cây luật từ chối cấu trúc, không âm thầm ưu tiên một trong hai liên kết. **CI PASS 5/5 (run #584).**
 
 ### RULE-TREE-02 — Luật con khác giai đoạn với nhóm cha
 - Tạo nhóm ở giai đoạn `BEFORE_ELECTION_OPEN` nhưng gắn luật `BEFORE_RESULT_PUBLICATION`.
-- Kỳ vọng: bộ tải cây luật từ chối cấu trúc không đồng nhất giai đoạn.
+- Kỳ vọng: bộ tải cây luật từ chối cấu trúc không đồng nhất giai đoạn. **CI PASS 5/5 (run #584).**
 
 ### RULE-TREE-03 — Nhóm NOT có nhiều hơn một toán hạng
 - Tạo nhóm NOT đã lưu với hai mục con.
-- Kỳ vọng: bộ tải từ chối cấu trúc; NOT chỉ được có đúng một toán hạng.
+- Kỳ vọng: bộ tải từ chối cấu trúc; NOT chỉ được có đúng một toán hạng. **CI PASS 5/5 (run #584).**
 
