@@ -718,3 +718,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Bổ sung bước xác thực toàn bộ cây con trước khi áp dụng phép phủ định; chỉ phủ định kết quả điều kiện hợp lệ, có đủ dữ liệu.
 - Bổ sung 3 unit test RULE-NOT-01..03 và hướng dẫn kiểm thử trong `docs/TESTING.md`.
 - **Trạng thái:** đã commit, chờ CI xác nhận.
+
+
+## 3.64. Kiểm tra tính toàn vẹn cây nhóm luật đã lưu
+
+- Rà soát bộ tải `loadRuleGroupTree` và bổ sung kiểm tra cấu trúc lấy trực tiếp từ PostgreSQL trước khi trả cây cho bộ đánh giá.
+- Từ chối mục không liên kết đúng một đối tượng (luật hoặc nhóm con), mục đồng thời chứa cả hai liên kết, luật khác giai đoạn với nhóm cha, luật GLOBAL nằm trong nhóm GROUP_ONLY và toán tử NOT có số toán hạng sai.
+- Giữ nguyên khả năng tạo nhóm nháp rỗng; nhóm rỗng vẫn bị bộ đánh giá từ chối theo fail-closed khi được đem ra đánh giá.
+- Bổ sung ba ca RULE-TREE-01..03 trong `docs/TESTING.md`.
+- **Trạng thái:** đã commit mã và kiểm thử; chờ CI xác nhận trên nhánh PR #73.
