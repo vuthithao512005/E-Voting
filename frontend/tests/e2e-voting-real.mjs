@@ -30,7 +30,8 @@ try {
   page.once("dialog", dialog => dialog.accept());
   await election.getByRole("button", { name: "Xác nhận bỏ phiếu" }).click();
   await page.getByText("Bỏ phiếu thành công. Phiếu của bạn đã được ghi nhận.").waitFor({ timeout: 15000 });
-  await page.getByText("Mã biên nhận:", { exact: false }).first().waitFor({ timeout: 15000 });
+  const receiptDialog = page.getByRole("dialog", { name: "Ghi nhận bỏ phiếu thành công" });
+  await receiptDialog.getByText("Mã biên nhận", { exact: true }).waitFor({ timeout: 15000 });
 
   const historyResponse = await page.request.get(apiUrl + "/api/elections/my/participations", {
     headers: { authorization: "Bearer " + studentToken }
