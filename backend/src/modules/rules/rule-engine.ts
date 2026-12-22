@@ -209,9 +209,36 @@ export async function loadRuleGroupTree(
     }
   });
   if (!group) return null;
-  if (!Array.isArray(group.items) || group.items.length > MAX_RULE_GROUP_ITEMS) {
-    throw new Error(`Mỗi nhóm luật chỉ được chứa tối đa ${MAX_RULE_GROUP_ITEMS} mục.`);
+  if (!RULE_PHASES.includes(group.phase)) {
+    throw new Error("Nhóm luật có giai đoạn không hợp lệ.");
   }
+  if (!["AND", "OR", "NOT", "SEQUENCE"].includes(group.operator)) {
+    throw new Error("Nhóm luật có toán tử không hợp lệ.");
+  }
+  if (!Array.isArray(group.items) || group.items.length === 0 || group.items.length > MAX_RULE_GROUP_ITEMS) {
+    throw new Error(`Mỗi nhóm luật phải có từ 1 đến ${MAX_RULE_GROUP_ITEMS} mục.`);
+  }
+  if (group.operator === "NOT" && group.items.length !== 1) {
+    throw new Error("Nhóm NOT phải chứa đúng một mục.");
+  }
+
+  for (const item of group.items) {
+    const hasRule = typeof item?.ruleId === "string";
+    const hasChildGroup = typeof item?.childGroupId === "string";
+    if (!item || hasRule === hasChildGroup) {
+      throw new Error("Mục nhóm luật phải liên kết chính xác một luật hoặc một nhóm con.");
+    }
+    if (hasRule && (!item.rule || item.rule.phase !== group.phase)) {
+      throw new Error("Luật trong nhóm không tồn tại hoặc khác giai đoạn áp dụng.");
+    }
+    if (hasRule && item.rule.scope !== "GROUP_ONLY") {
+      throw new Error("Nhóm luật chỉ được chứa luật GROUP_ONLY.");
+    }
+    if (hasChildGroup && item.rule) {
+      throw new Error("Mục nhóm luật không được đồng thời chứa luật và nhóm con.");
+    }
+  }
+
   const nextAncestors = [...ancestors, groupId];
   const items = await Promise.all(group.items.map(async (item: any) => ({
     ...item,
@@ -219,7 +246,7 @@ export async function loadRuleGroupTree(
       ? await loadRuleGroupTree(db, item.childGroupId, nextAncestors, traversal)
       : null
   })));
-  const usableItems = items.filter((item: any) => !item.rule || (item.rule.scope === "GROUP_ONLY" && item.rule.isActive && !item.rule.deletedAt));
+  const usableItems = items.filter((item: any) => !item.rule || (item.rule.isActive && !item.rule.deletedAt));
   return { ...group, items: usableItems };
 }
 
