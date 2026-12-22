@@ -121,6 +121,15 @@ jobs:
             exit 1
           fi
           createdb evoting_restore_ci
+          TAMPERED_BACKUP="backups/evoting-tampered-ci.dump"
+          cp "$BACKUP_FILE" "$TAMPERED_BACKUP"
+          cp "$BACKUP_FILE.sha256" "$TAMPERED_BACKUP.sha256"
+          printf 'tampered' >> "$TAMPERED_BACKUP"
+          if DATABASE_URL=postgresql://postgres:postgres@localhost:5432/evoting_restore_ci?schema=public BACKUP_FILE="$TAMPERED_BACKUP" RESTORE_CONFIRM_DATABASE=evoting_restore_ci npm run db:restore; then
+            echo "Restore accepted a backup whose checksum did not match."
+            exit 1
+          fi
+          rm -f "$TAMPERED_BACKUP" "$TAMPERED_BACKUP.sha256"
           DATABASE_URL=postgresql://postgres:postgres@localhost:5432/evoting_restore_ci?schema=public BACKUP_FILE="$BACKUP_FILE" RESTORE_CONFIRM_DATABASE=evoting_restore_ci npm run db:restore
           RESTORED_TABLE_COUNT="$(psql postgresql://postgres:postgres@localhost:5432/evoting_restore_ci -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
           test "$RESTORED_TABLE_COUNT" -gt 0
