@@ -4,6 +4,7 @@ import { prisma } from "../src/config/database.js";
 const adminCode = "ADMIN_E2E";
 const studentCode = "STUDENT_E2E";
 const electionTitle = "Browser E2E Voting Flow";
+const adminCreatedElectionTitle = "Browser E2E Admin Created Election";
 
 async function main() {
   const passwordHash = await bcrypt.hash("E2ePassword123!", 4);
@@ -18,7 +19,7 @@ async function main() {
     create: { studentCode, fullName: "Student Browser E2E", email: "student-browser-e2e@example.test", passwordHash, role: "STUDENT" }
   });
 
-  await prisma.election.deleteMany({ where: { title: electionTitle } });
+  await prisma.election.deleteMany({ where: { title: { in: [electionTitle, adminCreatedElectionTitle] } } });
   const election = await prisma.election.create({
     data: {
       title: electionTitle,
