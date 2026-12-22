@@ -177,3 +177,43 @@ test("errorHandler maps invalid Prisma relations to 409", () => {
     message: "Du lieu lien ket khong hop le."
   });
 });
+
+
+test("errorHandler maps oversized JSON payloads to HTTP 413 without exposing parser details", () => {
+  console.error = () => undefined;
+  const response = createResponse();
+  errorHandler(
+    { type: "entity.too.large", message: "body exceeded configured limit" },
+    {} as Request,
+    response as unknown as Response,
+    (() => undefined) as NextFunction
+  );
+  assert.equal(response.statusCode, 413);
+  assert.deepEqual(response.body, { message: "Dung luong request vuot qua gioi han 1 MB." });
+});
+
+test("errorHandler maps malformed JSON payloads to HTTP 400", () => {
+  console.error = () => undefined;
+  const response = createResponse();
+  errorHandler(
+    { type: "entity.parse.failed", message: "unexpected token at position 0" },
+    {} as Request,
+    response as unknown as Response,
+    (() => undefined) as NextFunction
+  );
+  assert.equal(response.statusCode, 400);
+  assert.deepEqual(response.body, { message: "Noi dung JSON khong hop le." });
+});
+
+test("errorHandler maps unsupported request encodings to HTTP 415", () => {
+  console.error = () => undefined;
+  const response = createResponse();
+  errorHandler(
+    { type: "encoding.unsupported", message: "unsupported encoding" },
+    {} as Request,
+    response as unknown as Response,
+    (() => undefined) as NextFunction
+  );
+  assert.equal(response.statusCode, 415);
+  assert.deepEqual(response.body, { message: "Ma hoa noi dung request khong duoc ho tro." });
+});
