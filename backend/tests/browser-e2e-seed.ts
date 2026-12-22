@@ -8,7 +8,7 @@ const adminCreatedElectionTitle = "Browser E2E Admin Created Election";
 
 async function main() {
   const passwordHash = await bcrypt.hash("E2ePassword123!", 4);
-  const admin = await prisma.student.upsert({
+  await prisma.student.upsert({
     where: { studentCode: adminCode },
     update: { fullName: "Admin Browser E2E", email: "admin-browser-e2e@example.test", passwordHash, role: "ADMIN" },
     create: { studentCode: adminCode, fullName: "Admin Browser E2E", email: "admin-browser-e2e@example.test", passwordHash, role: "ADMIN" }
