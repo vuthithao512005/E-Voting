@@ -9,6 +9,11 @@ function getDatabaseErrorCode(error: unknown): string | undefined {
   return typeof error.code === "string" ? error.code : undefined;
 }
 
+function getBodyParserErrorType(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null || !("type" in error)) return undefined;
+  return typeof error.type === "string" ? error.type : undefined;
+}
+
 export function notFound(req: Request, res: Response) {
   res.status(404).json({
     message: "Khong tim thay API.",
@@ -36,6 +41,17 @@ export function errorHandler(
         message: issue.message
       }))
     });
+  }
+
+  const bodyParserErrorType = getBodyParserErrorType(error);
+  if (bodyParserErrorType === "entity.too.large") {
+    return res.status(413).json({ message: "Dung luong request vuot qua gioi han 1 MB." });
+  }
+  if (bodyParserErrorType === "entity.parse.failed") {
+    return res.status(400).json({ message: "Noi dung JSON khong hop le." });
+  }
+  if (bodyParserErrorType === "encoding.unsupported" || bodyParserErrorType === "charset.unsupported") {
+    return res.status(415).json({ message: "Ma hoa noi dung request khong duoc ho tro." });
   }
 
   const databaseErrorCode = getDatabaseErrorCode(error);
