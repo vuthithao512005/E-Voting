@@ -13,28 +13,14 @@ async function main() {
     update: { fullName: "Admin Browser E2E", email: "admin-browser-e2e@example.test", passwordHash, role: "ADMIN" },
     create: { studentCode: adminCode, fullName: "Admin Browser E2E", email: "admin-browser-e2e@example.test", passwordHash, role: "ADMIN" }
   });
-  const student = await prisma.student.upsert({
-    where: { studentCode },
-    update: { fullName: "Student Browser E2E", email: "student-browser-e2e@example.test", passwordHash, role: "STUDENT" },
-    create: { studentCode, fullName: "Student Browser E2E", email: "student-browser-e2e@example.test", passwordHash, role: "STUDENT" }
+  await prisma.student.upsert({
+    where: { studentCode: "CANDIDATE_E2E" },
+    update: { fullName: "Candidate Browser E2E", email: "candidate-browser-e2e@example.test", passwordHash, role: "STUDENT" },
+    create: { studentCode: "CANDIDATE_E2E", fullName: "Candidate Browser E2E", email: "candidate-browser-e2e@example.test", passwordHash, role: "STUDENT" }
   });
 
   await prisma.election.deleteMany({ where: { title: { in: [electionTitle, adminCreatedElectionTitle] } } });
-  const election = await prisma.election.create({
-    data: {
-      title: electionTitle,
-      description: "Real browser-to-API voting integration test.",
-      startAt: new Date(Date.now() - 60_000),
-      endAt: new Date(Date.now() + 60 * 60_000),
-      status: "OPEN",
-      eligibleVoterCountSnapshot: 1,
-      createdById: admin.id,
-      candidates: { create: [{ candidateCode: "BROWSER_E2E", fullName: "Candidate Browser E2E", manifesto: "Test candidate." }] },
-      eligibilities: { create: [{ studentId: student.id }] }
-    },
-    include: { candidates: true }
-  });
-  console.log(JSON.stringify({ electionId: election.id, candidateId: election.candidates[0].id, electionTitle }));
+  console.log("Prepared isolated Admin, Student voter and Candidate browser E2E accounts.");
 }
 
 main().finally(async () => prisma.$disconnect());
