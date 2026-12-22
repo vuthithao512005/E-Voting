@@ -67,3 +67,9 @@
 - Có unit test kiểm tra giá trị header và next().
 - Không tự bật HSTS do chưa xác định TLS termination/proxy; headers không thay thế HTTPS, rate limiting hay security review.
 - **Trạng thái:** mã và test đã commit; chờ CI.
+
+
+## Cập nhật 22/12/2026 – Chuẩn hóa lỗi request
+- Middleware xử lý body-parser error có kiểm soát: JSON quá 1 MB -> 413; JSON sai cú pháp -> 400; encoding/charset không hỗ trợ -> 415.
+- Thông báo lỗi không trả parser internals hoặc payload người dùng.
+- Bổ sung 3 unit test cho các nhánh trên; chờ CI.
