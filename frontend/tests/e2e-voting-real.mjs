@@ -40,11 +40,11 @@ try {
   const csvContent = [
     "Mã quy tắc,Tên quy tắc,Giai đoạn áp dụng,Dữ liệu cần kiểm tra,Điều kiện so sánh,Giá trị so sánh,Thông báo khi không đạt,Mô tả",
     importedRuleCode + ",Kiểm thử nhập luật qua trình duyệt,Trước khi mở cuộc bầu cử,Số lượng ứng viên,>=,2,Chưa đủ ứng viên,Rule CSV browser E2E"
-  ].join("\\n");
-  await adminPage.locator(".rules-file-picker input[type=\\\"file\\\"]").setInputFiles({
+  ].join("\n");
+  await adminPage.locator(".rules-file-picker input").setInputFiles({
     name: "rules-browser-e2e.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("\\uFEFF" + csvContent, "utf8")
+    buffer: Buffer.from("\uFEFF" + csvContent, "utf8")
   });
   await adminPage.getByText("Đã đọc 1 luật từ file.", { exact: false }).waitFor({ timeout: 10000 });
   const importRulesResponsePromise = adminPage.waitForResponse(response =>
