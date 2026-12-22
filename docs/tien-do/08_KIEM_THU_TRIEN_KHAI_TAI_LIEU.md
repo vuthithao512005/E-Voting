@@ -73,3 +73,10 @@
 - Middleware xử lý body-parser error có kiểm soát: JSON quá 1 MB -> 413; JSON sai cú pháp -> 400; encoding/charset không hỗ trợ -> 415.
 - Thông báo lỗi không trả parser internals hoặc payload người dùng.
 - Bổ sung 3 unit test cho các nhánh trên; chờ CI.
+
+
+## Cập nhật 22/12/2026 – CI #623 và HTTP hardening
+- CI #623 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration, Browser E2E.
+- Backend test bao gồm env schema (port, CORS, HTTPS production, nhóm Audit config), security headers, JSON parser errors và kiểm tra body lỗi không bị ghi vào log.
+- Browser E2E vẫn chạy luồng voting thật với PostgreSQL và audit local chain.
+- Chưa triển khai Sepolia hoặc production; chưa nghiệm thu trên thiết bị vật lý.
