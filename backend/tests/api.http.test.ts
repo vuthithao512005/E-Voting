@@ -158,8 +158,9 @@ test("API responses disable caching for health and authenticated-resource endpoi
   assert.equal(health.headers.get("pragma"), "no-cache");
   assert.equal(health.headers.get("expires"), "0");
 
-  const protectedResponse = await fetch(`${baseUrl}/api/elections`, {
+  const protectedResponse = await fetch(`${baseUrl}/api/students`, {
     headers: { authorization: `Bearer ${studentToken}` }
   });
+  assert.equal(protectedResponse.status, 403);
   assert.match(protectedResponse.headers.get("cache-control") || "", /no-store/);
 });
