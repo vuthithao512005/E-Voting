@@ -59,3 +59,11 @@
 - Browser E2E xác nhận ADMIN và STUDENT trên viewport 390px, 768px, 1280px; tất cả menu theo vai trò mở được, không có horizontal overflow ở document/body, dark mode và English mode hoạt động.
 - Cùng job tiếp tục chạy real browser voting flow trên PostgreSQL: tạo election, mở, bỏ phiếu, biên nhận, chống trùng, lịch sử/reload, đóng election, kết quả và Blockchain audit.
 - Phạm vi chưa được chứng minh: thiết bị vật lý/browser matrix ngoài Chromium, Sepolia/testnet và production.
+
+
+## Cập nhật 22/12/2026 – HTTP security headers
+- Thêm middleware security headers trước CORS và route handlers.
+- CSP dành cho JSON API khóa default-src, frame-ancestors, base-uri và form-action; bổ sung nosniff, frame deny, referrer policy, permissions policy.
+- Có unit test kiểm tra giá trị header và next().
+- Không tự bật HSTS do chưa xác định TLS termination/proxy; headers không thay thế HTTPS, rate limiting hay security review.
+- **Trạng thái:** mã và test đã commit; chờ CI.
