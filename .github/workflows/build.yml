@@ -24,6 +24,13 @@ jobs:
       - run: npm test
       - run: npx hardhat run scripts/deploy-evoting.ts --network hardhatMainnet
       - run: npm run deploy:audit-registry:local
+      - name: Verify audit deployment rejects an unexpected chain ID before sending a transaction
+        shell: bash
+        run: |
+          if EXPECTED_CHAIN_ID=11155111 npm run deploy:audit-registry:local; then
+            echo "Deployment did not reject the unexpected chain ID."
+            exit 1
+          fi
 
   frontend:
     runs-on: ubuntu-latest
