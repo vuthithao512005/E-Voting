@@ -213,6 +213,25 @@ jobs:
 
   browser-e2e:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: evoting_browser_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d evoting_browser_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_browser_ci?schema=public
+      JWT_SECRET: e-voting-browser-ci-test-secret-at-least-32-characters
+      NODE_ENV: test
+      CORS_ORIGIN: http://127.0.0.1:5173
     defaults:
       run:
         working-directory: frontend
@@ -224,11 +243,32 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Install Backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Prepare real voting test database
+        working-directory: backend
+        run: |
+          npm run prisma:generate
+          npm run db:deploy
+          npx tsx tests/browser-e2e-seed.ts
+      - name: Start real Backend
+        working-directory: backend
+        run: |
+          npm run dev > /tmp/evoting-backend.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:3000/api/health > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/evoting-backend.log
+          exit 1
       - name: Install Playwright for browser smoke tests
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start Vite
+        env:
+          VITE_API_URL: http://127.0.0.1:3000
         run: |
           npm run dev -- --host 127.0.0.1 > /tmp/evoting-vite.log 2>&1 &
           echo $! > /tmp/evoting-vite.pid
@@ -238,5 +278,7 @@ jobs:
           done
           cat /tmp/evoting-vite.log
           exit 1
-      - name: Run Admin and Student browser smoke tests
+      - name: Run Admin and Student browser navigation smoke tests
         run: node tests/e2e-smoke.mjs
+      - name: Run real browser voting flow against PostgreSQL
+        run: node tests/e2e-voting-real.mjs
