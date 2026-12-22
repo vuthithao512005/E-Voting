@@ -6,7 +6,7 @@
 
 ## 1. Tổng quan tiến độ
 
-**Tiến độ tổng thể ước tính: khoảng 84%** (trung bình tỷ lệ ước tính của 8 giai đoạn; đã tính cập nhật giai đoạn 8 từ 75% lên 78%). Đây là con số đánh giá theo phạm vi công việc đã có và còn thiếu, không phải kết quả đo tự động hoặc tỷ lệ test pass.
+**Tiến độ tổng thể ước tính: khoảng 84%** (trung bình tỷ lệ ước tính của 8 giai đoạn; đã tính cập nhật giai đoạn 8 từ 75% lên 80%). Đây là con số đánh giá theo phạm vi công việc đã có và còn thiếu, không phải kết quả đo tự động hoặc tỷ lệ test pass.
 
 | STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm | Chi tiết nhiệm vụ |
 |---|---|---|---:|---|---|
