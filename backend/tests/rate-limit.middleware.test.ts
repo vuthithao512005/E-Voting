@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { NextFunction, Request, Response } from "express";
-import { createRateLimiter } from "../src/middleware/rate-limit.middleware.js";
+import { createRateLimiter, loginRateLimiter } from "../src/middleware/rate-limit.middleware.js";
 
-function invoke(middleware: ReturnType<typeof createRateLimiter>, ip: string, body: unknown = {}) {
+function invoke(middleware: (req: Request, res: Response, next: NextFunction) => unknown, ip: string, body: unknown = {}) {
   const headers = new Map<string, string>();
   let statusCode = 200;
   let body: unknown;
@@ -124,4 +124,23 @@ test("account key limits attempts across different source IPs", () => {
 
   // A different account has an independent counter.
   assert.equal(invoke(limiter, "192.0.2.33", { studentCode: "SV002" }).nextCalled, true);
+});
+
+
+test("real login limiter blocks repeated attempts for one account across many IPs", () => {
+  const accountCode = `SV-ACCOUNT-THROTTLE-${Date.now()}-${Math.random()}`;
+
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const result = invoke(loginRateLimiter, `198.51.100.${attempt + 1}`, {
+      studentCode: accountCode
+    });
+    assert.equal(result.nextCalled, true);
+  }
+
+  const blocked = invoke(loginRateLimiter, "203.0.113.200", {
+    studentCode: accountCode
+  });
+  assert.equal(blocked.nextCalled, false);
+  assert.equal(blocked.statusCode, 429);
+  assert.ok(Number(blocked.headers.get("retry-after")) > 0);
 });
