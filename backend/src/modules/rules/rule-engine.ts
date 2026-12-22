@@ -215,8 +215,8 @@ export async function loadRuleGroupTree(
   if (!["AND", "OR", "NOT", "SEQUENCE"].includes(group.operator)) {
     throw new Error("Nhóm luật có toán tử không hợp lệ.");
   }
-  if (!Array.isArray(group.items) || group.items.length === 0 || group.items.length > MAX_RULE_GROUP_ITEMS) {
-    throw new Error(`Mỗi nhóm luật phải có từ 1 đến ${MAX_RULE_GROUP_ITEMS} mục.`);
+  if (!Array.isArray(group.items) || group.items.length > MAX_RULE_GROUP_ITEMS) {
+    throw new Error(`Mỗi nhóm luật chỉ được chứa tối đa ${MAX_RULE_GROUP_ITEMS} mục.`);
   }
   if (group.operator === "NOT" && group.items.length !== 1) {
     throw new Error("Nhóm NOT phải chứa đúng một mục.");
