@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   deploy-audit-registry:
-    if: ${{ inputs.confirmation == 'DEPLOY_AUDIT_REGISTRY_TO_SEPOLIA' }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmation == 'DEPLOY_AUDIT_REGISTRY_TO_SEPOLIA' }}
     runs-on: ubuntu-latest
     environment:
       name: sepolia
