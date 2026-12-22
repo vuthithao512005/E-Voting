@@ -149,3 +149,17 @@ test("administrator rule creation rejects invalid input before database access",
   assert.equal(response.status, 400);
   assert.equal(response.body.message, "Thông tin luật không hợp lệ.");
 });
+
+
+test("API responses disable caching for health and authenticated-resource endpoints", async () => {
+  const health = await fetch(`${baseUrl}/api/health`);
+  assert.equal(health.status, 200);
+  assert.match(health.headers.get("cache-control") || "", /no-store/);
+  assert.equal(health.headers.get("pragma"), "no-cache");
+  assert.equal(health.headers.get("expires"), "0");
+
+  const protectedResponse = await fetch(`${baseUrl}/api/elections`, {
+    headers: { authorization: `Bearer ${studentToken}` }
+  });
+  assert.match(protectedResponse.headers.get("cache-control") || "", /no-store/);
+});
