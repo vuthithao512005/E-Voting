@@ -217,3 +217,26 @@ test("errorHandler maps unsupported request encodings to HTTP 415", () => {
   assert.equal(response.statusCode, 415);
   assert.deepEqual(response.body, { message: "Ma hoa noi dung request khong duoc ho tro." });
 });
+
+
+test("errorHandler does not log rejected request body contents", () => {
+  const originalWarn = console.warn;
+  const originalError = console.error;
+  const logged: unknown[] = [];
+  console.warn = (...args: unknown[]) => { logged.push(args); };
+  console.error = (...args: unknown[]) => { logged.push(args); };
+  const response = createResponse();
+  try {
+    errorHandler(
+      { type: "entity.parse.failed", body: "{\\"password\\":\\"do-not-log-this\\"}" },
+      {} as Request,
+      response as unknown as Response,
+      (() => undefined) as NextFunction
+    );
+  } finally {
+    console.warn = originalWarn;
+    console.error = originalError;
+  }
+  assert.equal(response.statusCode, 400);
+  assert.equal(JSON.stringify(logged).includes("do-not-log-this"), false);
+});
