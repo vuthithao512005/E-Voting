@@ -591,3 +591,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Bổ sung ma trận kiểm thử trình duyệt cho Admin và Student trong `docs/TESTING.md`. Tất cả ca mới được giữ trạng thái **Chưa chạy UI** cho đến khi có bằng chứng thực thi.
 - Không thay đổi nghiệp vụ hoặc dữ liệu bầu cử trong đợt rà soát này.
 - **Trạng thái:** đã rà soát mã nguồn và CI; kiểm thử trình duyệt thực tế vẫn còn thiếu.
+
+
+## 3.51. Hoàn thiện Browser E2E cho luồng bỏ phiếu thực tế
+
+- CI PR #73 xác nhận Backend, Frontend, Blockchain và Audit Integration đều PASS; Browser E2E chạy được đăng nhập Student, gửi phiếu, đọc mã biên nhận và xác minh API lịch sử/đồng gửi lần hai.
+- Lần chạy đầu thất bại ở bước chuyển sang menu Lịch sử vì hộp thoại biên nhận vẫn mở và chặn tương tác. Đây là lỗi điều khiển luồng trong test; không phải lỗi ghi nhận phiếu.
+- Đã sửa `frontend/tests/e2e-voting-real.mjs`: nhấn nút **Hoàn tất**, chờ dialog biên nhận chuyển sang hidden, sau đó mới mở Lịch sử và xác nhận biên nhận hiển thị.
+- Chỉ thay đổi test, không thay đổi nghiệp vụ bỏ phiếu hoặc dữ liệu ứng dụng.
+- **Trạng thái:** đã đẩy commit `bb9a579` lên nhánh PR #73; chờ CI chạy lại. PR chưa merge.
