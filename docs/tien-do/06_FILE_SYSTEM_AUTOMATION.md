@@ -74,3 +74,13 @@ Thay tên file và database bằng giá trị thực tế. Không chạy lệnh 
 0 2 * * * cd /opt/evoting/backend && /usr/bin/npm run maintenance:daily >> logs/maintenance.log 2>&1
 ```
 Thay đường dẫn dự án và npm bằng đường dẫn thật trên máy. Cần kiểm tra PATH, quyền thư mục, chính sách lưu trữ và giám sát kết quả. Ví dụ lịch này chưa được cài đặt trên production; phải thử trên môi trường staging và chạy restore drill trước khi vận hành.
+
+## Kiểm tra toàn vẹn backup bằng SHA-256
+
+- Khi hoàn tất file dump tạm, quy trình tính SHA-256 theo luồng đọc file (không nạp toàn bộ dump vào RAM), sau đó công bố cặp file `.dump` và `.dump.sha256`.
+- Restore xác minh checksum trước khi chạy `pg_restore --list` hoặc ghi dữ liệu vào database. Sidecar thiếu, sai định dạng hoặc checksum không khớp đều khiến restore dừng.
+- Retention xóa cả file dump và sidecar tương ứng; không để checksum mồ côi.
+- Unit tests kiểm tra tạo/đọc checksum, phát hiện file bị sửa, từ chối thiếu sidecar và dọn sidecar cùng backup hết hạn.
+- CI backend chạy backup thật trên PostgreSQL 16 dùng cho kiểm thử, rồi restore vào database tạm riêng; sau thay đổi này bước restore cũng xác minh checksum.
+
+**Lưu ý tương thích:** các file backup tạo trước khi có sidecar không thể restore trực tiếp theo quy tắc mới. Cần tạo sidecar SHA-256 cho file cũ sau khi xác minh nguồn backup, ví dụ PowerShell: `(Get-FileHash .\backups\ten-file.dump -Algorithm SHA256).Hash | Set-Content -NoNewline .\backups\ten-file.dump.sha256`. Không tự tạo checksum cho file không rõ nguồn gốc hoặc đã nghi bị thay đổi.
