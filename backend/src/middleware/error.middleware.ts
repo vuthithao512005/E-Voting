@@ -27,13 +27,12 @@ export function errorHandler(
   res: Response,
   next: NextFunction
 ) {
-  console.error(error);
-
   if (res.headersSent) {
     return next(error);
   }
 
   if (error instanceof ZodError) {
+    console.warn("Request validation failed.");
     return res.status(400).json({
       message: "Du lieu gui len khong hop le.",
       errors: error.issues.map(issue => ({
@@ -65,6 +64,7 @@ export function errorHandler(
     return res.status(409).json({ message: "Du lieu lien ket khong hop le." });
   }
 
+  console.error("Unhandled API error.");
   const detail = error instanceof Error ? error.message : "Loi may chu.";
   return res.status(500).json({
     message: "Da xay ra loi may chu.",
