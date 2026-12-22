@@ -571,3 +571,11 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 | AUTH-RATE-07 | Cùng một mã sinh viên gửi đăng nhập từ nhiều IP | Sau 30 request/15 phút, trả HTTP 429; mã sinh viên khác có bộ đếm độc lập | Có unit test |
 
 **Giới hạn triển khai:** Bộ đếm hiện lưu trong bộ nhớ của từng tiến trình. Khi đầy giới hạn số client đang theo dõi, IP mới nhận HTTP 503 + Retry-After thay vì xóa bộ đếm đang hoạt động của IP khác. Khi chạy nhiều Backend replicas hoặc sau khi restart, bộ đếm không được chia sẻ. Production nhiều replicas cần Redis/API gateway limiter dùng chung; không bật `trust proxy` tùy tiện vì có thể cho phép giả mạo IP.
+
+
+## Checklist — Backup integrity
+
+| BACKUP-CHECKSUM-01 | Tạo backup mới | Sinh file `.dump` và sidecar `.dump.sha256` có SHA-256 64 ký tự | Có unit test |
+| BACKUP-CHECKSUM-02 | Thay đổi nội dung file dump sau khi tạo checksum | Restore bị từ chối trước khi gọi `pg_restore` | Có unit test |
+| BACKUP-CHECKSUM-03 | Thiếu hoặc sai định dạng sidecar checksum | Restore bị từ chối | Có unit test |
+| BACKUP-CHECKSUM-04 | Xóa backup quá hạn | Xóa cả `.dump` và sidecar tương ứng | Có unit test |
