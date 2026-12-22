@@ -553,3 +553,18 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 | HTTP-CACHE-03 | Kiểm tra middleware security headers | Cả ba header cache được thiết lập cùng các HTTP security headers hiện có | Có unit test |
 
 **Lý do:** API trả dữ liệu hồ sơ, lịch sử tham gia và thông tin quản trị. Chỉ dẫn no-store giảm nguy cơ browser hoặc shared cache lưu lại response chứa dữ liệu riêng tư. Cấu hình này không thay thế TLS, phân quyền hoặc chính sách lưu trữ ở tầng proxy/CDN.
+
+
+## Checklist — Login rate limiting
+
+**Trạng thái:** Đã bổ sung middleware giới hạn request theo IP và unit tests; chờ CI xác nhận trên commit mới nhất.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| AUTH-RATE-01 | Gửi không quá 10 request đăng nhập từ một IP trong cửa sổ 15 phút | Request được chuyển tiếp đến route đăng nhập | Có unit test |
+| AUTH-RATE-02 | Gửi request thứ 11 từ cùng IP trong cửa sổ | HTTP 429, có `Retry-After`, không chạy handler đăng nhập | Có unit test |
+| AUTH-RATE-03 | Hai IP khác nhau gửi request | Bộ đếm được tách riêng theo IP | Có unit test |
+| AUTH-RATE-04 | Hết cửa sổ giới hạn | Bộ đếm IP được đặt lại | Có unit test |
+| AUTH-RATE-05 | Cấu hình cửa sổ hoặc số request không hợp lệ | Khởi tạo limiter bị từ chối | Có unit test |
+
+**Giới hạn triển khai:** Bộ đếm hiện lưu trong bộ nhớ của từng tiến trình. Khi chạy nhiều Backend replicas hoặc sau khi restart, bộ đếm không được chia sẻ. Production nhiều replicas cần Redis/API gateway limiter dùng chung; không bật `trust proxy` tùy tiện vì có thể cho phép giả mạo IP.
