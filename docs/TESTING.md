@@ -272,8 +272,8 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
-| BROWSER-ADMIN-01 | Đăng nhập giả lập vai trò Admin và mở lần lượt các menu quản trị | Không lỗi điều hướng; menu Admin hiển thị | Chờ CI |
-| BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Chờ CI |
+| BROWSER-ADMIN-01 | Đăng nhập giả lập vai trò Admin và mở lần lượt các menu quản trị | Không lỗi điều hướng; menu Admin hiển thị | Đạt CI #539 |
+| BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Đạt CI #539 |
 
 **Giới hạn:** API được mock để kiểm tra giao diện và điều hướng. Các test này không xác minh JWT thật, quyền Backend, dữ liệu PostgreSQL, tạo cuộc bầu cử hoặc giao dịch bỏ phiếu. Các kịch bản nghiệp vụ đó vẫn cần integration/E2E riêng.
 
@@ -283,7 +283,10 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 - Workflow: `.github/workflows/build.yml`, job `browser-e2e`; test: `frontend/tests/e2e-voting-real.mjs`.
 - Lần chạy đầu: đăng nhập Student, gửi phiếu, đọc biên nhận và kiểm tra API lịch sử/đồng gửi lần hai đã đi qua; bước mở menu Lịch sử bị modal biên nhận chặn thao tác.
 - Đã sửa test để nhấn **Hoàn tất**, xác nhận dialog đóng rồi mới mở Lịch sử; không bỏ qua modal và không dùng force-click.
-- Trạng thái lần chạy sau bản sửa: chờ CI xác nhận. Chỉ đánh dấu đạt khi toàn bộ job Browser E2E chạy xanh.
+- Đã xác minh trên CI #539: PASS đăng nhập Student bằng JWT thật, gửi phiếu qua Backend/PostgreSQL, nhận biên nhận, tải lịch sử và kiểm tra API không tiết lộ candidateId.
+- Gửi phiếu lần hai cho cùng cuộc bầu cử bị Backend từ chối với HTTP 409; test xác nhận không tạo lượt tham gia thứ hai.
+- Sau khi đóng hộp thoại biên nhận bằng nút **Hoàn tất**, trang Lịch sử mở được và hiển thị đúng mã biên nhận.
+- **Trạng thái:** Đạt CI #539.
 
 
 ## Browser E2E — Admin tạo cuộc bầu cử qua giao diện
@@ -292,4 +295,5 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 - Điền tên, mô tả, thời gian; chọn một sinh viên làm ứng viên và đồng thời thêm sinh viên vào danh sách cử tri đủ điều kiện.
 - Xác minh Backend trả HTTP 201; dữ liệu trả về có trạng thái DRAFT, đúng ứng viên và đúng số cử tri. Tiếp đó Admin mở cuộc bầu cử qua API thật, kiểm tra trạng thái OPEN và snapshot số cử tri đủ điều kiện đã được khóa.
 - Fixture xóa cuộc bầu cử kiểm thử cũ trước khi tạo lại để test có thể chạy lặp.
-- **Trạng thái:** đã thêm vào PR #73; chờ CI thực thi. Không đánh dấu đạt trước khi Browser E2E chạy xanh.
+- Đã xác minh trên CI #539: đăng nhập Admin bằng JWT thật; tạo cuộc bầu cử qua UI (HTTP 201); lưu đúng ứng viên và cử tri; mở cuộc bầu cử; API trả trạng thái OPEN cùng snapshot cử tri đã khóa.
+- **Trạng thái:** Đạt CI #539.
