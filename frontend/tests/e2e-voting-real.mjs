@@ -149,7 +149,7 @@ try {
   await page.getByText(receipt.receiptId).waitFor();
 
   await page.reload();
-  await page.getByRole("heading", { name: "Lịch sử bỏ phiếu" }).waitFor({ timeout: 15000 });
+  await page.locator(".student-history-panel").getByRole("heading", { name: "Lịch sử bỏ phiếu" }).waitFor({ timeout: 15000 });
   await page.getByText(receipt.receiptId).waitFor({ timeout: 15000 });
   console.log("PASS real browser voting flow: login, ballot submission, receipt, history, duplicate-vote rejection, reload preserves Student page");
 
