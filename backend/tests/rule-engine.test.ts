@@ -484,3 +484,32 @@ test("loading a persisted NOT group rejects multiple operands", async () => {
     /NOT phải chứa đúng một mục/
   );
 });
+
+
+test("rule evaluation rejects an operand linked to both a rule and a child group", () => {
+  const malformed = {
+    operator: "AND",
+    items: [{
+      executionOrder: 0,
+      rule: passingRule,
+      childGroup: { operator: "AND", items: [ruleItem(passingRule)] }
+    }]
+  };
+  const result = evaluateRuleTree(malformed, { election: { candidateCount: 5 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("NOT rejects an operand linked to both a rule and a child group", () => {
+  const malformed = {
+    operator: "NOT",
+    items: [{
+      executionOrder: 0,
+      rule: failingRule,
+      childGroup: { operator: "AND", items: [ruleItem(passingRule)] }
+    }]
+  };
+  const result = evaluateRuleTree(malformed, { election: { candidateCount: 2 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
