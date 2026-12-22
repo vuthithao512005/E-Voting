@@ -53,7 +53,7 @@ test("finalizeBackupFile atomically promotes a completed non-empty dump", async 
     assert.equal(size, Buffer.byteLength("valid custom dump fixture"));
     assert.equal(await readFile(finalPath, "utf8"), "valid custom dump fixture");
     assert.match(await verifyBackupChecksum(finalPath), /^[a-f0-9]{64}$/);
-    assert.match(await readFile(finalPath + ".sha256", "utf8"), /^[a-f0-9]{64}\\n$/);
+    assert.match(await readFile(finalPath + ".sha256", "utf8"), /^[a-f0-9]{64}\n$/);
     await assert.rejects(readFile(temporaryPath));
   } finally {
     await rm(directory, { recursive: true, force: true });
