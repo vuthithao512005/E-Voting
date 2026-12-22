@@ -169,7 +169,17 @@ npm run lint
 
 Các lệnh trên là hướng dẫn kiểm tra; kết quả cần được chạy trên môi trường thực tế của người phát triển trước khi xác nhận dự án đã vượt qua kiểm thử.
 
-## 11. Lưu ý an toàn
+## 11. Blockchain Audit Registry (tùy chọn)
+
+Dự án có contract `ElectionAuditRegistry` để neo commitment kiểm toán. Việc triển khai Sepolia là thao tác thủ công, không chạy tự động khi push code.
+
+- Hướng dẫn chuẩn bị ví test, cấu hình secrets, triển khai, chuyển quyền publisher và xác minh contract: [docs/tien-do/08_AUDIT_REGISTRY_DEPLOYMENT.md](docs/tien-do/08_AUDIT_REGISTRY_DEPLOYMENT.md).
+- GitHub Actions chỉ cho phép job deploy khi dispatch từ branch `main`, nhập đúng chuỗi xác nhận và được GitHub Environment `sepolia` cho phép.
+- Trước khi sử dụng, repository owner phải cấu hình `SEPOLIA_RPC_URL`, `SEPOLIA_PRIVATE_KEY` trong Environment secrets và bật required reviewers nếu cần phê duyệt thủ công.
+- Không đưa private key, RPC URL có token hoặc secret thật vào README, source code, artifact hay log.
+- CI chỉ xác minh cổng triển khai và chạy Hardhat local; không có nghĩa contract đã được deploy lên Sepolia.
+
+## 13. Lưu ý an toàn
 
 Backend áp dụng các HTTP security headers cho API JSON: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` và Content Security Policy hạn chế nội dung thực thi. Đây là lớp phòng vệ bổ sung, không thay thế TLS, kiểm soát truy cập, kiểm thử bảo mật hoặc cấu hình reverse proxy.
 
