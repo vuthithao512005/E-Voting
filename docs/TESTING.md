@@ -309,3 +309,13 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 - Xác minh API kết quả trả HTTP 200 và số liệu khớp PostgreSQL: 1 cử tri đủ điều kiện, 1 lượt tham gia, 1 lá phiếu, ứng viên có 1 phiếu (100%).
 - CI #549: PASS. Bài test cũng kiểm tra đầy đủ luồng Admin tạo/mở cuộc bầu cử và Student bỏ phiếu trước khi đóng.
 - **Giới hạn:** test chưa thực hiện publish commitment, xác minh on-chain hoặc reconcile qua chính giao diện Browser E2E; các phần này hiện được kiểm thử trong Audit Integration riêng.
+
+
+## Browser E2E — publish và xác minh commitment Blockchain
+
+- Job Browser E2E khởi chạy Hardhat JSON-RPC node riêng, deploy `ElectionAuditRegistry`, cấp khóa publisher/encryption tạm thời cho Backend CI.
+- Sau khi Admin đóng cuộc bầu cử và xem kết quả, mở panel **Kiểm toán Blockchain**, xác nhận hộp thoại và tạo commitment.
+- Kiểm tra API audit anchor trả HTTP 200, trạng thái `CONFIRMED`, có transaction hash và không chứa `encryptedVerificationData`.
+- Nhấn **Xác minh commitment** trên giao diện; API trả `verified=true`, `offChainValid=true`, `onChainMatches=true`; giao diện hiển thị thông báo xác minh thành công.
+- CI #552: PASS cả 5 job, gồm Browser E2E chạy trên PostgreSQL và Hardhat tạm thời.
+- **Giới hạn:** Hardhat local-chain chỉ chứng minh luồng tích hợp trong môi trường CI; chưa chứng minh khả năng vận hành trên testnet/mainnet, chống reorg thực tế, bảo mật khóa production hoặc tính chính xác/ẩn danh tuyệt đối của toàn bộ quy trình bầu cử.
