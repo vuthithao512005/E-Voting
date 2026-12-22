@@ -101,3 +101,11 @@ Route `POST /api/auth/login` được bảo vệ bởi `loginRateLimiter`:
 - Khi đầy và xuất hiện IP mới, middleware dọn các record hết hạn; nếu vẫn đầy, trả HTTP 503 kèm `Retry-After`.
 - Không xóa record còn hiệu lực của client cũ để nhường chỗ cho IP mới, tránh cách né giới hạn bằng cách tạo nhiều địa chỉ nguồn.
 - Unit tests xác minh capacity response, Retry-After và bộ đếm của client cũ vẫn được giữ.
+
+### Giới hạn đăng nhập theo tài khoản
+
+- Ngoài giới hạn 10 request/IP/15 phút, route đăng nhập còn giới hạn 30 request/mã sinh viên/15 phút.
+- Mã sinh viên được trim, chuẩn hóa chữ thường và băm SHA-256 trước khi dùng làm khóa trong bộ nhớ; không lưu mã sinh viên thô trong Map.
+- Bộ đếm theo tài khoản độc lập với IP, giúp giảm khả năng né giới hạn bằng cách luân phiên địa chỉ nguồn.
+- Unit test xác minh cùng mã sinh viên bị giới hạn xuyên nhiều IP và mã sinh viên khác không bị ảnh hưởng.
+- Giới hạn vẫn là process-local; cần Redis/API gateway hoặc kho dữ liệu dùng chung khi chạy nhiều replicas. Ngưỡng theo tài khoản cần giám sát để tránh khóa nhầm do nhiều người cùng thử đăng nhập sai.
