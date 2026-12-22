@@ -394,3 +394,7 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 
 | RULE-LIMIT-05 | Đánh giá snapshot có trường items sai kiểu | Fail-closed, không phát sinh lỗi runtime | Đã thêm unit test, chờ CI |
 | RULE-LIMIT-06 | Tải cây có hơn 200 nhóm | Backend từ chối trước khi tải toàn bộ cấu trúc | Đã thêm unit test, chờ CI |
+
+| RULE-LIMIT-07 | Admin lưu nhóm tạo cây lồng sâu hơn 8 cấp | API trả 400, không ghi cấu trúc vượt giới hạn | Đã thêm unit test cho validator |
+| RULE-LIMIT-08 | Admin lưu nhóm tạo cây có hơn 200 nhóm | API trả 400, không ghi cấu trúc vượt giới hạn | Đã thêm unit test cho validator |
+| RULE-LIMIT-09 | Admin lưu nhóm tạo vòng lặp qua liên kết nhóm con có sẵn | API trả 400, không ghi cấu trúc vòng lặp | Đã thêm unit test cho validator |
