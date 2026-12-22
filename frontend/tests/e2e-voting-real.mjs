@@ -147,7 +147,11 @@ try {
   await page.getByRole("button", { name: "Lịch sử bỏ phiếu" }).click();
   await page.getByText("Browser E2E Admin Created Election").waitFor({ timeout: 15000 });
   await page.getByText(receipt.receiptId).waitFor();
-  console.log("PASS real browser voting flow: login, ballot submission, receipt, history, duplicate-vote rejection");
+
+  await page.reload();
+  await page.getByRole("heading", { name: "Lịch sử bỏ phiếu" }).waitFor({ timeout: 15000 });
+  await page.getByText(receipt.receiptId).waitFor({ timeout: 15000 });
+  console.log("PASS real browser voting flow: login, ballot submission, receipt, history, duplicate-vote rejection, reload preserves Student page");
 
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
   const adminElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
