@@ -4,7 +4,8 @@ import {
   evaluateElectionRules,
   evaluateRuleTree,
   lockElectionRules,
-  loadRuleGroupTree
+  loadRuleGroupTree,
+  validateRuleGroupStructure
 } from "../src/modules/rules/rule-engine.js";
 
 const passingRule = {
@@ -318,4 +319,49 @@ test("loading a persisted rule tree rejects more than 200 groups", async () => {
     }, "root"),
     /vượt quá 200 nhóm/
   );
+});
+
+
+test("saving a rule group rejects a resulting tree deeper than eight levels", async () => {
+  const groups = new Map<string, any>();
+  for (let depth = 1; depth <= 8; depth++) {
+    groups.set(`child-${depth}`, {
+      items: depth < 8 ? [{ childGroupId: `child-${depth + 1}` }] : []
+    });
+  }
+  const error = await validateRuleGroupStructure(
+    { ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null } },
+    "root",
+    [{ childGroupId: "child-1" }]
+  );
+  assert.match(error || "", /độ sâu tối đa 8 cấp/);
+});
+
+test("saving a rule group rejects a resulting tree with more than 200 groups", async () => {
+  const groups = new Map<string, any>();
+  const rootItems = Array.from({ length: 50 }, (_, index) => ({ childGroupId: `branch-${index}` }));
+  for (let branch = 0; branch < 50; branch++) {
+    groups.set(`branch-${branch}`, {
+      items: Array.from({ length: 3 }, (_, index) => ({ childGroupId: `leaf-${branch}-${index}` }))
+    });
+    for (let leaf = 0; leaf < 3; leaf++) groups.set(`leaf-${branch}-${leaf}`, { items: [] });
+  }
+  const error = await validateRuleGroupStructure(
+    { ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null } },
+    "root",
+    rootItems
+  );
+  assert.match(error || "", /vượt quá 200 nhóm/);
+});
+
+test("saving a rule group rejects a cycle in existing descendant links", async () => {
+  const groups = new Map<string, any>([
+    ["child", { items: [{ childGroupId: "root" }] }]
+  ]);
+  const error = await validateRuleGroupStructure(
+    { ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null } },
+    "root",
+    [{ childGroupId: "child" }]
+  );
+  assert.match(error || "", /vòng lặp/);
 });
