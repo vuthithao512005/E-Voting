@@ -55,6 +55,9 @@ try {
   });
   assert.equal(duplicateResponse.status(), 409, "A second vote must be rejected.");
 
+  await receiptDialog.getByRole("button", { name: "Hoàn tất", exact: true }).click();
+  await receiptDialog.waitFor({ state: "hidden", timeout: 5000 });
+
   await page.getByRole("button", { name: "Lịch sử bỏ phiếu" }).click();
   await page.getByText("Browser E2E Voting Flow").waitFor({ timeout: 15000 });
   await page.getByText(receipt.receiptId).waitFor();
