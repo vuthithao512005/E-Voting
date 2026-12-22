@@ -84,10 +84,17 @@ function compareCondition(left: unknown, operator: string, right: unknown): bool
   }
 }
 
+export const MAX_RULE_GROUP_DEPTH = 8;
+export const MAX_RULE_GROUP_NODES = 200;
+export const MAX_RULE_GROUP_ITEMS = 50;
+
 export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
   const evaluations: RuleEvaluation[] = [];
+  let visitedNodes = 0;
 
-  const evaluateItem = (item: any): boolean => {
+  const evaluateItem = (item: any, depth: number): boolean => {
+    visitedNodes++;
+    if (visitedNodes > MAX_RULE_GROUP_NODES || depth > MAX_RULE_GROUP_DEPTH || !item) return false;
     if (item.rule) {
       const rule = item.rule;
       if (!rule.isActive) return true;
@@ -104,19 +111,23 @@ export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
       });
       return passed;
     }
-    return item.childGroup ? evaluateGroup(item.childGroup) : false;
+    return item.childGroup ? evaluateGroup(item.childGroup, depth + 1) : false;
   };
 
-  const evaluateGroup = (current: any): boolean => {
+  const evaluateGroup = (current: any, depth = 1): boolean => {
+    if (!current || depth > MAX_RULE_GROUP_DEPTH) return false;
+    visitedNodes++;
+    if (visitedNodes > MAX_RULE_GROUP_NODES) return false;
     const items = [...(current.items || [])].sort((a, b) => a.executionOrder - b.executionOrder);
-    if (items.length === 0) return false;
-    if (current.operator === "NOT") return items.length === 1 ? !evaluateItem(items[0]) : false;
-    if (current.operator === "OR") return items.some(evaluateItem);
+    if (items.length === 0 || items.length > MAX_RULE_GROUP_ITEMS) return false;
+    if (current.operator === "NOT") return items.length === 1 ? !evaluateItem(items[0], depth) : false;
+    if (current.operator === "OR") return items.some(item => evaluateItem(item, depth));
     if (current.operator === "SEQUENCE") {
-      for (const item of items) if (!evaluateItem(item)) return false;
+      for (const item of items) if (!evaluateItem(item, depth)) return false;
       return true;
     }
-    return items.every(evaluateItem);
+    if (current.operator !== "AND") return false;
+    return items.every(item => evaluateItem(item, depth));
   };
 
   const passed = evaluateGroup(group);
@@ -127,8 +138,20 @@ export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
   };
 }
 
-export async function loadRuleGroupTree(db: any, groupId: string, ancestors: string[] = []): Promise<any> {
+export async function loadRuleGroupTree(
+  db: any,
+  groupId: string,
+  ancestors: string[] = [],
+  traversal: { nodes: number } = { nodes: 0 }
+): Promise<any> {
   if (ancestors.includes(groupId)) throw new Error("Phát hiện vòng lặp trong liên kết nhóm luật.");
+  if (ancestors.length >= MAX_RULE_GROUP_DEPTH) {
+    throw new Error(`Nhóm luật vượt quá độ sâu tối đa ${MAX_RULE_GROUP_DEPTH} cấp.`);
+  }
+  traversal.nodes++;
+  if (traversal.nodes > MAX_RULE_GROUP_NODES) {
+    throw new Error(`Cấu trúc nhóm luật vượt quá ${MAX_RULE_GROUP_NODES} nhóm.`);
+  }
   const group = await db.ruleGroup.findUnique({
     where: { id: groupId },
     include: {
@@ -139,11 +162,14 @@ export async function loadRuleGroupTree(db: any, groupId: string, ancestors: str
     }
   });
   if (!group) return null;
+  if (group.items.length > MAX_RULE_GROUP_ITEMS) {
+    throw new Error(`Mỗi nhóm luật chỉ được chứa tối đa ${MAX_RULE_GROUP_ITEMS} mục.`);
+  }
   const nextAncestors = [...ancestors, groupId];
   const items = await Promise.all(group.items.map(async (item: any) => ({
     ...item,
     childGroup: item.childGroupId
-      ? await loadRuleGroupTree(db, item.childGroupId, nextAncestors)
+      ? await loadRuleGroupTree(db, item.childGroupId, nextAncestors, traversal)
       : null
   })));
   const usableItems = items.filter((item: any) => !item.rule || (item.rule.scope === "GROUP_ONLY" && item.rule.isActive && !item.rule.deletedAt));
