@@ -60,7 +60,7 @@ Thay tên file và database bằng giá trị thực tế. Không chạy lệnh 
 - Backup được ghi vào file tạm có hậu tố `.partial`; chỉ sau khi `pg_dump` kết thúc thành công và file có kích thước lớn hơn 0 mới đổi tên thành `.dump`. File dump chưa hoàn tất không xuất hiện dưới tên backup hợp lệ.
 - Hàm `finalizeBackupFile` kiểm tra file tạm khác rỗng rồi rename; unit test xác nhận promote thành công và từ chối file rỗng.
 - Lệnh `npm run maintenance:daily` chạy tuần tự backup PostgreSQL rồi mới xuất request report; nếu backup lỗi, bước report không được chạy do toán tử `&&`.
-- CI backend xác nhận unit test backup và restore PostgreSQL tạm; workflow mới bổ sung bước kiểm tra orchestration hằng ngày, chờ CI xác nhận.
+- CI backend xác nhận unit test backup và restore PostgreSQL tạm; CI #603 PASS 5/5 xác nhận orchestration hằng ngày cùng backup/restore và report.
  
 **Lập lịch trên Windows Task Scheduler (máy triển khai):**
 1. Tạo Basic Task, chọn lịch Daily và giờ chạy phù hợp.
