@@ -23,6 +23,7 @@ function createRuleTree() {
         code: "R01",
         name: "Có đủ ứng viên",
         isActive: true,
+        phase,
         scope: "GROUP_ONLY",
         failureMessage: "Chưa đủ ứng viên.",
         conditions: [{
