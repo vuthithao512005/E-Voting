@@ -14,6 +14,11 @@ async function main() {
     create: { studentCode: adminCode, fullName: "Admin Browser E2E", email: "admin-browser-e2e@example.test", passwordHash, role: "ADMIN" }
   });
   await prisma.student.upsert({
+    where: { studentCode },
+    update: { fullName: "Student Browser E2E", email: "student-browser-e2e@example.test", passwordHash, role: "STUDENT" },
+    create: { studentCode, fullName: "Student Browser E2E", email: "student-browser-e2e@example.test", passwordHash, role: "STUDENT" }
+  });
+  await prisma.student.upsert({
     where: { studentCode: "CANDIDATE_E2E" },
     update: { fullName: "Candidate Browser E2E", email: "candidate-browser-e2e@example.test", passwordHash, role: "STUDENT" },
     create: { studentCode: "CANDIDATE_E2E", fullName: "Candidate Browser E2E", email: "candidate-browser-e2e@example.test", passwordHash, role: "STUDENT" }
