@@ -524,3 +524,19 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Mô phỏng body-parser error loại encoding/charset unsupported.
 - Kỳ vọng: HTTP 415 với thông báo an toàn.
 - **Trạng thái:** unit tests đã thêm; chờ CI.
+
+
+### CONFIG-ENV-01 — PORT và CORS origin
+- Từ chối port ngoài 1–65535, CORS wildcard, URL có path và protocol không phải HTTP(S).
+- Production từ chối origin HTTP, chấp nhận HTTPS origin chính xác.
+
+### CONFIG-ENV-02 — Nhóm cấu hình Audit Reader/Publisher
+- Từ chối cấu hình Reader thiếu RPC/chain/address/code hash.
+- Từ chối AES key khi Reader chưa đủ cấu hình.
+- Từ chối Publisher private key khi thiếu Reader hoặc AES key.
+- Chấp nhận cấu hình đầy đủ; **CI #623 PASS 5/5**.
+
+### SECURITY-LOG-01 — Không ghi body lỗi vào log
+- Gửi lỗi JSON parser có body chứa chuỗi bí mật giả lập.
+- Kỳ vọng: response 400, nội dung body không xuất hiện trong log.
+- **CI #623 PASS 5/5**.
