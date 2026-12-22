@@ -6,6 +6,7 @@ const apiUrl = "http://127.0.0.1:3000";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
 let studentToken = "";
+let adminToken = "";
 let adminCreatedElectionId = "";
 
 function toLocalInputValue(date) {
@@ -29,7 +30,7 @@ try {
   assert.equal(adminLogin.status(), 200, "Real backend Admin login must succeed.");
   const adminStudentsResponse = await adminStudentsPromise;
   assert.equal(adminStudentsResponse.status(), 200, "Admin dashboard must load the real student roster.");
-  const adminToken = (await adminLogin.json()).token;
+  adminToken = (await adminLogin.json()).token;
   assert.ok(adminToken, "Admin login must return a JWT.");
 
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
@@ -85,6 +86,10 @@ try {
   assert.equal(persistedElection.status, "OPEN");
   assert.equal(persistedElection.eligibleVoterCountSnapshot, 1, "Opening must lock the eligible-voter snapshot.");
   console.log("PASS real Admin election workflow: create, select candidate/voters, open election, persist locked voter snapshot");
+} catch (error) {
+  await adminPage.close();
+  await browser.close();
+  throw error;
 }
 
 try {
@@ -156,14 +161,14 @@ try {
   const closeBody = await closeResponse.json();
   assert.equal(closeBody.data.election.status, "CLOSED");
   await adminElectionRow.getByLabel("Trạng thái").waitFor();
-  await assertElectionStatus(adminElectionRow, "CLOSED");
+  assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
 
   await adminPage.locator("button.side-link").filter({ hasText: "Báo cáo" }).click();
   const resultElectionSelect = adminPage.getByLabel("Chọn cuộc bầu cử đã kết thúc");
   await resultElectionSelect.selectOption(adminCreatedElectionId);
   await adminPage.getByText("Kết quả theo ứng viên", { exact: true }).waitFor();
   await adminPage.getByText("Tổng số phiếu", { exact: true }).waitFor();
-  await adminPage.getByText("1", { exact: true }).first().waitFor();
+  await adminPage.getByText("1 phiếu · 100%", { exact: true }).waitFor();
   const resultResponse = await adminPage.request.get(apiUrl + "/api/elections/" + adminCreatedElectionId + "/results", {
     headers: { authorization: "Bearer " + adminToken }
   });
