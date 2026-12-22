@@ -540,3 +540,16 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Gửi lỗi JSON parser có body chứa chuỗi bí mật giả lập.
 - Kỳ vọng: response 400, nội dung body không xuất hiện trong log.
 - **CI #623 PASS 5/5**.
+
+
+## Checklist — HTTP cache protection for API responses
+
+**Trạng thái:** Đã bổ sung middleware và kiểm thử tự động; chờ CI xác nhận trên commit mới nhất.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| HTTP-CACHE-01 | Gọi API health | Response có `Cache-Control: no-store, max-age=0`, `Pragma: no-cache` và `Expires: 0` | Có HTTP test |
+| HTTP-CACHE-02 | Student gọi API quản trị và bị từ chối | Response 403 vẫn có `Cache-Control: no-store`; response lỗi không bị cache | Có HTTP test |
+| HTTP-CACHE-03 | Kiểm tra middleware security headers | Cả ba header cache được thiết lập cùng các HTTP security headers hiện có | Có unit test |
+
+**Lý do:** API trả dữ liệu hồ sơ, lịch sử tham gia và thông tin quản trị. Chỉ dẫn no-store giảm nguy cơ browser hoặc shared cache lưu lại response chứa dữ liệu riêng tư. Cấu hình này không thay thế TLS, phân quyền hoặc chính sách lưu trữ ở tầng proxy/CDN.
