@@ -504,3 +504,9 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Kỳ vọng: điều hướng, dark mode và VI/EN hoạt động; không tràn ngang.
 
 **Trạng thái:** CI #611 PASS 5/5; Browser E2E xác nhận responsive matrix 390/768/1280px cho ADMIN/STUDENT, dark mode, English và không tràn ngang.
+
+
+### SECURITY-HEADERS-01 — API response headers
+- Gửi request qua Express app và kiểm tra các header: nosniff, frame deny, referrer policy, permissions policy, cross-domain policy và CSP.
+- Kỳ vọng: tất cả header có giá trị đúng; middleware gọi next và không làm thay đổi payload/luồng API.
+- **Trạng thái:** unit test mới được thêm; chờ CI.
