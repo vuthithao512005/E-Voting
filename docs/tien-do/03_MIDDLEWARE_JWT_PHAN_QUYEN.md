@@ -33,3 +33,11 @@
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
 - 21/12/2026: Bổ sung kiểm thử vòng đời request logger và ghi rõ các trường hợp middleware đã được kiểm thử.
+
+## Gia cố kiểm tra claim JWT
+
+- Middleware chỉ chấp nhận chữ ký HS256; không nhận thuật toán ký khác.
+- Sau khi xác minh chữ ký, middleware kiểm tra payload phải là object, có `sub` và `studentCode` không rỗng, role chỉ thuộc `ADMIN` hoặc `STUDENT`, và `exp` là Unix timestamp hợp lệ còn hiệu lực.
+- Không còn ép kiểu payload JWT một cách mù quáng; token ký hợp lệ nhưng thiếu claim/role sai cũng bị từ chối HTTP 401.
+- Bổ sung 4 unit test: token không có exp, role không hỗ trợ, thiếu subject và studentCode rỗng.
+- **Trạng thái:** đã commit mã và kiểm thử; chờ CI xác nhận.
