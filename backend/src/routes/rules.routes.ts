@@ -7,6 +7,8 @@ import {
   RULE_FIELDS,
   RULE_OPERATORS,
   RULE_PHASES,
+  MAX_RULE_GROUP_DEPTH,
+  MAX_RULE_GROUP_NODES,
   loadRuleGroupTree,
   evaluateRuleTree,
   validateRuleGroupStructure,
@@ -17,7 +19,7 @@ const router = Router();
 const phaseSchema = z.enum(["BEFORE_ELECTION_OPEN", "BEFORE_RESULT_PUBLICATION"]);
 const scopeSchema = z.enum(["GLOBAL", "GROUP_ONLY"]);
 const operatorSchema = z.enum(RULE_OPERATORS);
-const scalar = z.union([z.string(), z.number(), z.boolean()]);
+const scalar = z.union([z.string(), z.number().finite(), z.boolean()]);
 const conditionSchema = z.object({
   field: z.string().min(1),
   operator: operatorSchema,
@@ -30,7 +32,7 @@ function validConditions(phase: RulePhase, conditions: Array<{ field: string; op
     if (!field) return `Trường dữ liệu "${condition.field}" không được hỗ trợ ở giai đoạn này.`;
     if (condition.operator === "IN" || condition.operator === "NOT_IN") {
       if (!Array.isArray(condition.value) || condition.value.length === 0) return "Toán tử IN/NOT_IN cần một danh sách giá trị.";
-      if (condition.value.some(value => typeof value !== "number")) return "Các giá trị so sánh hiện phải là số.";
+      if (condition.value.some(value => typeof value !== "number" || !Number.isFinite(value))) return "Các giá trị so sánh hiện phải là số.";
     } else if (typeof condition.value !== "number" || !Number.isFinite(condition.value)) {
       return "Giá trị điều kiện phải là một số hợp lệ.";
     }
@@ -38,16 +40,27 @@ function validConditions(phase: RulePhase, conditions: Array<{ field: string; op
   return null;
 }
 
-async function groupContains(db: any, startId: string, targetId: string, visited = new Set<string>()): Promise<boolean> {
+async function groupContains(
+  db: any,
+  startId: string,
+  targetId: string,
+  visited = new Set<string>(),
+  depth = 1,
+  traversal = { nodes: 0 }
+): Promise<boolean> {
   if (startId === targetId) return true;
+  // Fail closed if stored data is already oversized or deeply nested.
+  // Returning true prevents the proposed link from being saved.
+  if (depth > MAX_RULE_GROUP_DEPTH || traversal.nodes >= MAX_RULE_GROUP_NODES) return true;
   if (visited.has(startId)) return false;
   visited.add(startId);
+  traversal.nodes++;
   const children = await db.ruleGroupItem.findMany({
     where: { groupId: startId, childGroupId: { not: null } },
     select: { childGroupId: true }
   });
   for (const child of children) {
-    if (child.childGroupId && await groupContains(db, child.childGroupId, targetId, visited)) return true;
+    if (child.childGroupId && await groupContains(db, child.childGroupId, targetId, visited, depth + 1, traversal)) return true;
   }
   return false;
 }
