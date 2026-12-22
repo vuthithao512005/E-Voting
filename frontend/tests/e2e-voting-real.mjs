@@ -128,11 +128,11 @@ try {
     headers: { authorization: "Bearer " + studentToken }
   });
   const electionBody = await electionResponse.json();
-  const fixtureElection = electionBody.data.find(item => item.title === "Browser E2E Admin Created Election");
-  assert.ok(fixtureElection, "Student election list must include the election created by Admin.");
-  assert.equal(fixtureElection.id, adminCreatedElectionId, "Student must vote in the exact election created by Admin.");
-  const candidateId = fixtureElection.candidates[0].id;
-  const duplicateResponse = await page.request.post(apiUrl + "/api/elections/" + fixtureElection.id + "/vote", {
+  const studentElection = electionBody.data.find(item => item.title === "Browser E2E Admin Created Election");
+  assert.ok(studentElection, "Student election list must include the election created by Admin.");
+  assert.equal(studentElection.id, adminCreatedElectionId, "Student must vote in the exact election created by Admin.");
+  const candidateId = studentElection.candidates[0].id;
+  const duplicateResponse = await page.request.post(apiUrl + "/api/elections/" + studentElection.id + "/vote", {
     headers: { authorization: "Bearer " + studentToken },
     data: { candidateId }
   });
@@ -142,7 +142,7 @@ try {
   await receiptDialog.waitFor({ state: "hidden", timeout: 5000 });
 
   await page.getByRole("button", { name: "Lịch sử bỏ phiếu" }).click();
-  await page.getByText("Browser E2E Voting Flow").waitFor({ timeout: 15000 });
+  await page.getByText("Browser E2E Admin Created Election").waitFor({ timeout: 15000 });
   await page.getByText(receipt.receiptId).waitFor();
   console.log("PASS real browser voting flow: login, ballot submission, receipt, history, duplicate-vote rejection");
 } finally {
