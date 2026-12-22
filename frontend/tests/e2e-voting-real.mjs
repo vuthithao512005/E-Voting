@@ -7,6 +7,68 @@ const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
 let studentToken = "";
 
+function toLocalInputValue(date) {
+  const pad = value => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+const adminPage = await browser.newPage();
+try {
+  const adminLoginPromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/auth/login" && response.request().method() === "POST"
+  );
+  await adminPage.goto(baseUrl);
+  await adminPage.getByLabel("Mã sinh viên / Tài khoản").fill("ADMIN_E2E");
+  await adminPage.getByLabel("Mật khẩu", { exact: true }).fill("E2ePassword123!");
+  await adminPage.getByRole("button", { name: /ĐĂNG NHẬP/i }).click();
+  const adminLogin = await adminLoginPromise;
+  assert.equal(adminLogin.status(), 200, "Real backend Admin login must succeed.");
+  const adminToken = (await adminLogin.json()).token;
+  assert.ok(adminToken, "Admin login must return a JWT.");
+
+  await adminPage.getByRole("button", { name: "Cuộc bầu cử" }).click();
+  await adminPage.getByRole("button", { name: /Tạo cuộc bầu cử/ }).click();
+  const electionForm = adminPage.locator("form.election-form");
+  await electionForm.waitFor({ state: "visible" });
+
+  const startAt = new Date(Date.now() + 60 * 60_000);
+  const endAt = new Date(Date.now() + 2 * 60 * 60_000);
+  await electionForm.getByLabel("Tên cuộc bầu cử").fill("Browser E2E Admin Created Election");
+  await electionForm.getByLabel("Mô tả").fill("Kiểm thử tạo cuộc bầu cử qua giao diện Admin.");
+  await electionForm.getByLabel("Thời gian bắt đầu").fill(toLocalInputValue(startAt));
+  await electionForm.getByLabel("Thời gian kết thúc").fill(toLocalInputValue(endAt));
+
+  for (const rosterIndex of [0, 1]) {
+    const studentRow = electionForm.locator(".eligible-roster").nth(rosterIndex)
+      .locator("label.election-row").filter({ hasText: "Student Browser E2E" });
+    await studentRow.locator('input[type="checkbox"]').check();
+  }
+
+  const createElectionPromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections" && response.request().method() === "POST"
+  );
+  await electionForm.getByRole("button", { name: "Tạo cuộc bầu cử và lưu danh sách" }).click();
+  const createElectionResponse = await createElectionPromise;
+  assert.equal(createElectionResponse.status(), 201, "Admin UI must create an election through the real backend.");
+  const createdElectionBody = await createElectionResponse.json();
+  const createdElection = createdElectionBody.data;
+  assert.equal(createdElection.title, "Browser E2E Admin Created Election");
+  assert.equal(createdElection.status, "DRAFT");
+  assert.equal(createdElection.candidates.length, 1, "Admin UI must persist the selected candidate.");
+  assert.equal(createdElection.candidates[0].candidateCode, "STUDENT_E2E");
+  assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
+
+  const adminElectionList = await adminPage.request.get(apiUrl + "/api/elections", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(adminElectionList.status(), 200);
+  const adminElectionBody = await adminElectionList.json();
+  assert.ok(adminElectionBody.data.some(item => item.id === createdElection.id), "Created election must be present in the persisted election list.");
+  console.log("PASS real Admin election creation: login, candidate selection, voter eligibility, PostgreSQL persistence");
+} finally {
+  await adminPage.close();
+}
+
 try {
   const loginResponsePromise = page.waitForResponse(response =>
     response.url() === apiUrl + "/api/auth/login" && response.request().method() === "POST"
