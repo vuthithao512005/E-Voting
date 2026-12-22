@@ -398,3 +398,16 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 | RULE-LIMIT-07 | Admin lưu nhóm tạo cây lồng sâu hơn 8 cấp | API trả 400, không ghi cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
 | RULE-LIMIT-08 | Admin lưu nhóm tạo cây có hơn 200 nhóm | API trả 400, không ghi cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
 | RULE-LIMIT-09 | Admin lưu nhóm tạo vòng lặp qua liên kết nhóm con có sẵn | API trả 400, không ghi cấu trúc vòng lặp | CI PASS 5/5 (run #575) |
+
+
+### RULE-NOT-01 — NOT với context bị thiếu
+- Tạo nhóm NOT chứa luật con tham chiếu trường context không có.
+- Kỳ vọng: nhóm NOT không đạt; không được đảo lỗi thiếu dữ liệu thành kết quả đạt.
+
+### RULE-NOT-02 — NOT với nhóm con không hợp lệ
+- Tạo nhóm NOT chứa nhóm AND rỗng hoặc cấu trúc con sai.
+- Kỳ vọng: nhóm NOT không đạt.
+
+### RULE-NOT-03 — NOT với điều kiện hợp lệ nhưng không thỏa mãn
+- Tạo nhóm NOT chứa luật có điều kiện số hợp lệ; cung cấp context đầy đủ nhưng điều kiện sai.
+- Kỳ vọng: nhóm NOT đạt theo đúng phép phủ định logic.
