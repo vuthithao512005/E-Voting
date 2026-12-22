@@ -6,13 +6,13 @@
 
 ## 1. Tổng quan tiến độ
 
-**Tiến độ tổng thể ước tính: 94,6% (làm tròn: 95%)** (trung bình tỷ lệ 8 giai đoạn: 90%, 99%, 96%, 98%, 99%, 93%, 83%, 99%). Mức tăng dựa trên các hạng mục đã triển khai và CI xác nhận; không lấy số lần chạy CI làm tỷ lệ hoàn thành. Đây là ước lượng khối lượng dự án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production.
+**Tiến độ tổng thể ước tính: 94,75% (làm tròn: 95%)** (trung bình tỷ lệ 8 giai đoạn: 90%, 99%, 97%, 98%, 99%, 93%, 83%, 99%). Mức tăng dựa trên các hạng mục đã triển khai và CI xác nhận; không lấy số lần chạy CI làm tỷ lệ hoàn thành. Đây là ước lượng khối lượng dự án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production.
 
 | STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm | Chi tiết nhiệm vụ |
 |---|---|---|---:|---|---|
 | 1 | Nền tảng Node.js | Đã triển khai và siết kiểm tra cấu hình | 🟩 **90%** | Node.js, NPM, ES Modules, TypeScript, Express 5, module backend, scripts build/dev, Prisma Adapter; env schema kiểm tra port, CORS origin chính xác, HTTPS origin ở production và cấu hình Audit Reader/Publisher đầy đủ theo nhóm. | Chốt phiên bản/runtime trên máy triển khai và xác minh khởi động với secret manager thực tế. | [Xem chi tiết](docs/tien-do/01_NODEJS_TYPESCRIPT_EXPRESS.md) |
 | 2 | RESTful API | Đã triển khai và kiểm thử gần đầy đủ nghiệp vụ chính | 🟩 **99%** | API đăng nhập/hồ sơ/mật khẩu, sinh viên, lớp học, election, ứng viên, quyền tham gia, bỏ phiếu, lịch sử biên nhận, kết quả và Rules; HTTP/PostgreSQL integration, Browser E2E; body parser chuẩn hóa JSON sai 400, payload quá 1 MB 413, encoding không hỗ trợ 415. | Còn kiểm thử tải và rà soát API contract trước triển khai. | [Xem chi tiết](docs/tien-do/02_RESTFUL_API.md) |
-| 3 | Middleware và xác thực | Đã gia cố HTTP security, cache protection và xử lý lỗi an toàn | 🟩 **96%** | JWT HS256 và claim validation; security headers cho API; CSP; Cache-Control no-store/Pragma no-cache/Expires 0 cho mọi response; JSON parser errors trả 400/413/415; log không ghi body lỗi/validation payload; unit và HTTP tests cho headers, parser errors, cache protection và chống rò nội dung body. | Còn rate limiting/đăng xuất thu hồi token, kiểm thử nhiều instance và security review độc lập. | [Xem chi tiết](docs/tien-do/03_MIDDLEWARE_JWT_PHAN_QUYEN.md) |
+| 3 | Middleware và xác thực | Đã gia cố HTTP security, cache protection và giới hạn đăng nhập | 🟩 **97%** | JWT HS256 và claim validation; security headers cho API; CSP; Cache-Control no-store/Pragma no-cache/Expires 0; JSON parser errors trả 400/413/415; log không ghi body lỗi/validation payload; login rate limit 10 request/IP/15 phút; unit và HTTP tests cho headers, cache protection, rate limit và chống rò nội dung body. | Còn Redis/API gateway limiter dùng chung khi chạy nhiều replicas, token revocation/session và security review độc lập. | [Xem chi tiết](docs/tien-do/03_MIDDLEWARE_JWT_PHAN_QUYEN.md) |
 | 4 | Tích hợp cơ sở dữ liệu | Đã triển khai và kiểm thử toàn vẹn/transaction | 🟩 **98%** | PostgreSQL 16, Prisma migrations, quan hệ và unique constraints, Serializable transaction, rollback, concurrent voting, Rules snapshot/RuleExecution, backup/restore trên database tạm và Browser E2E với DB thật trong CI. | Còn migration rehearsal và restore drill trên môi trường triển khai; không thao tác production khi chưa có phê duyệt. | [Xem chi tiết](docs/tien-do/04_POSTGRESQL_PRISMA_TRANSACTION.md) |
 | 5 | Rules Engine bằng JavaScript/TypeScript | Đã hoàn thiện phần nghiệp vụ và gia cố fail-closed | 🟩 **99%** | Fixed Rules F01–F07; Dynamic Rules; AND/OR/NOT/SEQUENCE; whitelist; snapshot; execution history; GLOBAL/GROUP_ONLY; soft delete/restore; giới hạn cây 8 cấp/200 node/50 mục; kiểm tra NOT, operand mơ hồ, kiểu số và finite number. CI unit/API/Browser đều xanh. | Còn kiểm thử tải chuyên biệt và review bảo mật độc lập cho cấu hình luật. | [Xem chi tiết](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
 | 6 | File System và Automation | Đã hoàn thiện backup/restore và daily maintenance trong CI | 🟩 **93%** | CSV/Excel; JSONL request log; backup `.partial` được promote nguyên tử; retention; restore có xác nhận; request report CSV; `npm run maintenance:daily` chạy backup rồi report. CI #603/#611 xác nhận build/test, backup/restore và orchestration. | Còn cấu hình lịch trên máy triển khai, giám sát job và restore drill production. | [Xem chi tiết](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
@@ -796,3 +796,14 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Giai đoạn 3 tăng từ 94% lên 96%; giai đoạn 8 tăng từ 98% lên 99% theo khối lượng kiểm soát cache và bằng chứng kiểm thử mới.
 - **Tiến độ trung bình mới:** (90 + 99 + 96 + 98 + 99 + 93 + 83 + 99) / 8 = **94,625%**, làm tròn đến phần trăm nguyên là **95%**.
 - Không cộng điểm cho việc chỉ thêm tài liệu; tỷ lệ phản ánh thay đổi middleware và test mới. Còn rate limiting/revocation, testnet, triển khai production, nghiệm thu UI trực quan và bảo mật độc lập.
+
+
+## 3.71. Giới hạn request đăng nhập – 22/12/2026
+
+- Gắn `loginRateLimiter` vào `POST /api/auth/login`: tối đa 10 request/IP trong 15 phút.
+- Request vượt ngưỡng trả HTTP 429 và `Retry-After`; không chạy logic xác thực.
+- Bộ đếm tách biệt theo IP, tự reset khi hết cửa sổ và giới hạn số client được theo dõi để tránh Map tăng không kiểm soát.
+- Thêm unit tests cho giới hạn, Retry-After, IP độc lập, reset thời gian và cấu hình sai.
+- Bổ sung checklist `AUTH-RATE-01..05` và tài liệu nêu rõ giới hạn process-local.
+- Giai đoạn Middleware tăng từ 96% lên 97%. Tổng trung bình: (90 + 99 + 97 + 98 + 99 + 93 + 83 + 99) / 8 = **94,75%**, làm tròn là **95%**.
+- **Chưa coi là bảo vệ production đa replicas:** cần Redis/API gateway limiter, cấu hình proxy tin cậy đúng dải IP và kiểm thử tải/false positive. CI của commit mới đang chờ xác nhận.
