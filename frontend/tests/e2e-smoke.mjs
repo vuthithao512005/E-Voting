@@ -58,8 +58,8 @@ async function runRole(role, viewportWidth) {
 
   await page.getByRole("button", { name: "Đổi giao diện sáng tối" }).click();
   assert.ok(await page.locator("main.dashboard").evaluate(element => element.classList.contains("theme-dark")));
-  await page.getByRole("button", { name: "Switch to English" }).click();
-  await page.getByRole("button", { name: "Switch to Vietnamese" }).waitFor({ state: "visible" });
+  await page.locator('button[title="Switch to English"]').click();
+  await page.locator('button[title="Switch to Vietnamese"]').waitFor({ state: "visible" });
   await assertNoHorizontalOverflow("theme and language toggles");
 
   console.log(`PASS responsive browser navigation: ${role} at ${viewportWidth}px, dark mode, English mode, no horizontal overflow`);
