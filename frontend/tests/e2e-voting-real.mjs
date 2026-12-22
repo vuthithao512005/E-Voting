@@ -20,9 +20,14 @@ try {
   await adminPage.goto(baseUrl);
   await adminPage.getByLabel("Mã sinh viên / Tài khoản").fill("ADMIN_E2E");
   await adminPage.getByLabel("Mật khẩu", { exact: true }).fill("E2ePassword123!");
+  const adminStudentsPromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/students" && response.request().method() === "GET"
+  );
   await adminPage.getByRole("button", { name: /ĐĂNG NHẬP/i }).click();
   const adminLogin = await adminLoginPromise;
   assert.equal(adminLogin.status(), 200, "Real backend Admin login must succeed.");
+  const adminStudentsResponse = await adminStudentsPromise;
+  assert.equal(adminStudentsResponse.status(), 200, "Admin dashboard must load the real student roster.");
   const adminToken = (await adminLogin.json()).token;
   assert.ok(adminToken, "Admin login must return a JWT.");
 
