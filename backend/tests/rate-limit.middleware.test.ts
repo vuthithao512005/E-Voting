@@ -6,7 +6,7 @@ import { createRateLimiter, loginRateLimiter } from "../src/middleware/rate-limi
 function invoke(middleware: (req: Request, res: Response, next: NextFunction) => unknown, ip: string, body: unknown = {}) {
   const headers = new Map<string, string>();
   let statusCode = 200;
-  let body: unknown;
+  let responseBody: unknown;
   let nextCalled = false;
 
   const req = { ip, body, socket: { remoteAddress: ip } } as unknown as Request;
@@ -20,14 +20,14 @@ function invoke(middleware: (req: Request, res: Response, next: NextFunction) =>
       return this;
     },
     json(value: unknown) {
-      body = value;
+      responseBody = value;
       return this;
     }
   } as unknown as Response;
   const next: NextFunction = () => { nextCalled = true; };
 
   middleware(req, res, next);
-  return { headers, statusCode, body, nextCalled };
+  return { headers, statusCode, body: responseBody, nextCalled };
 }
 
 test("rate limiter allows requests up to the configured limit", () => {
