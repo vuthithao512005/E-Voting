@@ -2,7 +2,7 @@ import "dotenv/config";
 import { mkdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import { cleanupOldBackups, finalizeBackupFile } from "../src/modules/system/backup-retention.js";
+import { cleanupOldBackups, finalizeBackupFile, verifyBackupChecksum } from "../src/modules/system/backup-retention.js";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -27,6 +27,7 @@ async function main() {
     const result = await stat(temporaryPath);
     if (result.size === 0) throw new Error("File backup rong.");
     await finalizeBackupFile(temporaryPath, filePath);
+    const checksum = await verifyBackupChecksum(filePath);
     let removedBackups = 0;
     try {
       const retentionDays = process.env.BACKUP_RETENTION_DAYS === undefined ? 14 : Number(process.env.BACKUP_RETENTION_DAYS);
@@ -34,7 +35,7 @@ async function main() {
     } catch (cleanupError) {
       console.warn("Canh bao: backup da tao thanh cong nhung khong the don dep backup cu:", cleanupError instanceof Error ? cleanupError.message : cleanupError);
     }
-    process.stdout.write("Backup thanh cong: " + filePath + "\nKich thuoc: " + result.size + " bytes\nSo backup cu da xoa: " + removedBackups + "\n");
+    process.stdout.write("Backup thanh cong: " + filePath + "\nKich thuoc: " + result.size + " bytes\nSHA-256: " + checksum + "\nSo backup cu da xoa: " + removedBackups + "\n");
   } catch (error) {
     await unlink(temporaryPath).catch(() => undefined);
     if (error instanceof Error && "code" in error && error.code === "ENOENT") throw new Error("Khong tim thay pg_dump. Cai PostgreSQL client tools va them pg_dump vao PATH.");
