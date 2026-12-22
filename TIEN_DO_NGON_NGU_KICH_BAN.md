@@ -852,3 +852,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 
 
 - 22/12/2026: CI run #51094374804 trên commit `a4b2965` hoàn tất **7/7 job PASS**: Frontend Node.js 22/24, Backend Node.js 22/24, Blockchain, Audit Integration và Browser E2E. PR #73 vẫn chưa merge; cần nghiệm thu UI trực quan và môi trường testnet/staging trước khi chốt triển khai.
+
+
+## 3.77. Chuẩn bị deploy Audit Registry lên Sepolia có xác nhận thủ công – 22/12/2026
+
+- Thêm workflow `.github/workflows/deploy-audit-registry-sepolia.yml`, chỉ chạy khi người vận hành gọi thủ công và nhập đúng chuỗi xác nhận.
+- Workflow yêu cầu GitHub Environment `sepolia`, environment secrets `SEPOLIA_RPC_URL` và `SEPOLIA_PRIVATE_KEY`; tài liệu yêu cầu bật Required reviewers trước khi sử dụng.
+- Script deploy kiểm tra `EXPECTED_CHAIN_ID` trước khi gửi transaction; workflow đặt chain ID mong đợi là 11155111, chỉ deploy `ElectionAuditRegistry`, xác minh address/runtime code hash và lưu metadata artifact.
+- CI bổ sung kịch bản Hardhat local xác nhận deploy bị từ chối trước transaction khi chain ID không khớp.
+- **Không tính Sepolia đã hoàn thành:** workflow chưa được chạy vì cần chủ repository cấu hình Environment secrets và phê duyệt. Chỉ tăng tỷ lệ Blockchain sau khi có transaction hash/block number thật và Backend xác minh được contract trên Sepolia.
