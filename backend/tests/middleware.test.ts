@@ -228,7 +228,7 @@ test("errorHandler does not log rejected request body contents", () => {
   const response = createResponse();
   try {
     errorHandler(
-      { type: "entity.parse.failed", body: "{\\"password\\":\\"do-not-log-this\\"}" },
+      { type: "entity.parse.failed", body: '{"password":"do-not-log-this"}' },
       {} as Request,
       response as unknown as Response,
       (() => undefined) as NextFunction
