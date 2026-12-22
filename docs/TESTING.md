@@ -341,3 +341,13 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 | CSV-BULK-API-03 | Nhập ứng viên với mã trùng khác kiểu chữ | Chỉ tạo mã duy nhất; báo lỗi đúng dòng bị trùng | Chờ CI |
 
 Các test gọi Express HTTP API với JWT Admin và xác minh dữ liệu trực tiếp trong PostgreSQL. Đây là kiểm thử endpoint nhận dữ liệu sau khi frontend phân tích CSV/XLSX; chưa thay thế kiểm thử trình duyệt cho bộ phân tích file, encoding và tải file mẫu.
+
+
+### Bổ sung bảo mật bulk import
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| CSV-BULK-SEC-01 | Gọi API nhập sinh viên không có JWT | HTTP 401; không tạo dữ liệu | Chờ CI |
+| CSV-BULK-SEC-02 | Tài khoản STUDENT gọi API nhập sinh viên | HTTP 403; không tạo dữ liệu | Chờ CI |
+| CSV-BULK-SEC-03 | Admin gửi danh sách rỗng | HTTP 400; không tạo dữ liệu | Chờ CI |
+
