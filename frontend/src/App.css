@@ -1372,7 +1372,9 @@ td small { color: #625b6d !important; }
     flex-direction: column;
   }
   .sidebar {
+    position: static;
     width: 100%;
+    height: auto;
     min-width: 0;
     min-height: 0;
     flex: 0 0 auto;
@@ -1402,6 +1404,7 @@ td small { color: #625b6d !important; }
   .dashboard-main {
     width: 100%;
     min-width: 0;
+    min-height: 0;
     padding: 12px 14px 0;
   }
   .dashboard-content { min-width: 0; }
