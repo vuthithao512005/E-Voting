@@ -68,7 +68,9 @@ try {
     data: { status: "OPEN" }
   });
   assert.equal(openElectionResponse.status(), 200, "Admin must be able to open the prepared election.");
-  assert.equal((await openElectionResponse.json()).data.status, "OPEN");
+  const openElectionBody = await openElectionResponse.json();
+  assert.equal(openElectionBody.data.election.status, "OPEN", "Status API returns the updated election under data.election.");
+  assert.equal(openElectionBody.data.election.eligibleVoterCountSnapshot, 1, "Opening must return the locked eligible-voter snapshot.");
 
   const adminElectionList = await adminPage.request.get(apiUrl + "/api/elections", {
     headers: { authorization: "Bearer " + adminToken }
