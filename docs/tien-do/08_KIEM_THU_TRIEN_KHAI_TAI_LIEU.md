@@ -51,3 +51,11 @@
 - CI #603 PASS 5/5; backend build/test, migration PostgreSQL, backup/restore, request report và `npm run maintenance:daily` đều thành công; Browser E2E hoàn tất luồng nghiệp vụ chính.
 - Đã thêm kiểm tra JWT HS256 và claim bắt buộc; CI #594/#595 PASS 5/5.
 - Còn UI checklist thủ công, kiểm thử Sepolia/testnet, triển khai production, báo cáo và video demo.
+
+
+## Cập nhật 22/12/2026 – Responsive browser verification
+
+- CI #611 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration và Browser E2E.
+- Browser E2E xác nhận ADMIN và STUDENT trên viewport 390px, 768px, 1280px; tất cả menu theo vai trò mở được, không có horizontal overflow ở document/body, dark mode và English mode hoạt động.
+- Cùng job tiếp tục chạy real browser voting flow trên PostgreSQL: tạo election, mở, bỏ phiếu, biên nhận, chống trùng, lịch sử/reload, đóng election, kết quả và Blockchain audit.
+- Phạm vi chưa được chứng minh: thiết bị vật lý/browser matrix ngoài Chromium, Sepolia/testnet và production.
