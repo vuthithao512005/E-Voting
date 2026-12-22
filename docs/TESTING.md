@@ -367,3 +367,14 @@ Các test gọi Express HTTP API với JWT Admin và xác minh dữ liệu trự
 | RULE-CSV-E2E-02 | Admin xác nhận nhập quy tắc từ CSV | API thật trả tổng 1, nhập 1, lỗi 0; quy tắc xuất hiện trong catalog PostgreSQL | Đã thêm Browser E2E, chờ CI |
 | RULE-CSV-E2E-03 | Dọn dữ liệu kiểm thử sau khi xác minh | Quy tắc E2E được xóa mềm qua API Admin; không để lại luật hoạt động trong database CI | Đã thêm Browser E2E, chờ CI |
 
+
+
+## Checklist — Nhập CSV sinh viên, cuộc bầu cử và ứng viên qua trình duyệt (2026-12-22)
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| CSV-BULK-UI-01 | Admin nhập CSV UTF-8 có BOM trong trang Sinh viên | Frontend đọc tiêu đề tiếng Việt, xem trước, gọi API thật; sinh viên được lưu và dọn sau kiểm thử | Đã thêm Browser E2E, chờ CI |
+| CSV-BULK-UI-02 | Admin nhập CSV trong trang Cuộc bầu cử | Cuộc bầu cử DRAFT được tạo qua API thật và xác minh trong PostgreSQL | Đã thêm Browser E2E, chờ CI |
+| CSV-BULK-UI-03 | Admin chọn cuộc bầu cử DRAFT và nhập CSV ứng viên | Ứng viên được gắn đúng cuộc bầu cử, xác minh trong PostgreSQL; cuộc bầu cử tạm được dọn sau kiểm thử | Đã thêm Browser E2E, chờ CI |
+
+Các ca này kiểm tra luồng giao diện đọc CSV, xem trước, xác nhận nhập, phản hồi thành công và dữ liệu lưu thực tế; không chỉ gọi API trực tiếp.
