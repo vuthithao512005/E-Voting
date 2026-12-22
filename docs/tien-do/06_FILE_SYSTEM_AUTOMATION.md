@@ -53,3 +53,24 @@ Thay tên file và database bằng giá trị thực tế. Không chạy lệnh 
 - 21/12/2026: CI xác nhận backup PostgreSQL 16, chặn restore khi xác nhận sai, restore thành công vào database tạm riêng và xác minh bảng sau phục hồi; CI cũng xác nhận CSV request report từ log mẫu có số lượng/thời gian trung bình đúng.
 
 - Unit test backup retention xác nhận chỉ xóa file đúng mẫu đã quá hạn, giữ file mới và file không liên quan; kiểm tra thời hạn không hợp lệ bị từ chối.
+
+
+## Backup nguyên tử và tác vụ bảo trì hằng ngày
+
+- Backup được ghi vào file tạm có hậu tố `.partial`; chỉ sau khi `pg_dump` kết thúc thành công và file có kích thước lớn hơn 0 mới đổi tên thành `.dump`. File dump chưa hoàn tất không xuất hiện dưới tên backup hợp lệ.
+- Hàm `finalizeBackupFile` kiểm tra file tạm khác rỗng rồi rename; unit test xác nhận promote thành công và từ chối file rỗng.
+- Lệnh `npm run maintenance:daily` chạy tuần tự backup PostgreSQL rồi mới xuất request report; nếu backup lỗi, bước report không được chạy do toán tử `&&`.
+- CI backend xác nhận unit test backup và restore PostgreSQL tạm; workflow mới bổ sung bước kiểm tra orchestration hằng ngày, chờ CI xác nhận.
+ 
+**Lập lịch trên Windows Task Scheduler (máy triển khai):**
+1. Tạo Basic Task, chọn lịch Daily và giờ chạy phù hợp.
+2. Action: Start a program; Program: `cmd.exe`.
+3. Arguments: `/c npm run maintenance:daily`.
+4. Start in: đường dẫn tuyệt đối tới thư mục `backend` của dự án.
+5. Tài khoản chạy task phải đọc được `.env`, chạy được Node.js/npm và PostgreSQL client tools. Không đặt mật khẩu hoặc DATABASE_URL trực tiếp trong arguments.
+ 
+**Lập lịch trên Linux (ví dụ cron 02:00 hằng ngày):**
+```cron
+0 2 * * * cd /opt/evoting/backend && /usr/bin/npm run maintenance:daily >> logs/maintenance.log 2>&1
+```
+Thay đường dẫn dự án và npm bằng đường dẫn thật trên máy. Cần kiểm tra PATH, quyền thư mục, chính sách lưu trữ và giám sát kết quả. Ví dụ lịch này chưa được cài đặt trên production; phải thử trên môi trường staging và chạy restore drill trước khi vận hành.
