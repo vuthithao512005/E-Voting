@@ -92,6 +92,49 @@ export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
   const evaluations: RuleEvaluation[] = [];
   let visitedNodes = 0;
 
+  // NOT must not turn an invalid or unevaluable subtree into a passing result.
+  // Validate every leaf before applying logical negation.
+  const isEvaluableItem = (
+    item: any,
+    depth: number,
+    traversal: { nodes: number } = { nodes: 0 }
+  ): boolean => {
+    traversal.nodes++;
+    if (!item || traversal.nodes > MAX_RULE_GROUP_NODES || depth > MAX_RULE_GROUP_DEPTH) return false;
+
+    if (item.rule) {
+      const rule = item.rule;
+      if (!rule.isActive) return true;
+      if (!Array.isArray(rule.conditions) || rule.conditions.length === 0) return false;
+      return rule.conditions.every((condition: any) => {
+        if (!condition || typeof condition.field !== "string" || !RULE_OPERATORS.includes(condition.operator)) return false;
+        const actual = readContextValue(context, condition.field);
+        if (typeof actual !== "number" || !Number.isFinite(actual)) return false;
+        if (condition.operator === "IN" || condition.operator === "NOT_IN") {
+          return Array.isArray(condition.value) &&
+            condition.value.length > 0 &&
+            condition.value.every((value: unknown) => typeof value === "number" && Number.isFinite(value));
+        }
+        return typeof condition.value === "number" && Number.isFinite(condition.value);
+      });
+    }
+
+    return item.childGroup ? isEvaluableGroup(item.childGroup, depth + 1, traversal) : false;
+  };
+
+  const isEvaluableGroup = (
+    current: any,
+    depth: number,
+    traversal: { nodes: number }
+  ): boolean => {
+    traversal.nodes++;
+    if (!current || traversal.nodes > MAX_RULE_GROUP_NODES || depth > MAX_RULE_GROUP_DEPTH) return false;
+    if (!["AND", "OR", "NOT", "SEQUENCE"].includes(current.operator)) return false;
+    if (!Array.isArray(current.items) || current.items.length === 0 || current.items.length > MAX_RULE_GROUP_ITEMS) return false;
+    if (current.operator === "NOT" && current.items.length !== 1) return false;
+    return current.items.every((item: any) => isEvaluableItem(item, depth, traversal));
+  };
+
   const evaluateItem = (item: any, depth: number): boolean => {
     visitedNodes++;
     if (visitedNodes > MAX_RULE_GROUP_NODES || depth > MAX_RULE_GROUP_DEPTH || !item) return false;
@@ -121,7 +164,10 @@ export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
     const sourceItems = current.items;
     if (!Array.isArray(sourceItems) || sourceItems.length === 0 || sourceItems.length > MAX_RULE_GROUP_ITEMS) return false;
     const items = [...sourceItems].sort((a, b) => a.executionOrder - b.executionOrder);
-    if (current.operator === "NOT") return items.length === 1 ? !evaluateItem(items[0], depth) : false;
+    if (current.operator === "NOT") {
+      if (items.length !== 1 || !isEvaluableItem(items[0], depth)) return false;
+      return !evaluateItem(items[0], depth);
+    }
     if (current.operator === "OR") return items.some(item => evaluateItem(item, depth));
     if (current.operator === "SEQUENCE") {
       for (const item of items) if (!evaluateItem(item, depth)) return false;
