@@ -93,3 +93,11 @@ Route `POST /api/auth/login` được bảo vệ bởi `loginRateLimiter`:
 - Unit tests kiểm tra ngưỡng, IP độc lập, reset cửa sổ và cấu hình không hợp lệ.
 
 **Giới hạn:** Đây là limiter process-local, không đồng bộ giữa nhiều Backend replicas và bị reset khi tiến trình khởi động lại. Khi triển khai nhiều replicas, cần chuyển sang Redis hoặc API gateway limiter dùng chung. Hiện không bật `trust proxy`; nếu đặt Backend sau reverse proxy, cần cấu hình proxy tin cậy theo đúng dải IP triển khai trước khi dựa vào `req.ip`. Cần theo dõi false positive để tránh khóa nhầm người dùng chung mạng.
+
+
+### Chống cạn bộ nhớ và né giới hạn bằng cách xoay IP
+
+- Bộ đếm có giới hạn số client đang theo dõi (mặc định 10.000).
+- Khi đầy và xuất hiện IP mới, middleware dọn các record hết hạn; nếu vẫn đầy, trả HTTP 503 kèm `Retry-After`.
+- Không xóa record còn hiệu lực của client cũ để nhường chỗ cho IP mới, tránh cách né giới hạn bằng cách tạo nhiều địa chỉ nguồn.
+- Unit tests xác minh capacity response, Retry-After và bộ đếm của client cũ vẫn được giữ.
