@@ -43,7 +43,7 @@ Thay tên file và database bằng giá trị thực tế. Không chạy lệnh 
 - Xác định thời hạn lưu trữ phù hợp môi trường production và cấu hình lịch chạy tự động; không tự động lên lịch backup production khi chưa có thông tin kết nối và chính sách vận hành.
 - Kiểm thử middleware logger khi ghi file lỗi/thiếu quyền và khi request kết thúc.
 
-**Trạng thái:** mã nguồn backup, restore có xác nhận, request logger và xuất báo cáo CSV đã được kiểm thử tự động với PostgreSQL 16 tạm thời trên CI. Chưa xác nhận triển khai vận hành định kỳ trên môi trường local/production.
+**Trạng thái:** backup nguyên tử, restore có xác nhận, request logger, báo cáo CSV và tác vụ maintenance hằng ngày đã được kiểm thử tự động trên CI với PostgreSQL 16. CI #603 PASS 5/5. Chưa cài lịch trên production hoặc thực hiện restore drill trên môi trường triển khai.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
