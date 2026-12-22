@@ -100,3 +100,16 @@ test("verifyBackupChecksum rejects a missing checksum sidecar", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("verifyBackupChecksum rejects a malformed checksum sidecar", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "evoting-backup-invalid-checksum-"));
+  const backupPath = path.join(directory, "backup.dump");
+  try {
+    await writeFile(backupPath, "backup contents");
+    await writeFile(backupPath + ".sha256", "not-a-sha256");
+    await assert.rejects(verifyBackupChecksum(backupPath), /File checksum backup khong hop le/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
