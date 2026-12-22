@@ -69,6 +69,105 @@ try {
   });
   assert.equal(cleanupRuleResponse.status(), 200, "E2E must soft-delete its temporary imported rule.");
 
+  const uniqueSuffix = Date.now().toString(36).toUpperCase();
+
+  // Exercise the three production bulk-import panels through the browser.
+  await adminPage.locator("button.side-link").filter({ hasText: "Sinh viên" }).click();
+  const importedStudentCode = "E2E_BULK_" + uniqueSuffix;
+  const studentCsv = [
+    "Mã sinh viên,Họ và tên,Email,Mật khẩu,Mã lớp",
+    importedStudentCode + ",Sinh viên kiểm thử," + importedStudentCode.toLowerCase() + "@example.com,E2ePassword123!,"
+  ].join("\n");
+  await adminPage.locator(".bulk-import-panel input[type=file]").setInputFiles({
+    name: "students-browser-e2e.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("\uFEFF" + studentCsv, "utf8")
+  });
+  await adminPage.getByRole("button", { name: "Xác nhận nhập 1 dòng" }).waitFor({ state: "visible" });
+  const studentBulkResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/students/bulk" && response.request().method() === "POST"
+  );
+  await adminPage.getByRole("button", { name: "Xác nhận nhập 1 dòng" }).click();
+  const studentBulkResponse = await studentBulkResponsePromise;
+  assert.equal(studentBulkResponse.status(), 200);
+  const studentBulkBody = await studentBulkResponse.json();
+  assert.deepEqual(studentBulkBody.summary, { total: 1, imported: 1, failed: 0 });
+  await adminPage.getByText("Đã nhập thành công 1/1 dòng; 0 dòng có lỗi.").waitFor();
+  const importedStudentsResponse = await adminPage.request.get(apiUrl + "/api/students", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(importedStudentsResponse.status(), 200);
+  const importedStudents = (await importedStudentsResponse.json()).data;
+  const importedStudent = importedStudents.find(student => student.studentCode === importedStudentCode);
+  assert.ok(importedStudent, "Student CSV import must persist in PostgreSQL.");
+  const deleteStudentResponse = await adminPage.request.delete(apiUrl + "/api/students/" + importedStudent.id, {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(deleteStudentResponse.status(), 200, "E2E must clean up its temporary imported student.");
+
+  await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
+  const importedElectionTitle = "Browser E2E CSV Election " + uniqueSuffix;
+  const csvStartAt = new Date(Date.now() - 60_000).toISOString();
+  const csvEndAt = new Date(Date.now() + 2 * 60 * 60_000).toISOString();
+  const electionCsv = [
+    "Tên cuộc bầu cử,Mô tả,Thời gian bắt đầu,Thời gian kết thúc",
+    importedElectionTitle + ",Kiểm thử nhập cuộc bầu cử qua CSV," + csvStartAt + "," + csvEndAt
+  ].join("\n");
+  await adminPage.locator(".bulk-import-panel input[type=file]").setInputFiles({
+    name: "elections-browser-e2e.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("\uFEFF" + electionCsv, "utf8")
+  });
+  await adminPage.getByRole("button", { name: "Xác nhận nhập 1 dòng" }).waitFor({ state: "visible" });
+  const electionBulkResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections/bulk" && response.request().method() === "POST"
+  );
+  await adminPage.getByRole("button", { name: "Xác nhận nhập 1 dòng" }).click();
+  const electionBulkResponse = await electionBulkResponsePromise;
+  assert.equal(electionBulkResponse.status(), 200);
+  const electionBulkBody = await electionBulkResponse.json();
+  assert.deepEqual(electionBulkBody.summary, { total: 1, imported: 1, failed: 0 });
+  await adminPage.getByText("Đã nhập thành công 1/1 dòng; 0 dòng có lỗi.").waitFor();
+  const importedElection = electionBulkBody.data[0];
+  assert.ok(importedElection?.id, "Election CSV import must return the created election ID.");
+
+  await adminPage.locator("button.side-link").filter({ hasText: "Ứng viên" }).click();
+  await adminPage.locator(".bulk-import-panel select").selectOption(importedElection.id);
+  const importedCandidateCode = "E2E_CSV_" + uniqueSuffix;
+  const candidateCsv = [
+    "Mã ứng viên,Họ và tên ứng viên,Chương trình hành động",
+    importedCandidateCode + ",Ứng viên nhập CSV,Kiểm thử nhập ứng viên qua giao diện"
+  ].join("\n");
+  await adminPage.locator(".bulk-import-panel input[type=file]").setInputFiles({
+    name: "candidates-browser-e2e.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("\uFEFF" + candidateCsv, "utf8")
+  });
+  await adminPage.getByRole("button", { name: "Xác nhận nhập 1 dòng" }).waitFor({ state: "visible" });
+  const candidateBulkResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections/" + importedElection.id + "/candidates/bulk" &&
+    response.request().method() === "POST"
+  );
+  await adminPage.getByRole("button", { name: "Xác nhận nhập 1 dòng" }).click();
+  const candidateBulkResponse = await candidateBulkResponsePromise;
+  assert.equal(candidateBulkResponse.status(), 200);
+  const candidateBulkBody = await candidateBulkResponse.json();
+  assert.deepEqual(candidateBulkBody.summary, { total: 1, imported: 1, failed: 0 });
+  await adminPage.getByText("Đã nhập thành công 1/1 dòng; 0 dòng có lỗi.").waitFor();
+  const verifyImportedElectionResponse = await adminPage.request.get(apiUrl + "/api/elections", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(verifyImportedElectionResponse.status(), 200);
+  const verifyImportedElection = (await verifyImportedElectionResponse.json()).data
+    .find(election => election.id === importedElection.id);
+  assert.ok(verifyImportedElection?.candidates?.some(candidate => candidate.candidateCode === importedCandidateCode),
+    "Candidate CSV import must persist in the selected PostgreSQL election.");
+  const deleteImportedElectionResponse = await adminPage.request.delete(apiUrl + "/api/elections/" + importedElection.id, {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(deleteImportedElectionResponse.status(), 200, "E2E must remove its temporary DRAFT election and imported candidate.");
+  console.log("PASS real browser bulk imports: students, elections and candidates CSV parsed, previewed, imported, verified in PostgreSQL and cleaned up");
+
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
   await adminPage.getByRole("button", { name: /Tạo cuộc bầu cử/ }).click();
   const electionForm = adminPage.locator("form.election-form");
