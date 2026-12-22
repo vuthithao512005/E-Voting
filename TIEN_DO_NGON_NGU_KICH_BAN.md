@@ -673,3 +673,10 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - PostgreSQL integration test xác nhận ba API bulk import: sinh viên (dòng hợp lệ, mã trùng không phân biệt hoa/thường, lớp không tồn tại, bcrypt), cuộc bầu cử (thời gian kết thúc không hợp lệ) và ứng viên (mã trùng khác kiểu chữ).
 - Bổ sung kiểm thử bảo mật cho API nhập sinh viên: không JWT phải bị 401, tài khoản STUDENT phải bị 403, Admin gửi danh sách rỗng phải bị 400. Test và tài liệu đã commit; CI #559 đang chờ kết quả.
 - **Tiến độ giai đoạn 2:** 96%. **Giai đoạn 8:** 86%. **Tổng thể ước tính:** 85,3% theo trung bình 8 giai đoạn.
+
+
+## 3.59. Rút gọn hướng dẫn nhập Excel/CSV
+
+- Thay bảng mô tả nhiều dòng bằng một dòng hướng dẫn gồm thứ tự cột, giới hạn nhập và định dạng Excel/CSV được hỗ trợ.
+- Giữ nguyên file mẫu, xem trước tối đa 10 dòng và kiểm tra lỗi dữ liệu theo từng dòng.
+- **Trạng thái:** đã commit giao diện; chờ CI frontend và Browser E2E xác nhận.
