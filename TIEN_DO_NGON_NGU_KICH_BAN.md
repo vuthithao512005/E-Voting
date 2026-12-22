@@ -709,4 +709,5 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Thêm 6 unit tests cho quá độ sâu, quá số mục, quá 200 nhóm và snapshot sai cấu trúc; CI #570 đã PASS 5/5 trên commit `d169042`.
 - Bổ sung kiểm tra ngay tại API cập nhật liên kết nhóm: từ chối trước khi ghi DB nếu cây kết quả vượt 8 cấp, vượt 200 nhóm hoặc tạo vòng lặp; vẫn giữ giới hạn 50 mục trực tiếp.
 - Thêm 3 unit tests cho validator cấu trúc trước khi lưu và cập nhật checklist RULE-LIMIT-07 đến 09 trong `docs/TESTING.md`.
-- **Trạng thái:** phần giới hạn khi tải/đánh giá đã được CI #570 xác nhận; phần kiểm tra trước khi lưu vừa bổ sung, đang chờ CI mới.
+- CI #571, #572, #573, #574 và #575 đều PASS 5/5; run #575 xác nhận toàn bộ nhánh sau khi bổ sung validator trước khi lưu.
+- **Trạng thái:** hoàn tất giới hạn khi tải, đánh giá và cập nhật cấu trúc nhóm luật; đã có unit tests và CI xanh cho cả 9 ca RULE-LIMIT-01 đến 09.
