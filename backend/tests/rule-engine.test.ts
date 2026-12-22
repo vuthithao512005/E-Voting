@@ -13,6 +13,8 @@ const passingRule = {
   code: "RULE001",
   name: "Toi thieu ung vien",
   isActive: true,
+  phase: "BEFORE_ELECTION_OPEN",
+  scope: "GROUP_ONLY",
   failureMessage: "So ung vien chua dat.",
   conditions: [
     { field: "election.candidateCount", operator: "GREATER_THAN_OR_EQUAL", value: 2, conditionOrder: 0 }
@@ -31,6 +33,8 @@ const failingRule = {
 
 const ruleItem = (rule, executionOrder = 0) => ({
   executionOrder,
+  ruleId: rule?.id || null,
+  childGroupId: null,
   rule,
   childGroup: null
 });
@@ -150,6 +154,7 @@ test("lockElectionRules is idempotent for an already locked rule set", async () 
 test("live group trees exclude inactive, deleted, and global rules", async () => {
   const group = {
     id: "group-1",
+    phase: "BEFORE_ELECTION_OPEN",
     operator: "OR",
     items: [
       ruleItem({ ...passingRule, scope: "GROUP_ONLY" }),
@@ -308,6 +313,7 @@ test("loading a persisted rule tree rejects nesting deeper than the configured l
   for (let depth = 1; depth <= 9; depth++) {
     groups.set(`group-${depth}`, {
       id: `group-${depth}`,
+      phase: "BEFORE_ELECTION_OPEN",
       operator: "AND",
       items: depth < 9
         ? [{ executionOrder: 0, rule: null, childGroupId: `group-${depth + 1}` }]
@@ -325,6 +331,7 @@ test("loading a persisted rule tree rejects nesting deeper than the configured l
 test("loading a persisted rule group rejects more than 50 direct items", async () => {
   const oversizedGroup = {
     id: "oversized-group",
+    phase: "BEFORE_ELECTION_OPEN",
     operator: "AND",
     items: Array.from({ length: 51 }, (_, executionOrder) => ruleItem(passingRule, executionOrder))
   };
@@ -347,6 +354,7 @@ test("loading a persisted rule tree rejects more than 200 groups", async () => {
   const groups = new Map<string, any>();
   groups.set("root", {
     id: "root",
+    phase: "BEFORE_ELECTION_OPEN",
     operator: "AND",
     items: Array.from({ length: 50 }, (_, index) => ({
       executionOrder: index,
@@ -357,6 +365,7 @@ test("loading a persisted rule tree rejects more than 200 groups", async () => {
   for (let branch = 0; branch < 50; branch++) {
     groups.set(`branch-${branch}`, {
       id: `branch-${branch}`,
+      phase: "BEFORE_ELECTION_OPEN",
       operator: "AND",
       items: Array.from({ length: 5 }, (_, index) => ({
         executionOrder: index,
@@ -366,7 +375,7 @@ test("loading a persisted rule tree rejects more than 200 groups", async () => {
     });
     for (let leaf = 0; leaf < 5; leaf++) {
       const id = `leaf-${branch}-${leaf}`;
-      groups.set(id, { id, operator: "AND", items: [] });
+      groups.set(id, { id, phase: "BEFORE_ELECTION_OPEN", operator: "AND", items: [] });
     }
   }
   await assert.rejects(
@@ -420,4 +429,58 @@ test("saving a rule group rejects a cycle in existing descendant links", async (
     [{ childGroupId: "child" }]
   );
   assert.match(error || "", /vòng lặp/);
+});
+
+
+test("loading a persisted rule tree rejects an item linked to both a rule and a child group", async () => {
+  const malformed = {
+    id: "malformed-group",
+    phase: "BEFORE_ELECTION_OPEN",
+    operator: "AND",
+    items: [{
+      executionOrder: 0,
+      ruleId: passingRule.id,
+      childGroupId: "child",
+      rule: { ...passingRule, scope: "GROUP_ONLY" }
+    }]
+  };
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async () => malformed }
+    }, "malformed-group"),
+    /chính xác một luật hoặc một nhóm con/
+  );
+});
+
+test("loading a persisted rule tree rejects a rule from another phase", async () => {
+  const mismatched = {
+    id: "phase-group",
+    phase: "BEFORE_ELECTION_OPEN",
+    operator: "AND",
+    items: [{
+      ...ruleItem({ ...passingRule, phase: "BEFORE_RESULT_PUBLICATION" }),
+      ruleId: passingRule.id
+    }]
+  };
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async () => mismatched }
+    }, "phase-group"),
+    /khác giai đoạn/
+  );
+});
+
+test("loading a persisted NOT group rejects multiple operands", async () => {
+  const malformed = {
+    id: "not-group",
+    phase: "BEFORE_ELECTION_OPEN",
+    operator: "NOT",
+    items: [ruleItem(passingRule), ruleItem(failingRule, 1)]
+  };
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async () => malformed }
+    }, "not-group"),
+    /NOT phải chứa đúng một mục/
+  );
 });
