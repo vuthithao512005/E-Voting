@@ -43,3 +43,11 @@
 - Browser E2E CSV cho sinh viên, cuộc bầu cử, ứng viên và Rules đã được kiểm thử; các API có kiểm tra phân quyền và dữ liệu PostgreSQL.
 - CI #584, #586 và #587 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration, Browser E2E. Backend build/test, PostgreSQL migration, backup/restore và request report đều thành công.
 - Còn: checklist UI thủ công (responsive/sáng tối/ngôn ngữ), testnet/production, hướng dẫn triển khai hoàn chỉnh, báo cáo và video demo. CI local-chain không chứng minh độ an toàn production hoặc testnet.
+
+
+## Cập nhật 22/12/2026 – Gia cố và tự động hóa bổ sung
+
+- CI #601 PASS 5/5; audit-integration kiểm thử reorg local chain xuyên Backend/RPC/PostgreSQL: receipt biến mất, worker hạ anchor về PENDING và xóa block metadata cũ.
+- CI #603 PASS 5/5; backend build/test, migration PostgreSQL, backup/restore, request report và `npm run maintenance:daily` đều thành công; Browser E2E hoàn tất luồng nghiệp vụ chính.
+- Đã thêm kiểm tra JWT HS256 và claim bắt buộc; CI #594/#595 PASS 5/5.
+- Còn UI checklist thủ công, kiểm thử Sepolia/testnet, triển khai production, báo cáo và video demo.
