@@ -247,7 +247,7 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
 | E2E-STUDENT-01 | Đăng nhập bằng tài khoản Student hợp lệ | Chỉ hiển thị menu dành cho Student; không có menu quản trị | Chưa chạy UI |
-| E2E-STUDENT-02 | Tải lại trang sau đăng nhập | Khôi phục đúng phiên và mục đang mở nếu token còn hợp lệ | Chưa chạy UI |
+| E2E-STUDENT-02 | Tải lại trang sau đăng nhập | Khôi phục đúng phiên và mục đang mở nếu token còn hợp lệ | Đạt CI #555 |
 | E2E-STUDENT-03 | Mở Cuộc bầu cử và Lá phiếu | Hiển thị đúng cuộc bầu cử, quyền tham gia và trạng thái đã bỏ phiếu | Chưa chạy UI |
 | E2E-STUDENT-04 | Chọn ứng viên và xác nhận bỏ phiếu | Chỉ gửi một yêu cầu; hiển thị biên nhận sau khi Backend xác nhận | Chưa chạy UI |
 | E2E-STUDENT-05 | Làm mới trang sau khi bỏ phiếu | Trạng thái đã bỏ phiếu và lịch sử được khôi phục từ Backend | Chưa chạy UI |
@@ -319,3 +319,11 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 - Nhấn **Xác minh commitment** trên giao diện; API trả `verified=true`, `offChainValid=true`, `onChainMatches=true`; giao diện hiển thị thông báo xác minh thành công.
 - CI #552: PASS cả 5 job, gồm Browser E2E chạy trên PostgreSQL và Hardhat tạm thời.
 - **Giới hạn:** Hardhat local-chain chỉ chứng minh luồng tích hợp trong môi trường CI; chưa chứng minh khả năng vận hành trên testnet/mainnet, chống reorg thực tế, bảo mật khóa production hoặc tính chính xác/ẩn danh tuyệt đối của toàn bộ quy trình bầu cử.
+
+
+## Browser E2E — Student reload giữ nguyên trang đang mở
+
+- Sau khi Student gửi phiếu và mở **Lịch sử bỏ phiếu**, test xác nhận mã biên nhận hiển thị.
+- Reload tab trình duyệt; kiểm tra ứng dụng vẫn ở mục **Lịch sử bỏ phiếu**, không chuyển về **Tổng quan**.
+- Kiểm tra mã biên nhận được tải lại từ API lịch sử sau khi khôi phục phiên đăng nhập.
+- CI #555: PASS trên Chromium với JWT thật và PostgreSQL.
