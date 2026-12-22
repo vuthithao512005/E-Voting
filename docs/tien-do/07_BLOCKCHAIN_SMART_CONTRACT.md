@@ -188,7 +188,7 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Worker định kỳ kiểm tra cả PENDING và CONFIRMED. Nếu receipt của một bản ghi CONFIRMED biến mất, worker hạ trạng thái về PENDING, xóa block number/hash cũ và xóa thời điểm xác nhận.
 - Nếu transaction được đưa lại vào block khác, worker cập nhật block hash/number và làm mới thời điểm xác nhận sau khi đạt confirmations.
 - API reconcile cho phép Admin kiểm tra lại cả bản ghi CONFIRMED; UI hiển thị block hash.
-- Đã bổ sung unit tests cho tình huống receipt biến mất sau reorg và transaction được đưa lại vào block mới. Chưa có integration test tạo reorg thật trên local chain/testnet.
+- Đã bổ sung unit tests cho tình huống receipt biến mất sau reorg và transaction được đưa lại vào block mới; hiện có integration test dùng Hardhat snapshot/revert để mô phỏng receipt biến mất, chạy worker với Prisma/PostgreSQL thật và xác minh anchor hạ về PENDING. CI #601 PASS 5/5.
 - Khi chạy nhiều Backend replicas, cần distributed lock/claim để tránh các worker cùng xử lý một batch; hiện việc cập nhật trùng lặp là idempotent nhưng chưa tối ưu.
 
 
