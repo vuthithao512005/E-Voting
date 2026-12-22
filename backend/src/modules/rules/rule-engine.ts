@@ -177,6 +177,60 @@ export async function loadRuleGroupTree(
   return { ...group, items: usableItems };
 }
 
+
+export async function validateRuleGroupStructure(
+  db: any,
+  rootGroupId: string,
+  replacementItems: Array<{ childGroupId?: string }>
+): Promise<string | null> {
+  let visitedGroups = 0;
+
+  const visit = async (
+    groupId: string,
+    ancestors: string[],
+    depth: number,
+    rootItems?: Array<{ childGroupId?: string }>
+  ): Promise<string | null> => {
+    if (ancestors.includes(groupId)) return "Phát hiện vòng lặp trong liên kết nhóm luật.";
+    if (depth > MAX_RULE_GROUP_DEPTH) {
+      return `Cấu trúc nhóm luật vượt quá độ sâu tối đa ${MAX_RULE_GROUP_DEPTH} cấp.`;
+    }
+
+    visitedGroups++;
+    if (visitedGroups > MAX_RULE_GROUP_NODES) {
+      return `Cấu trúc nhóm luật vượt quá ${MAX_RULE_GROUP_NODES} nhóm.`;
+    }
+
+    let childItems = rootItems;
+    if (!childItems) {
+      const group = await db.ruleGroup.findUnique({
+        where: { id: groupId },
+        select: { items: { select: { childGroupId: true } } }
+      });
+      if (!group) return "Không tìm thấy nhóm con trong cấu trúc nhóm luật.";
+      childItems = group.items;
+    }
+
+    if (!Array.isArray(childItems) || childItems.length > MAX_RULE_GROUP_ITEMS) {
+      return `Mỗi nhóm luật chỉ được chứa tối đa ${MAX_RULE_GROUP_ITEMS} mục.`;
+    }
+
+    const nextAncestors = [...ancestors, groupId];
+    for (const item of childItems) {
+      if (!item || (item.childGroupId !== null && item.childGroupId !== undefined && typeof item.childGroupId !== "string")) {
+        return "Mục liên kết nhóm luật không hợp lệ.";
+      }
+      if (item.childGroupId) {
+        const error = await visit(item.childGroupId, nextAncestors, depth + 1);
+        if (error) return error;
+      }
+    }
+    return null;
+  };
+
+  return visit(rootGroupId, [], 1, replacementItems);
+}
+
 export async function evaluateElectionRules(
   db: any,
   electionId: string,
