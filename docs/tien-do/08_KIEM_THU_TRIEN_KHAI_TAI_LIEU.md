@@ -34,3 +34,12 @@
 - 21/12/2026: CI PostgreSQL 16 kiểm thử API ứng viên (create/update/delete) và danh sách đủ điều kiện (add/list/remove/re-add) với JWT Admin.
 
 - 21/12/2026: CI PostgreSQL 16 xác minh các thao tác sửa ứng viên/danh sách đủ điều kiện/xóa election bị chặn sau khi mở; kiểm tra không thể quay về DRAFT hoặc đóng election chưa mở.
+
+
+## Cập nhật 22/12/2026 – Browser E2E và bằng chứng CI
+
+- Browser E2E Chromium trên PostgreSQL đã kiểm thử luồng Admin tạo cuộc bầu cử, thêm ứng viên/cử tri, mở election và khóa snapshot; Student đăng nhập, bỏ phiếu, nhận biên nhận, xem lịch sử, reload vẫn ở đúng trang và bị từ chối bỏ phiếu lần hai; Admin đóng election và xem kết quả.
+- Browser E2E tiếp tục publish commitment lên Hardhat JSON-RPC tạm, xác nhận anchor CONFIRMED và xác minh off-chain/on-chain.
+- Browser E2E CSV cho sinh viên, cuộc bầu cử, ứng viên và Rules đã được kiểm thử; các API có kiểm tra phân quyền và dữ liệu PostgreSQL.
+- CI #584, #586 và #587 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration, Browser E2E. Backend build/test, PostgreSQL migration, backup/restore và request report đều thành công.
+- Còn: checklist UI thủ công (responsive/sáng tối/ngôn ngữ), testnet/production, hướng dẫn triển khai hoàn chỉnh, báo cáo và video demo. CI local-chain không chứng minh độ an toàn production hoặc testnet.
