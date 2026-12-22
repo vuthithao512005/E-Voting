@@ -85,8 +85,6 @@ try {
   assert.equal(persistedElection.status, "OPEN");
   assert.equal(persistedElection.eligibleVoterCountSnapshot, 1, "Opening must lock the eligible-voter snapshot.");
   console.log("PASS real Admin election workflow: create, select candidate/voters, open election, persist locked voter snapshot");
-} finally {
-  await adminPage.close();
 }
 
 try {
@@ -145,6 +143,38 @@ try {
   await page.getByText("Browser E2E Admin Created Election").waitFor({ timeout: 15000 });
   await page.getByText(receipt.receiptId).waitFor();
   console.log("PASS real browser voting flow: login, ballot submission, receipt, history, duplicate-vote rejection");
+
+  await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
+  const adminElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  const closeResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections/" + adminCreatedElectionId + "/status" &&
+    response.request().method() === "PATCH"
+  );
+  await adminElectionRow.getByLabel("Trạng thái").selectOption("CLOSED");
+  const closeResponse = await closeResponsePromise;
+  assert.equal(closeResponse.status(), 200, "Admin UI must close the election after voting.");
+  const closeBody = await closeResponse.json();
+  assert.equal(closeBody.data.election.status, "CLOSED");
+  await adminElectionRow.getByLabel("Trạng thái").waitFor();
+  await assertElectionStatus(adminElectionRow, "CLOSED");
+
+  await adminPage.locator("button.side-link").filter({ hasText: "Báo cáo" }).click();
+  const resultElectionSelect = adminPage.getByLabel("Chọn cuộc bầu cử đã kết thúc");
+  await resultElectionSelect.selectOption(adminCreatedElectionId);
+  await adminPage.getByText("Kết quả theo ứng viên", { exact: true }).waitFor();
+  await adminPage.getByText("Tổng số phiếu", { exact: true }).waitFor();
+  await adminPage.getByText("1", { exact: true }).first().waitFor();
+  const resultResponse = await adminPage.request.get(apiUrl + "/api/elections/" + adminCreatedElectionId + "/results", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(resultResponse.status(), 200, "Closed election results must be available to Admin.");
+  const resultBody = await resultResponse.json();
+  assert.equal(resultBody.data.summary.totalVotes, 1);
+  assert.equal(resultBody.data.summary.eligibleCount, 1);
+  assert.equal(resultBody.data.summary.participationCount, 1);
+  assert.equal(resultBody.data.candidates[0].votes, 1);
+  console.log("PASS real Admin close-and-results workflow: close through UI and verify published aggregate results");
 } finally {
+  await adminPage.close();
   await browser.close();
 }
