@@ -21,7 +21,7 @@ try {
   studentToken = loginBody.token;
   assert.ok(studentToken, "Login must return a JWT.");
 
-  await page.getByRole("button", { name: "Lá phiếu" }).click();
+  await page.getByRole("button", { name: /Lá phiếu của tôi/ }).click();
   const election = page.locator(".voting-election-card").filter({ hasText: "Browser E2E Voting Flow" });
   await election.waitFor({ state: "visible", timeout: 15000 });
   await election.getByRole("button", { name: "Xem ứng viên và bỏ phiếu" }).click();
