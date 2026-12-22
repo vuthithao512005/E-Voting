@@ -698,4 +698,14 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Cuộc bầu cử: nhập một cuộc bầu cử DRAFT với thời gian ISO 8601 có múi giờ; xác nhận API trả ID bản ghi đã tạo.
 - Ứng viên: chọn cuộc bầu cử DRAFT vừa nhập, đọc CSV, gửi đúng endpoint gắn ứng viên vào election; đọc lại danh sách để xác minh ứng viên đã lưu.
 - Dọn cuộc bầu cử DRAFT tạm qua API sau khi xác minh; việc xóa election sẽ dọn luôn candidate liên quan. Không tác động cuộc bầu cử E2E bỏ phiếu chính.
-- **Trạng thái:** đã thêm test và checklist CSV-BULK-UI-01 đến 03; chờ CI xác nhận.
+- **Trạng thái:** CI #567 PASS 5/5; ba luồng nhập CSV trên Chromium/PostgreSQL đã được xác nhận.
+
+
+## 3.62. Giới hạn độ sâu và kích thước cây Rules Engine
+
+- Đặt giới hạn cấu trúc Rules Engine: tối đa 8 cấp lồng nhau, 50 mục trực tiếp trong một nhóm và 200 nhóm trong một cây tải từ PostgreSQL.
+- Bộ đánh giá evaluateRuleTree từ chối theo cơ chế fail-closed khi cây vượt giới hạn, có node không hợp lệ, toán tử không hỗ trợ hoặc nhóm rỗng; tránh đệ quy không giới hạn từ snapshot/cấu trúc cũ.
+- loadRuleGroupTree kiểm tra vòng lặp, độ sâu, tổng số nhóm và số mục trực tiếp trước khi tiếp tục tải cây.
+- Thêm 4 unit tests cho quá độ sâu, quá số mục khi đánh giá và khi tải cấu trúc từ database.
+- Không thay đổi phần trăm tiến độ; chỉ cập nhật sau khi CI xác nhận.
+- **Trạng thái:** đã thêm mã và test; chờ CI.
