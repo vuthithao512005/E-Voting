@@ -1100,6 +1100,26 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     });
     assert.equal(studentUpdateResponse.status, 200);
     // Exercise all bulk-import HTTP endpoints against the real PostgreSQL database.
+    // Bulk-import endpoints must be Admin-only and reject empty payloads without writes.
+    const anonymousStudentBulk = await fetch(apiBaseUrl + "/api/students/bulk", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ rows: [{ studentCode: "UNAUTH", fullName: "Unauthorized Student", email: "unauth-" + suffix + "@example.test", password: "Password123!" }] })
+    });
+    assert.equal(anonymousStudentBulk.status, 401);
+    const studentStudentBulk = await fetch(apiBaseUrl + "/api/students/bulk", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ rows: [{ studentCode: "FORBIDDEN", fullName: "Forbidden Student", email: "forbidden-" + suffix + "@example.test", password: "Password123!" }] })
+    });
+    assert.equal(studentStudentBulk.status, 403);
+    const emptyStudentBulk = await fetch(apiBaseUrl + "/api/students/bulk", {
+      method: "POST",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ rows: [] })
+    });
+    assert.equal(emptyStudentBulk.status, 400);
+
     const bulkStudentCode = "BULK" + safeSuffix.slice(0, 8).toUpperCase();
     const bulkStudentResponse = await fetch(apiBaseUrl + "/api/students/bulk", {
       method: "POST",
