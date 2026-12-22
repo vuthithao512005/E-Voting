@@ -711,3 +711,10 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Thêm 3 unit tests cho validator cấu trúc trước khi lưu và cập nhật checklist RULE-LIMIT-07 đến 09 trong `docs/TESTING.md`.
 - CI #571, #572, #573, #574 và #575 đều PASS 5/5; run #575 xác nhận toàn bộ nhánh sau khi bổ sung validator trước khi lưu.
 - **Trạng thái:** hoàn tất giới hạn khi tải, đánh giá và cập nhật cấu trúc nhóm luật; đã có unit tests và CI xanh cho cả 9 ca RULE-LIMIT-01 đến 09.
+
+
+### 3.63. Ngăn NOT đảo kết quả lỗi thành đạt
+- Phát hiện trường hợp nhóm NOT có thể trả về đạt khi toán hạng con thiếu context hoặc cấu trúc nhóm con không hợp lệ.
+- Bổ sung bước xác thực toàn bộ cây con trước khi áp dụng phép phủ định; chỉ phủ định kết quả điều kiện hợp lệ, có đủ dữ liệu.
+- Bổ sung 3 unit test RULE-NOT-01..03 và hướng dẫn kiểm thử trong `docs/TESTING.md`.
+- **Trạng thái:** đã commit, chờ CI xác nhận.
