@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { NextFunction, Request, Response } from "express";
+import { createRateLimiter } from "../src/middleware/rate-limit.middleware.js";
+
+function invoke(middleware: ReturnType<typeof createRateLimiter>, ip: string) {
+  const headers = new Map<string, string>();
+  let statusCode = 200;
+  let body: unknown;
+  let nextCalled = false;
+
+  const req = { ip, socket: { remoteAddress: ip } } as unknown as Request;
+  const res = {
+    setHeader(name: string, value: string) {
+      headers.set(name.toLowerCase(), value);
+      return this;
+    },
+    status(value: number) {
+      statusCode = value;
+      return this;
+    },
+    json(value: unknown) {
+      body = value;
+      return this;
+    }
+  } as unknown as Response;
+  const next: NextFunction = () => { nextCalled = true; };
+
+  middleware(req, res, next);
+  return { headers, statusCode, body, nextCalled };
+}
+
+test("rate limiter allows requests up to the configured limit", () => {
+  const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 2, now: () => 1_000 });
+
+  assert.equal(invoke(limiter, "192.0.2.10").nextCalled, true);
+  assert.equal(invoke(limiter, "192.0.2.10").nextCalled, true);
+  const blocked = invoke(limiter, "192.0.2.10");
+
+  assert.equal(blocked.nextCalled, false);
+  assert.equal(blocked.statusCode, 429);
+  assert.equal(blocked.headers.get("retry-after"), "60");
+  assert.deepEqual(blocked.body, {
+    message: "Bạn đã đăng nhập quá nhiều lần. Vui lòng thử lại sau."
+  });
+});
+
+test("rate limiter tracks clients independently", () => {
+  const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 1, now: () => 1_000 });
+
+  assert.equal(invoke(limiter, "192.0.2.11").nextCalled, true);
+  assert.equal(invoke(limiter, "192.0.2.12").nextCalled, true);
+  assert.equal(invoke(limiter, "192.0.2.11").statusCode, 429);
+});
+
+test("rate limiter resets a client's counter after the time window", () => {
+  let currentTime = 1_000;
+  const limiter = createRateLimiter({
+    windowMs: 1_000,
+    maxRequests: 1,
+    now: () => currentTime
+  });
+
+  assert.equal(invoke(limiter, "192.0.2.13").nextCalled, true);
+  assert.equal(invoke(limiter, "192.0.2.13").statusCode, 429);
+
+  currentTime = 2_001;
+  assert.equal(invoke(limiter, "192.0.2.13").nextCalled, true);
+});
+
+test("rate limiter rejects invalid configuration", () => {
+  assert.throws(() => createRateLimiter({ windowMs: 0, maxRequests: 1 }));
+  assert.throws(() => createRateLimiter({ windowMs: 1_000, maxRequests: 0 }));
+});
