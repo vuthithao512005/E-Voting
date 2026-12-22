@@ -236,3 +236,16 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Test revert Hardhat về snapshot trước giao dịch, sau đó mine block thay thế tại cùng chiều cao.
 - Test truy vấn lại block canonical và xác nhận hash mới khác hash của block bị orphan; worker phải đưa anchor CONFIRMED về PENDING, xóa blockNumber/blockHash/confirmedAt để chờ đối soát lại.
 - Đây là kiểm thử reorg local-chain có Backend + PostgreSQL thật trong CI, không thay thế kiểm thử Sepolia/testnet hoặc đánh giá nhiều node RPC.
+## Quy trình deploy Audit Registry lên Sepolia có xác nhận thủ công
+
+Đã thêm workflow `.github/workflows/deploy-audit-registry-sepolia.yml` để triển khai riêng `ElectionAuditRegistry`; workflow không tự chạy khi push và không triển khai prototype `EVoting.sol`.
+
+**Chuẩn bị một lần trong GitHub Repository Settings:**
+1. Tạo Environment tên `sepolia`.
+2. Bật Required reviewers cho Environment để có bước phê duyệt trước khi deploy.
+3. Thêm Environment secrets `SEPOLIA_RPC_URL` và `SEPOLIA_PRIVATE_KEY`. Không commit private key, không đưa key vào chat hoặc log.
+4. Vào Actions → Deploy Audit Registry to Sepolia → Run workflow; nhập chính xác `DEPLOY_AUDIT_REGISTRY_TO_SEPOLIA` để xác nhận.
+
+Workflow build contract, đặt `EXPECTED_CHAIN_ID=11155111` và từ chối deploy trước khi gửi transaction nếu RPC không phải Sepolia. Sau deploy, workflow kiểm tra chain ID, contract address và runtime code hash rồi lưu metadata JSON thành artifact. Chỉ deploy Audit Registry commitment; không deploy prototype ballot `EVoting.sol`.
+
+**Trạng thái:** workflow đã được thêm nhưng chưa chạy Sepolia vì cần Environment secrets và phê duyệt từ chủ repository. Không ghi nhận testnet là hoàn thành cho đến khi có transaction hash, block number, contract address và xác minh Backend reader/publisher trên Sepolia.
