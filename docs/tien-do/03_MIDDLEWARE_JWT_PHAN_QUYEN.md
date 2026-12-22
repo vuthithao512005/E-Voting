@@ -62,3 +62,11 @@ Có unit test xác minh đầy đủ header và việc middleware tiếp tục r
 - Encoding/charset không hỗ trợ được trả HTTP 415.
 - Thông báo client không chứa parser detail hoặc nội dung request.
 - Unit tests bao phủ ba loại lỗi; chờ CI xác nhận.
+
+
+## Cập nhật 22/12/2026 – Cấu hình production và log an toàn
+- Env schema kiểm tra port hợp lệ; CORS origin không wildcard/path, production bắt buộc HTTPS.
+- Audit Reader yêu cầu đủ RPC URL, chain ID, contract address và runtime code hash; Publisher yêu cầu thêm private key và AES key.
+- Chuẩn hóa body-parser errors: 400/413/415; không log payload bị từ chối hoặc validation payload.
+- Bổ sung unit tests cho env schema và log sanitization; CI #623 PASS 5/5.
+- Còn rate limiting, token revocation/session và security review độc lập.
