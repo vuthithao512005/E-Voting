@@ -717,7 +717,8 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Phát hiện trường hợp nhóm NOT có thể trả về đạt khi toán hạng con thiếu context hoặc cấu trúc nhóm con không hợp lệ.
 - Bổ sung bước xác thực toàn bộ cây con trước khi áp dụng phép phủ định; chỉ phủ định kết quả điều kiện hợp lệ, có đủ dữ liệu.
 - Bổ sung 3 unit test RULE-NOT-01..03 và hướng dẫn kiểm thử trong `docs/TESTING.md`.
-- **Trạng thái:** đã commit, chờ CI xác nhận.
+- CI #579 PASS 5/5; ba ca RULE-NOT-01..03 đã được xác nhận trên Backend, Frontend, Blockchain, Audit Integration và Browser E2E.
+- **Trạng thái:** hoàn tất gia cố NOT fail-closed.
 
 
 ## 3.64. Kiểm tra tính toàn vẹn cây nhóm luật đã lưu
@@ -726,4 +727,5 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Từ chối mục không liên kết đúng một đối tượng (luật hoặc nhóm con), mục đồng thời chứa cả hai liên kết, luật khác giai đoạn với nhóm cha và toán tử NOT có số toán hạng sai; luật GLOBAL tiếp tục được loại khỏi cây nhóm để chỉ chạy ở phạm vi toàn cục.
 - Giữ nguyên khả năng tạo nhóm nháp rỗng; nhóm rỗng vẫn bị bộ đánh giá từ chối theo fail-closed khi được đem ra đánh giá.
 - Bổ sung ba ca RULE-TREE-01..03 trong `docs/TESTING.md`.
-- **Trạng thái:** đã commit mã và kiểm thử; chờ CI xác nhận trên nhánh PR #73.
+- CI #584 PASS 5/5; Backend build và toàn bộ test thành công, Browser E2E hoàn tất luồng Admin/Student, Audit Integration và Blockchain đều đạt.
+- **Trạng thái:** hoàn tất kiểm tra tính toàn vẹn cây nhóm luật đã lưu.
