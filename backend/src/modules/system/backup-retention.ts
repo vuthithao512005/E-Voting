@@ -1,4 +1,4 @@
-import { readdir, stat, unlink } from "node:fs/promises";
+import { readdir, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 
 const BACKUP_FILE_PATTERN = /^evoting-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.dump$/;
@@ -31,4 +31,18 @@ export async function cleanupOldBackups(
   }
 
   return removed;
+}
+
+
+/**
+ * Promote a completed temporary dump to its final filename atomically.
+ * A zero-byte or incomplete temporary file is never exposed as a restorable .dump.
+ */
+export async function finalizeBackupFile(temporaryPath: string, finalPath: string): Promise<number> {
+  const details = await stat(temporaryPath);
+  if (!details.isFile() || details.size <= 0) {
+    throw new Error("File backup tam khong hop le hoac rong.");
+  }
+  await rename(temporaryPath, finalPath);
+  return details.size;
 }
