@@ -411,3 +411,17 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 ### RULE-NOT-03 — NOT với điều kiện hợp lệ nhưng không thỏa mãn
 - Tạo nhóm NOT chứa luật có điều kiện số hợp lệ; cung cấp context đầy đủ nhưng điều kiện sai.
 - Kỳ vọng: nhóm NOT đạt theo đúng phép phủ định logic.
+
+
+### RULE-TREE-01 — Dữ liệu nhóm luật đã lưu không liên kết đúng một đối tượng
+- Tạo fixture có một mục đồng thời có `ruleId` và `childGroupId`.
+- Kỳ vọng: bộ tải cây luật từ chối cấu trúc, không âm thầm ưu tiên một trong hai liên kết.
+
+### RULE-TREE-02 — Luật con khác giai đoạn với nhóm cha
+- Tạo nhóm ở giai đoạn `BEFORE_ELECTION_OPEN` nhưng gắn luật `BEFORE_RESULT_PUBLICATION`.
+- Kỳ vọng: bộ tải cây luật từ chối cấu trúc không đồng nhất giai đoạn.
+
+### RULE-TREE-03 — Nhóm NOT có nhiều hơn một toán hạng
+- Tạo nhóm NOT đã lưu với hai mục con.
+- Kỳ vọng: bộ tải từ chối cấu trúc; NOT chỉ được có đúng một toán hạng.
+
