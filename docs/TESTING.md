@@ -276,3 +276,11 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 | BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Chờ CI |
 
 **Giới hạn:** API được mock để kiểm tra giao diện và điều hướng. Các test này không xác minh JWT thật, quyền Backend, dữ liệu PostgreSQL, tạo cuộc bầu cử hoặc giao dịch bỏ phiếu. Các kịch bản nghiệp vụ đó vẫn cần integration/E2E riêng.
+
+
+## Browser E2E — luồng bỏ phiếu thật trên PostgreSQL
+
+- Workflow: `.github/workflows/build.yml`, job `browser-e2e`; test: `frontend/tests/e2e-voting-real.mjs`.
+- Lần chạy đầu: đăng nhập Student, gửi phiếu, đọc biên nhận và kiểm tra API lịch sử/đồng gửi lần hai đã đi qua; bước mở menu Lịch sử bị modal biên nhận chặn thao tác.
+- Đã sửa test để nhấn **Hoàn tất**, xác nhận dialog đóng rồi mới mở Lịch sử; không bỏ qua modal và không dùng force-click.
+- Trạng thái lần chạy sau bản sửa: chờ CI xác nhận. Chỉ đánh dấu đạt khi toàn bộ job Browser E2E chạy xanh.
