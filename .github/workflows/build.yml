@@ -232,6 +232,10 @@ jobs:
       JWT_SECRET: e-voting-browser-ci-test-secret-at-least-32-characters
       NODE_ENV: test
       CORS_ORIGIN: http://127.0.0.1:5173
+      LOCAL_RPC_PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+      AUDIT_PUBLISHER_PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+      AUDIT_RPC_URL: http://127.0.0.1:8545
+      AUDIT_CONFIRMATIONS: "1"
     defaults:
       run:
         working-directory: frontend
@@ -242,6 +246,35 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Install Hardhat dependencies
+        working-directory: .
+        run: npm ci
+      - name: Start disposable Hardhat JSON-RPC node
+        working-directory: .
+        shell: bash
+        run: |
+          npx hardhat node --hostname 127.0.0.1 > "$RUNNER_TEMP/browser-hardhat-node.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/browser-hardhat-node.pid"
+          for attempt in {1..30}; do
+            if curl -fsS -X POST http://127.0.0.1:8545 \
+              -H "content-type: application/json" \
+              --data '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/browser-hardhat-node.log"
+          exit 1
+      - name: Deploy ElectionAuditRegistry to the browser E2E RPC node
+        working-directory: .
+        shell: bash
+        run: |
+          npx hardhat run scripts/deploy-audit-registry.ts --network localRpc > "$RUNNER_TEMP/browser-audit-deployment.json"
+          cat "$RUNNER_TEMP/browser-audit-deployment.json"
+          node -e 'const raw=require("node:fs").readFileSync(process.argv[1],"utf8"); const d=JSON.parse(raw.slice(raw.indexOf("{"))); console.log("AUDIT_CHAIN_ID="+d.chainId); console.log("AUDIT_CONTRACT_ADDRESS="+d.contractAddress); console.log("AUDIT_CONTRACT_CODE_HASH="+d.runtimeCodeHash)' "$RUNNER_TEMP/browser-audit-deployment.json" >> "$GITHUB_ENV"
+      - name: Set disposable browser E2E audit encryption key
+        shell: bash
+        run: echo "AUDIT_ENCRYPTION_KEY=$(printf "%064d" 0)" >> "$GITHUB_ENV"
       - run: npm ci
       - name: Install Backend dependencies
         working-directory: backend
