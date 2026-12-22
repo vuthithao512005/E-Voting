@@ -327,3 +327,17 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 - Reload tab trình duyệt; kiểm tra ứng dụng vẫn ở mục **Lịch sử bỏ phiếu**, không chuyển về **Tổng quan**.
 - Kiểm tra mã biên nhận được tải lại từ API lịch sử sau khi khôi phục phiên đăng nhập.
 - CI #555: PASS trên Chromium với JWT thật và PostgreSQL.
+
+
+
+## Kiểm thử tích hợp — Bulk import trên PostgreSQL thật
+
+**Trạng thái:** Đã bổ sung vào `backend/tests/postgres.integration.test.ts`; chờ CI chạy trên PostgreSQL 16.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| CSV-BULK-API-01 | Nhập sinh viên gồm một dòng hợp lệ, mã trùng không phân biệt hoa/thường và mã lớp không tồn tại | Chỉ tạo dòng hợp lệ; báo lỗi đúng dòng; mật khẩu được băm bằng bcrypt | Chờ CI |
+| CSV-BULK-API-02 | Nhập cuộc bầu cử gồm một dòng hợp lệ và một dòng có thời gian kết thúc trước bắt đầu | Chỉ tạo cuộc bầu cử hợp lệ; trả summary và số dòng lỗi chính xác | Chờ CI |
+| CSV-BULK-API-03 | Nhập ứng viên với mã trùng khác kiểu chữ | Chỉ tạo mã duy nhất; báo lỗi đúng dòng bị trùng | Chờ CI |
+
+Các test gọi Express HTTP API với JWT Admin và xác minh dữ liệu trực tiếp trong PostgreSQL. Đây là kiểm thử endpoint nhận dữ liệu sau khi frontend phân tích CSV/XLSX; chưa thay thế kiểm thử trình duyệt cho bộ phân tích file, encoding và tải file mẫu.
