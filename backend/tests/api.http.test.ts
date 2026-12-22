@@ -164,3 +164,20 @@ test("API responses disable caching for health and authenticated-resource endpoi
   assert.equal(protectedResponse.status, 403);
   assert.match(protectedResponse.headers.get("cache-control") || "", /no-store/);
 });
+
+
+test("login route applies rate limiting before credential validation", async () => {
+  const responses = [];
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({})
+    });
+    responses.push(response);
+  }
+
+  const limited = responses.filter(response => response.status === 429);
+  assert.ok(limited.length > 0, "excess login requests must receive HTTP 429");
+  assert.ok(limited.every(response => Number(response.headers.get("retry-after")) > 0));
+});
