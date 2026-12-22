@@ -1,12 +1,12 @@
 # BẢNG TIẾN ĐỘ TRIỂN KHAI NGÔN NGỮ KỊCH BẢN – E-VOTING
 
-> Cập nhật: 21/12/2026  
+> Cập nhật: 22/12/2026  
 > Repository: `vuthithao512005/E-Voting`  
 > Phạm vi: Đối chiếu mã nguồn và tài liệu hiện có trên nhánh mặc định. Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
 
 ## 1. Tổng quan tiến độ
 
-**Tiến độ tổng thể ước tính: khoảng 82%** (trung bình tỷ lệ ước tính của 8 giai đoạn). Đây là con số đánh giá theo phạm vi công việc đã có và còn thiếu, không phải kết quả đo tự động hoặc tỷ lệ test pass.
+**Tiến độ tổng thể ước tính: khoảng 84%** (trung bình tỷ lệ ước tính của 8 giai đoạn; đã tính cập nhật giai đoạn 8 từ 75% lên 78%). Đây là con số đánh giá theo phạm vi công việc đã có và còn thiếu, không phải kết quả đo tự động hoặc tỷ lệ test pass.
 
 | STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm | Chi tiết nhiệm vụ |
 |---|---|---|---:|---|---|
@@ -17,7 +17,7 @@
 | 5 | Rules Engine bằng JavaScript/TypeScript | Đã triển khai Rules Engine theo phạm vi toàn cục/nhóm | 🟩 **95%** | Fixed Rules F01–F07; Dynamic Rules; AND/OR/NOT/SEQUENCE; whitelist field/operator; snapshot version; Rule Execution Logger; GLOBAL áp dụng theo phase, GROUP_ONLY chỉ chạy trong group; xóa mềm/khôi phục; 54/54 Backend tests pass trong CI run #50798006933, gồm PostgreSQL integration cho global rule, snapshot, rollback, delete/restore. | Còn rà soát giới hạn độ sâu/kích thước nhóm luật, kiểm thử tải và đánh giá bảo mật các rule cấu hình do Admin nhập. | [Xem chi tiết](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
 | 6 | File System và Automation | Đã triển khai và kiểm thử CI | 🟩 **80%** | Có nhập Excel/CSV; request log JSON Lines chia theo ngày/5 MB; `npm run db:backup` dùng `pg_dump`; `npm run db:restore` có xác nhận đúng tên database; `npm run report:requests` xuất thống kê request CSV; retention backup mặc định 14 ngày (`BACKUP_RETENTION_DAYS` 1–3650). CI PostgreSQL 16 đã kiểm tra xóa backup quá hạn, tạo dump, từ chối restore khi xác nhận sai, restore vào database tạm riêng và xác minh bảng sau phục hồi; CI kiểm tra CSV từ log mẫu. | Còn kiểm thử trên môi trường triển khai thực tế, cấu hình lịch tự động theo môi trường và kiểm thử lỗi ghi log. | [Xem chi tiết](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
 | 7 | Tích hợp Blockchain | Đã có neo commitment, xác minh và worker đối soát | 🟨 **70%** | Có `EVoting.sol`, `ElectionAuditRegistry.sol`, Backend ethers.js publisher, snapshot salted, mã hóa payload, API Admin neo/xem/đối soát/xác minh, giao diện Admin và worker định kỳ. Worker kiểm tra PENDING/CONFIRMED, đối chiếu receipt với block hash canonical; lỗi RPC tạm thời được lưu metadata retry để không chiếm mãi batch oldest-first; đã có unit tests cho reorg/retry fairness và Hardhat local-chain simulation; CI run #50803983444 pass. | Còn kiểm thử reorg trên testnet, theo dõi vận hành nhiều Backend replicas, triển khai Sepolia có phê duyệt, KMS/HSM và đánh giá bảo mật. Prototype bỏ phiếu `EVoting.sol` hiện không ẩn danh; không dùng cho bầu cử thật. | [Xem chi tiết](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
-| 8 | Kiểm thử, triển khai và tài liệu | Đã triển khai một phần | 🟨 **75%** | Có README, API docs, tài liệu Rules, Smart Contract và tiến độ; CI build Frontend/Backend, migrate PostgreSQL 16, compile Smart Contract và chạy test. Bộ test có Middleware/JWT, request logger, 6 test HTTP API và integration test PostgreSQL cho CRUD sinh viên/lớp học, ứng viên, quyền đủ điều kiện, constraint, rollback, bỏ phiếu đồng thời, RuleVersion/RuleExecution, API mở election pass/fail, rollback toàn transaction và API công bố kết quả pass/fail; CI kiểm tra backup/restore, request report CSV và Hardhat (3 Solidity + 11 Mocha tests). | Hoàn thiện kiểm thử bulk import và các nhánh lỗi còn lại; kiểm thử UI end-to-end; tích hợp Backend/Blockchain và deploy testnet; hướng dẫn triển khai, báo cáo và video demo. | [Kiểm thử & triển khai](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) · [Giao diện quản trị](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) |
+| 8 | Kiểm thử, triển khai và tài liệu | Đã triển khai một phần | 🟩 **78%** | Có README, API docs, tài liệu Rules, Smart Contract và tiến độ; CI build Frontend/Backend, migrate PostgreSQL 16, compile Smart Contract và chạy test. Bộ test có Middleware/JWT, request logger, 6 test HTTP API và integration test PostgreSQL cho CRUD sinh viên/lớp học, ứng viên, quyền đủ điều kiện, constraint, rollback, bỏ phiếu đồng thời, RuleVersion/RuleExecution, API mở election pass/fail, rollback toàn transaction và API công bố kết quả pass/fail; CI kiểm tra backup/restore, request report CSV và Hardhat (3 Solidity + 11 Mocha tests). | Hoàn thiện kiểm thử bulk import và các nhánh lỗi còn lại; mở rộng E2E cho đóng bầu cử/công bố kết quả/Blockchain; kiểm thử UI thủ công; tích hợp testnet; hướng dẫn triển khai, báo cáo và video demo. | [Kiểm thử & triển khai](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) · [Giao diện quản trị](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) |
 
 > **Chú giải màu:** 🟩 Từ 70% trở lên · 🟨 Từ 20% đến dưới 70% · 🟥 Dưới 20%.  
 > **Cách hiểu phần trăm:** Đây là ước lượng tiến độ theo khối lượng chức năng đã được ghi nhận so với phạm vi cần hoàn thiện của từng giai đoạn. Không nên hiểu 85% là đã kiểm thử đạt 85% hay 85% số API đã pass. Tỷ lệ sẽ được điều chỉnh khi có thêm mã nguồn, test và bằng chứng triển khai.
@@ -613,3 +613,14 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Trong quá trình xác minh, test được chỉnh theo đúng hợp đồng API: endpoint đổi trạng thái trả đối tượng cuộc bầu cử tại `data.election`, không phải `data` trực tiếp. Không thay đổi Backend vì nghiệp vụ và response contract hiện tại đã đúng.
 - CI #539 xác nhận PASS cho luồng Admin tạo DRAFT qua giao diện, chọn ứng viên/cử tri, mở thành OPEN và khóa snapshot cử tri đủ điều kiện.
 - **Trạng thái:** đã kiểm thử thành công trên CI với Backend/JWT/PostgreSQL thật; PR #73 vẫn đang mở, chưa merge.
+
+
+## 3.53. Nối liền luồng Admin tạo bầu cử và Student bỏ phiếu trên cùng dữ liệu thật
+
+- Tách fixture thành ba tài khoản riêng: Admin, Student cử tri và Student ứng viên; tránh dùng cùng một tài khoản cho cả vai trò ứng viên và cử tri.
+- Browser E2E đăng nhập Admin bằng JWT thật, tạo cuộc bầu cử qua giao diện, chọn ứng viên và cử tri, sau đó mở cuộc bầu cử và xác minh snapshot cử tri đã khóa.
+- Tiếp tục đăng nhập Student, tải đúng cuộc bầu cử vừa được Admin tạo, chọn ứng viên, gửi phiếu, nhận biên nhận và xác minh lịch sử.
+- Test so sánh election ID do Admin tạo với election ID Student nhìn thấy; xác nhận Student bỏ phiếu đúng cuộc bầu cử vừa tạo, không phải fixture độc lập.
+- Gửi phiếu lần hai cho cùng cuộc bầu cử phải nhận HTTP 409; lịch sử chỉ trả dữ liệu biên nhận và không làm lộ candidateId.
+- CI run #546 (commit `03551b431a1cac777053071c55b33e49b9af8006`) PASS toàn bộ 5 job: Backend, Frontend, Blockchain, Audit Integration và Browser E2E. Log Browser E2E xác nhận cả luồng Admin tạo/mở cuộc bầu cử và luồng Student gửi phiếu/biên nhận/lịch sử/chống bỏ phiếu trùng.
+- **Trạng thái:** đạt CI trên PostgreSQL kiểm thử; PR #73 vẫn mở, chưa merge vào `main`. Chưa kiểm thử đóng bầu cử và công bố kết quả trong cùng luồng trình duyệt.
