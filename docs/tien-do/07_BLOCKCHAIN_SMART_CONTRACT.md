@@ -229,3 +229,10 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - Chạy worker thật với Prisma repository adapter; xác minh receipt biến mất khiến anchor CONFIRMED được hạ về PENDING, đồng thời xóa blockNumber, blockHash và confirmedAt cũ.
 - CI audit-integration run #601 PASS; xác nhận test chạy trên PostgreSQL 16 disposable và Hardhat JSON-RPC local.
 - Đây là kiểm thử reorg mô phỏng có tích hợp Backend/RPC/DB; chưa chứng minh cách xử lý mọi dạng fork/reorg trên Sepolia hoặc mainnet. Vẫn còn kiểm thử testnet, distributed lock/worker multi-replica, KMS/HSM và security review.
+
+### Kiểm thử reorg với block thay thế trên Hardhat
+
+- Audit integration test publish một commitment, xác nhận receipt và lưu block hash canonical vào PostgreSQL.
+- Test revert Hardhat về snapshot trước giao dịch, sau đó mine block thay thế tại cùng chiều cao.
+- Test truy vấn lại block canonical và xác nhận hash mới khác hash của block bị orphan; worker phải đưa anchor CONFIRMED về PENDING, xóa blockNumber/blockHash/confirmedAt để chờ đối soát lại.
+- Đây là kiểm thử reorg local-chain có Backend + PostgreSQL thật trong CI, không thay thế kiểm thử Sepolia/testnet hoặc đánh giá nhiều node RPC.
