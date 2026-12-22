@@ -101,8 +101,11 @@ export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
   ): boolean => {
     traversal.nodes++;
     if (!item || traversal.nodes > MAX_RULE_GROUP_NODES || depth > MAX_RULE_GROUP_DEPTH) return false;
+    const hasRule = Boolean(item.rule);
+    const hasChildGroup = Boolean(item.childGroup);
+    if (hasRule === hasChildGroup) return false;
 
-    if (item.rule) {
+    if (hasRule) {
       const rule = item.rule;
       if (!rule.isActive) return true;
       if (!Array.isArray(rule.conditions) || rule.conditions.length === 0) return false;
@@ -138,7 +141,10 @@ export function evaluateRuleTree(group: any, context: Record<string, unknown>) {
   const evaluateItem = (item: any, depth: number): boolean => {
     visitedNodes++;
     if (visitedNodes > MAX_RULE_GROUP_NODES || depth > MAX_RULE_GROUP_DEPTH || !item) return false;
-    if (item.rule) {
+    const hasRule = Boolean(item.rule);
+    const hasChildGroup = Boolean(item.childGroup);
+    if (hasRule === hasChildGroup) return false;
+    if (hasRule) {
       const rule = item.rule;
       if (!rule.isActive) return true;
       const conditions = [...(rule.conditions || [])].sort((a, b) => a.conditionOrder - b.conditionOrder);
