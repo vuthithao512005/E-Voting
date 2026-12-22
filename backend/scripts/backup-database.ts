@@ -24,8 +24,9 @@ async function main() {
   const temporaryPath = filePath + ".partial";
   try {
     await execFileAsync("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", "--file", temporaryPath], { env: postgresEnvironment(connectionString), windowsHide: true, timeout: 600000, maxBuffer: 10 * 1024 * 1024 });
-    const result = await stat(filePath);
+    const result = await stat(temporaryPath);
     if (result.size === 0) throw new Error("File backup rong.");
+    await finalizeBackupFile(temporaryPath, filePath);
     let removedBackups = 0;
     try {
       const retentionDays = process.env.BACKUP_RETENTION_DAYS === undefined ? 14 : Number(process.env.BACKUP_RETENTION_DAYS);
