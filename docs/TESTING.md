@@ -446,7 +446,7 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Kỳ vọng: evaluator từ chối so sánh sai kiểu dữ liệu.
 
 - API tạo luật cũng chỉ chấp nhận số hữu hạn; thao tác duyệt liên kết nhóm để phát hiện vòng lặp bị giới hạn độ sâu 8 và tối đa 200 nhóm.
-- **Trạng thái:** đã bổ sung mã và unit tests; chờ CI xác nhận.
+- **Trạng thái:** CI #592 PASS 5/5 xác nhận test operand số và giới hạn duyệt cây.
 
 
 ### AUTH-JWT-01 — Token ký hợp lệ nhưng thiếu exp
@@ -462,7 +462,7 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Kỳ vọng: HTTP 401.
 
 - Middleware chỉ cho phép JWT HS256 và kiểm tra đầy đủ subject, studentCode, role, expiration trước khi gắn req.user.
-- **Trạng thái:** đã thêm test; chờ CI.
+- **Trạng thái:** CI #594 PASS 5/5 cho unit test JWT và #595 PASS 5/5 cho HTTP integration.
 
 
 ### AUTH-JWT-01..04 — Claim JWT sai dù chữ ký hợp lệ
@@ -488,7 +488,7 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 
 ### AUTOMATION-DAILY-01 — Chạy tác vụ bảo trì theo thứ tự
 - Chạy `npm run maintenance:daily` trong CI có PostgreSQL, pg_dump/pg_restore và request log mẫu.
-- Kỳ vọng: backup thành công trước, request report được tạo sau; kiểm tra cả hai file đầu ra. **Chờ CI run #602.**
+- Kỳ vọng: backup thành công trước, request report được tạo sau; kiểm tra cả hai file đầu ra. **CI #603 PASS 5/5.**
 
 
 ### UI-RESPONSIVE-01 — Admin/Student trên điện thoại 390px
