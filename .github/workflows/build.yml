@@ -134,6 +134,19 @@ jobs:
           test -s "$REPORT_FILE"
           grep -q 'GET,200,2,20.00' "$REPORT_FILE"
           grep -q 'POST,401,1,5.00' "$REPORT_FILE"
+      - name: Verify daily maintenance orchestration
+        shell: bash
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/evoting_ci?schema=public
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          BACKUP_RETENTION_DAYS: "14"
+        run: |
+          npm run maintenance:daily
+          find backups -maxdepth 1 -type f -name 'evoting-*.dump' -size +0c | grep -q .
+          find reports -maxdepth 1 -type f -name 'request-summary-*.csv' -size +0c | grep -q .
 
 
   audit-integration:
