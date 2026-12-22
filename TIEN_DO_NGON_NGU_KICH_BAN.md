@@ -829,7 +829,7 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Retention xóa cả file dump và sidecar; thêm unit tests cho checksum đúng, file bị sửa, sidecar thiếu/sai định dạng và dọn sidecar.
 - CI Backend run #51093115712: `npm run build`, `npm test`, backup PostgreSQL 16, restore vào database tạm và daily maintenance đều PASS.
 - Giai đoạn File System/Automation tăng từ 93% lên 95% sau khi CI xác nhận restore từ chối bản dump bị sửa. Trung bình 8 giai đoạn hiện tại: (91 + 99 + 98 + 98 + 99 + 95 + 84 + 99) / 8 = **95,375%**.
-- Còn quy trình chuyển đổi backup cũ, kiểm thử lịch backup/restore trên staging và restore drill production.
+- Còn quy trình chuyển đổi backup cũ, lưu checksum/manifest tách quyền ghi hoặc ký số để chống sửa đồng thời dump + sidecar, kiểm thử lịch backup/restore trên staging và restore drill production.
 
 
 ## 3.74. Kiểm chứng block thay thế sau reorg – 22/12/2026
