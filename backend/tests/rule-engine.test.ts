@@ -278,3 +278,44 @@ test("loading a persisted rule group rejects more than 50 direct items", async (
     /tối đa 50 mục/
   );
 });
+
+
+test("rule evaluation fails closed when a snapshot contains a malformed items value", () => {
+  const result = evaluateRuleTree({ operator: "AND", items: null }, { election: { candidateCount: 2 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("loading a persisted rule tree rejects more than 200 groups", async () => {
+  const groups = new Map<string, any>();
+  groups.set("root", {
+    id: "root",
+    operator: "AND",
+    items: Array.from({ length: 50 }, (_, index) => ({
+      executionOrder: index,
+      rule: null,
+      childGroupId: `branch-${index}`
+    }))
+  });
+  for (let branch = 0; branch < 50; branch++) {
+    groups.set(`branch-${branch}`, {
+      id: `branch-${branch}`,
+      operator: "AND",
+      items: Array.from({ length: 5 }, (_, index) => ({
+        executionOrder: index,
+        rule: null,
+        childGroupId: `leaf-${branch}-${index}`
+      }))
+    });
+    for (let leaf = 0; leaf < 5; leaf++) {
+      const id = `leaf-${branch}-${leaf}`;
+      groups.set(id, { id, operator: "AND", items: [] });
+    }
+  }
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null }
+    }, "root"),
+    /vượt quá 200 nhóm/
+  );
+});
