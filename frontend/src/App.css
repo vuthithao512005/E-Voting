@@ -1426,6 +1426,9 @@ td small { color: #625b6d !important; }
     justify-content: flex-end;
     gap: 12px;
   }
+  /* Keep language and theme controls available on mobile. */
+  .navbar-actions button:nth-child(2),
+  .navbar-actions button:nth-child(3) { display: inline-flex; }
   .dashboard-content { margin: 17px auto 22px; }
   .page-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
   .page-heading h1 { font-size: 21px; }
