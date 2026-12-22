@@ -3,13 +3,13 @@ import { test } from "node:test";
 import type { NextFunction, Request, Response } from "express";
 import { createRateLimiter } from "../src/middleware/rate-limit.middleware.js";
 
-function invoke(middleware: ReturnType<typeof createRateLimiter>, ip: string) {
+function invoke(middleware: ReturnType<typeof createRateLimiter>, ip: string, body: unknown = {}) {
   const headers = new Map<string, string>();
   let statusCode = 200;
   let body: unknown;
   let nextCalled = false;
 
-  const req = { ip, socket: { remoteAddress: ip } } as unknown as Request;
+  const req = { ip, body, socket: { remoteAddress: ip } } as unknown as Request;
   const res = {
     setHeader(name: string, value: string) {
       headers.set(name.toLowerCase(), value);
@@ -98,4 +98,30 @@ test("rate limiter rejects an invalid client tracking capacity", () => {
     maxRequests: 1,
     maxTrackedClients: 0
   }));
+});
+
+
+test("account key limits attempts across different source IPs", () => {
+  const limiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 3,
+    now: () => 1_000,
+    keyGenerator: req => {
+      const code = typeof req.body?.studentCode === "string"
+        ? req.body.studentCode.trim().toLowerCase()
+        : "";
+      return `account:${code}`;
+    }
+  });
+
+  assert.equal(invoke(limiter, "192.0.2.30", { studentCode: "SV001" }).nextCalled, true);
+  assert.equal(invoke(limiter, "192.0.2.31", { studentCode: " sv001 " }).nextCalled, true);
+  assert.equal(invoke(limiter, "192.0.2.32", { studentCode: "Sv001" }).nextCalled, true);
+
+  const blocked = invoke(limiter, "192.0.2.33", { studentCode: "SV001" });
+  assert.equal(blocked.statusCode, 429);
+  assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+
+  // A different account has an independent counter.
+  assert.equal(invoke(limiter, "192.0.2.33", { studentCode: "SV002" }).nextCalled, true);
 });
