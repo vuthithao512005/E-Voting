@@ -19,7 +19,9 @@
 | Method | Endpoint | Quyền | Mục đích / status chính |
 |---|---|---|---|
 | POST | /login | Công khai | Đăng nhập; 200, 400 dữ liệu sai, 401 thông tin không đúng. |
-| GET | /me | JWT | Lấy tài khoản hiện tại; 200, 401, 404. |\n| PATCH | /me/profile | JWT | Cập nhật họ tên/email; 200, 400 validation, 409 email trùng. |\n| PATCH | /me/password | JWT | Đổi mật khẩu sau khi xác minh mật khẩu hiện tại; 200, 400 dữ liệu/mật khẩu sai. |
+| GET | /me | JWT | Lấy tài khoản hiện tại; 200, 401, 404. |
+| PATCH | /me/profile | JWT | Cập nhật họ tên/email; 200, 400 validation, 409 email trùng. |
+| PATCH | /me/password | JWT | Đổi mật khẩu sau khi xác minh mật khẩu hiện tại; 200, 400 dữ liệu/mật khẩu sai. |
 
 ### Students – /api/students (ADMIN)
 | Method | Endpoint | Mục đích / status chính |
@@ -52,7 +54,8 @@
 | POST | /:id/candidates | ADMIN | Thêm ứng viên. |
 | PATCH | /:id/candidates/:candidateId | ADMIN | Cập nhật ứng viên. |
 | DELETE | /:id/candidates/:candidateId | ADMIN | Xóa ứng viên. |
-| GET | /my/participations | JWT | Lịch sử tham gia và mã biên nhận; không trả candidateId. |\n| GET | /:id/eligibility/me | JWT | Kiểm tra quyền tham gia của tài khoản hiện tại. |
+| GET | /my/participations | JWT | Lịch sử tham gia và mã biên nhận; không trả candidateId. |
+| GET | /:id/eligibility/me | JWT | Kiểm tra quyền tham gia của tài khoản hiện tại. |
 | POST | /:id/vote | JWT | Gửi phiếu; kiểm tra điều kiện, trạng thái và chống bỏ phiếu trùng. |
 | GET | /:id/results | ADMIN | Lấy kết quả tổng hợp theo trạng thái nghiệp vụ. |
 | GET | /:id/eligibility | ADMIN | Danh sách người đủ điều kiện. |
