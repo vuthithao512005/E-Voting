@@ -31,7 +31,7 @@ try {
   const adminToken = (await adminLogin.json()).token;
   assert.ok(adminToken, "Admin login must return a JWT.");
 
-  await adminPage.getByRole("button", { name: "Cuộc bầu cử" }).click();
+  await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
   await adminPage.getByRole("button", { name: /Tạo cuộc bầu cử/ }).click();
   const electionForm = adminPage.locator("form.election-form");
   await electionForm.waitFor({ state: "visible" });
