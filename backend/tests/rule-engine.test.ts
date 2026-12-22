@@ -225,3 +225,56 @@ test("locked election evaluation uses the immutable snapshot and records executi
   assert.equal(logged[0].phase, "BEFORE_ELECTION_OPEN");
   assert.equal(logged[0].ruleId, "rule-1");
 });
+
+
+test("rule evaluation fails closed when a group tree exceeds maximum depth", () => {
+  let nested: any = { operator: "AND", items: [ruleItem(passingRule)] };
+  for (let depth = 1; depth < 9; depth++) {
+    nested = { operator: "AND", items: [{ executionOrder: 0, rule: null, childGroup: nested }] };
+  }
+  const result = evaluateRuleTree(nested, { election: { candidateCount: 2 } });
+  assert.equal(result.passed, false);
+});
+
+test("rule evaluation fails closed when a group contains more than the maximum number of items", () => {
+  const oversized = {
+    operator: "AND",
+    items: Array.from({ length: 51 }, (_, executionOrder) => ruleItem(passingRule, executionOrder))
+  };
+  const result = evaluateRuleTree(oversized, { election: { candidateCount: 2 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("loading a persisted rule tree rejects nesting deeper than the configured limit", async () => {
+  const groups = new Map<string, any>();
+  for (let depth = 1; depth <= 9; depth++) {
+    groups.set(`group-${depth}`, {
+      id: `group-${depth}`,
+      operator: "AND",
+      items: depth < 9
+        ? [{ executionOrder: 0, rule: null, childGroupId: `group-${depth + 1}` }]
+        : [ruleItem(passingRule)]
+    });
+  }
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null }
+    }, "group-1"),
+    /độ sâu tối đa 8 cấp/
+  );
+});
+
+test("loading a persisted rule group rejects more than 50 direct items", async () => {
+  const oversizedGroup = {
+    id: "oversized-group",
+    operator: "AND",
+    items: Array.from({ length: 51 }, (_, executionOrder) => ruleItem(passingRule, executionOrder))
+  };
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async () => oversizedGroup }
+    }, "oversized-group"),
+    /tối đa 50 mục/
+  );
+});
