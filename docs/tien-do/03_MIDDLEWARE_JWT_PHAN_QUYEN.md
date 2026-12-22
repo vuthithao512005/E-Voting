@@ -42,3 +42,15 @@
 - Bổ sung 4 unit test: token không có exp, role không hỗ trợ, thiếu subject và studentCode rỗng.
 - CI #594 PASS 5/5 xác nhận 4 ca unit test JWT mới; CI #595 PASS 5/5 xác nhận kiểm tra claim JWT ở cấp HTTP API.
 - **Trạng thái:** hoàn tất kiểm tra chữ ký HS256 và claim bắt buộc; còn chính sách thu hồi token/session và review vận hành log.
+
+
+## HTTP security headers
+Backend đăng ký middleware security headers trước CORS và các route API:
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: no-referrer`
+- `X-Permitted-Cross-Domain-Policies: none`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`
+
+Có unit test xác minh đầy đủ header và việc middleware tiếp tục request. Đây là baseline cho JSON API, không thay thế HTTPS/TLS, rate limiting, secret management, WAF hoặc security review. HSTS chưa được bật tự động vì TLS termination/proxy chưa được xác định cho môi trường triển khai.
