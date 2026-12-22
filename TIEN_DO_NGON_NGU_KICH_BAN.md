@@ -6,7 +6,7 @@
 
 ## 1. Tổng quan tiến độ
 
-**Tiến độ tổng thể ước tính: 95,0% (làm tròn: 95%)** (trung bình tỷ lệ 8 giai đoạn: 90%, 99%, 98%, 98%, 99%, 94%, 83%, 99%). Mức tăng dựa trên các hạng mục đã triển khai và CI xác nhận; không lấy số lần chạy CI làm tỷ lệ hoàn thành. Đây là ước lượng khối lượng dự án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production.
+**Tiến độ tổng thể ước tính: 95,125% (làm tròn: 95%)** (trung bình tỷ lệ 8 giai đoạn: 90%, 99%, 98%, 98%, 99%, 94%, 84%, 99%). Mức tăng dựa trên các hạng mục đã triển khai và CI xác nhận; không lấy số lần chạy CI làm tỷ lệ hoàn thành. Đây là ước lượng khối lượng dự án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production.
 
 | STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm | Chi tiết nhiệm vụ |
 |---|---|---|---:|---|---|
@@ -16,7 +16,7 @@
 | 4 | Tích hợp cơ sở dữ liệu | Đã triển khai và kiểm thử toàn vẹn/transaction | 🟩 **98%** | PostgreSQL 16, Prisma migrations, quan hệ và unique constraints, Serializable transaction, rollback, concurrent voting, Rules snapshot/RuleExecution, backup/restore trên database tạm và Browser E2E với DB thật trong CI. | Còn migration rehearsal và restore drill trên môi trường triển khai; không thao tác production khi chưa có phê duyệt. | [Xem chi tiết](docs/tien-do/04_POSTGRESQL_PRISMA_TRANSACTION.md) |
 | 5 | Rules Engine bằng JavaScript/TypeScript | Đã hoàn thiện phần nghiệp vụ và gia cố fail-closed | 🟩 **99%** | Fixed Rules F01–F07; Dynamic Rules; AND/OR/NOT/SEQUENCE; whitelist; snapshot; execution history; GLOBAL/GROUP_ONLY; soft delete/restore; giới hạn cây 8 cấp/200 node/50 mục; kiểm tra NOT, operand mơ hồ, kiểu số và finite number. CI unit/API/Browser đều xanh. | Còn kiểm thử tải chuyên biệt và review bảo mật độc lập cho cấu hình luật. | [Xem chi tiết](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
 | 6 | File System và Automation | Đã bổ sung kiểm tra toàn vẹn backup và restore an toàn | 🟩 **94%** | CSV/Excel; JSONL request log; backup `.partial` được promote nguyên tử; retention; restore có xác nhận; request report CSV; `npm run maintenance:daily` chạy backup rồi report. CI #603/#611 xác nhận build/test, backup/restore và orchestration. | Còn cấu hình lịch trên máy triển khai, giám sát job, kiểm tra backup/restore trên staging và restore drill production. | [Xem chi tiết](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
-| 7 | Tích hợp Blockchain | Đã có audit integration và kiểm thử reorg local chain | 🟩 **83%** | Contract prototype và Audit Registry; Backend publisher/verify/reconcile; salted commitment; mã hóa payload; worker kiểm tra canonical receipt/block; CI audit integration mô phỏng reorg bằng Hardhat snapshot/revert, chạy worker thật với Prisma/PostgreSQL và hạ anchor CONFIRMED về PENDING khi receipt biến mất. | Còn Sepolia/testnet, multi-replica coordination, KMS/HSM, threat-model và security review. Prototype EVoting.sol không ẩn danh; không dùng cho bầu cử thật. | [Xem chi tiết](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
+| 7 | Tích hợp Blockchain | Đã kiểm thử audit integration và reorg với block canonical thay thế trên local chain | 🟩 **84%** | Contract prototype và Audit Registry; Backend publisher/verify/reconcile; salted commitment; mã hóa payload; worker kiểm tra canonical receipt/block; CI audit integration mô phỏng reorg bằng Hardhat snapshot/revert, mine block thay thế tại cùng chiều cao và xác nhận canonical block hash thay đổi; chạy worker thật với Prisma/PostgreSQL và hạ anchor CONFIRMED về PENDING khi receipt biến mất. | Còn Sepolia/testnet, multi-replica coordination, KMS/HSM, threat-model và security review. Prototype EVoting.sol không ẩn danh; không dùng cho bầu cử thật. | [Xem chi tiết](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
 | 8 | Kiểm thử, triển khai và tài liệu | CI và Browser E2E bao phủ nghiệp vụ và cấu hình bảo mật | 🟩 **99%** | CI 5 job; PostgreSQL migration/integration; backup/restore/report; Chromium E2E Admin/Student và responsive 390/768/1280px; env config, security headers, body parser errors, log sanitization và HTTP cache protection có unit/HTTP tests. | Còn nghiệm thu UI trực quan trên thiết bị, triển khai/testnet, báo cáo và video demo. | [Kiểm thử & triển khai](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) · [Giao diện quản trị](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) |
 
 > **Chú giải màu:** 🟩 Từ 70% trở lên · 🟨 Từ 20% đến dưới 70% · 🟥 Dưới 20%.  
@@ -830,3 +830,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - CI Backend run #51093115712: `npm run build`, `npm test`, backup PostgreSQL 16, restore vào database tạm và daily maintenance đều PASS.
 - Giai đoạn File System/Automation tăng từ 93% lên 94%. Trung bình 8 giai đoạn: (90 + 99 + 98 + 98 + 99 + 94 + 83 + 99) / 8 = **95,0%**.
 - Còn kiểm thử restore backup cũ, kiểm thử bản dump bị sửa trong CI workflow mới nhất và nghiệm thu lịch backup/restore trên staging/production.
+
+
+## 3.74. Kiểm chứng block thay thế sau reorg – 22/12/2026
+
+- Audit integration test thực hiện publish commitment trên Hardhat, lưu block hash vào PostgreSQL, revert chain về snapshot trước giao dịch.
+- Sau reorg, test mine block thay thế ở cùng chiều cao, truy vấn block canonical và xác nhận hash khác block orphan.
+- Worker chạy thật với PostgreSQL, phát hiện receipt cũ biến mất và đưa anchor CONFIRMED về PENDING, xóa blockNumber/blockHash/confirmedAt để chờ đối soát lại.
+- CI audit integration run #51093529611 xác nhận bước Backend → Hardhat → PostgreSQL và reorg test PASS.
+- Giai đoạn Blockchain tăng từ 83% lên 84%; tổng trung bình 8 giai đoạn là **95,125%** (làm tròn 95%).
+- Chưa tăng thêm cho đến khi có kiểm thử Sepolia/testnet, xác minh nhiều RPC/replicas và đánh giá quản lý khóa.
