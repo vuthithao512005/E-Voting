@@ -513,3 +513,36 @@ test("NOT rejects an operand linked to both a rule and a child group", () => {
   assert.equal(result.passed, false);
   assert.equal(result.evaluations.length, 0);
 });
+
+
+test("numeric IN condition rejects non-finite values in persisted rule snapshots", () => {
+  const rule = {
+    ...passingRule,
+    conditions: [{
+      field: "election.candidateCount",
+      operator: "IN",
+      value: [Number.POSITIVE_INFINITY],
+      conditionOrder: 0
+    }]
+  };
+  const result = evaluateRuleTree({ operator: "AND", items: [ruleItem(rule)] }, {
+    election: { candidateCount: Number.POSITIVE_INFINITY }
+  });
+  assert.equal(result.passed, false);
+});
+
+test("numeric EQUALS condition rejects string values in malformed snapshots", () => {
+  const rule = {
+    ...passingRule,
+    conditions: [{
+      field: "election.candidateCount",
+      operator: "EQUALS",
+      value: "5",
+      conditionOrder: 0
+    }]
+  };
+  const result = evaluateRuleTree({ operator: "AND", items: [ruleItem(rule)] }, {
+    election: { candidateCount: "5" }
+  });
+  assert.equal(result.passed, false);
+});
