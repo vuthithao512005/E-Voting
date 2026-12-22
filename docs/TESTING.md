@@ -378,3 +378,15 @@ Các test gọi Express HTTP API với JWT Admin và xác minh dữ liệu trự
 | CSV-BULK-UI-03 | Admin chọn cuộc bầu cử DRAFT và nhập CSV ứng viên | Ứng viên được gắn đúng cuộc bầu cử, xác minh trong PostgreSQL; cuộc bầu cử tạm được dọn sau kiểm thử | Đã thêm Browser E2E, chờ CI |
 
 Các ca này kiểm tra luồng giao diện đọc CSV, xem trước, xác nhận nhập, phản hồi thành công và dữ liệu lưu thực tế; không chỉ gọi API trực tiếp.
+
+
+## Kiểm thử giới hạn an toàn cho Rules Engine
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| RULE-LIMIT-01 | Đánh giá cây nhóm lồng sâu hơn 8 cấp | Từ chối theo cơ chế fail-closed, không tiếp tục đệ quy vô hạn | Đã thêm unit test, chờ CI |
+| RULE-LIMIT-02 | Đánh giá nhóm có hơn 50 mục trực tiếp | Từ chối theo cơ chế fail-closed | Đã thêm unit test, chờ CI |
+| RULE-LIMIT-03 | Tải cây nhóm đã lưu có độ sâu vượt 8 cấp | Backend từ chối tải cấu trúc vượt giới hạn | Đã thêm unit test, chờ CI |
+| RULE-LIMIT-04 | Tải nhóm đã lưu có hơn 50 mục trực tiếp | Backend từ chối tải cấu trúc vượt giới hạn | Đã thêm unit test, chờ CI |
+
+Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp trong một nhóm và 200 nhóm trong một cây được tải. Khi vượt giới hạn, thao tác đánh giá phải fail-closed; loader từ chối cấu trúc lưu vượt giới hạn để tránh đệ quy/truy vấn không kiểm soát.
