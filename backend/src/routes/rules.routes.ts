@@ -9,6 +9,7 @@ import {
   RULE_PHASES,
   loadRuleGroupTree,
   evaluateRuleTree,
+  validateRuleGroupStructure,
   type RulePhase
 } from "../modules/rules/rule-engine.js";
 
@@ -269,6 +270,9 @@ router.put("/groups/:id/items", async (req, res) => {
       if (await groupContains(prisma, item.childGroupId, groupId)) return res.status(400).json({ message: "Liên kết sẽ tạo vòng lặp nhóm luật." });
     }
   }
+
+  const structureError = await validateRuleGroupStructure(prisma, groupId, parsed.data.items);
+  if (structureError) return res.status(400).json({ message: structureError });
 
   const uniqueTargets = parsed.data.items.map(item => item.ruleId || item.childGroupId);
   if (new Set(uniqueTargets).size !== uniqueTargets.length) return res.status(400).json({ message: "Không thêm trùng luật hoặc nhóm con." });
