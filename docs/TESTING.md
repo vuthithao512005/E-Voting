@@ -463,3 +463,29 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 
 - Middleware chỉ cho phép JWT HS256 và kiểm tra đầy đủ subject, studentCode, role, expiration trước khi gắn req.user.
 - **Trạng thái:** đã thêm test; chờ CI.
+
+
+### AUTH-JWT-01..04 — Claim JWT sai dù chữ ký hợp lệ
+- Token thiếu `exp`, role không hỗ trợ, thiếu subject hoặc studentCode rỗng.
+- Kỳ vọng: middleware trả HTTP 401, không gắn danh tính vào request. **CI #594 PASS 5/5.**
+
+### AUTH-HTTP-01..02 — Xác thực claim ở cấp HTTP
+- Gửi token được ký đúng secret nhưng thiếu `exp`, role sai hoặc thiếu subject đến API bảo vệ.
+- Kỳ vọng: HTTP 401. **CI #595 PASS 5/5.**
+
+### BACKUP-ATOMIC-01 — Promote file backup hoàn chỉnh
+- Tạo file tạm khác rỗng, gọi `finalizeBackupFile`.
+- Kỳ vọng: file được đổi tên sang .dump và giữ nguyên kích thước/nội dung.
+
+### BACKUP-ATOMIC-02 — Không promote file backup rỗng
+- Tạo file .partial rỗng.
+- Kỳ vọng: hàm từ chối, không tạo file .dump.
+
+### AUDIT-REORG-INTEGRATION-01 — Reorg local chain xuyên Backend/RPC/PostgreSQL
+- Snapshot Hardhat, publish commitment, xác nhận anchor CONFIRMED trong PostgreSQL, revert chain về snapshot trước transaction.
+- Chạy worker đối soát.
+- Kỳ vọng: receipt biến mất, anchor chuyển về PENDING và xóa block metadata cũ. **CI #601 audit-integration PASS.**
+
+### AUTOMATION-DAILY-01 — Chạy tác vụ bảo trì theo thứ tự
+- Chạy `npm run maintenance:daily` trong CI có PostgreSQL, pg_dump/pg_restore và request log mẫu.
+- Kỳ vọng: backup thành công trước, request report được tạo sau; kiểm tra cả hai file đầu ra. **Chờ CI run #602.**
