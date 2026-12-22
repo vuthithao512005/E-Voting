@@ -567,4 +567,6 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 | AUTH-RATE-04 | Hết cửa sổ giới hạn | Bộ đếm IP được đặt lại | Có unit test |
 | AUTH-RATE-05 | Cấu hình cửa sổ hoặc số request không hợp lệ | Khởi tạo limiter bị từ chối | Có unit test |
 
-**Giới hạn triển khai:** Bộ đếm hiện lưu trong bộ nhớ của từng tiến trình. Khi chạy nhiều Backend replicas hoặc sau khi restart, bộ đếm không được chia sẻ. Production nhiều replicas cần Redis/API gateway limiter dùng chung; không bật `trust proxy` tùy tiện vì có thể cho phép giả mạo IP.
+| AUTH-RATE-06 | Làm đầy số client đang được theo dõi rồi gửi request từ IP mới | HTTP 503 + Retry-After; không xóa bộ đếm đang hoạt động của IP cũ | Có unit test |
+
+**Giới hạn triển khai:** Bộ đếm hiện lưu trong bộ nhớ của từng tiến trình. Khi đầy giới hạn số client đang theo dõi, IP mới nhận HTTP 503 + Retry-After thay vì xóa bộ đếm đang hoạt động của IP khác. Khi chạy nhiều Backend replicas hoặc sau khi restart, bộ đếm không được chia sẻ. Production nhiều replicas cần Redis/API gateway limiter dùng chung; không bật `trust proxy` tùy tiện vì có thể cho phép giả mạo IP.
