@@ -278,15 +278,17 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 **Giới hạn:** API được mock để kiểm tra giao diện và điều hướng. Các test này không xác minh JWT thật, quyền Backend, dữ liệu PostgreSQL, tạo cuộc bầu cử hoặc giao dịch bỏ phiếu. Các kịch bản nghiệp vụ đó vẫn cần integration/E2E riêng.
 
 
-## Browser E2E — luồng bỏ phiếu thật trên PostgreSQL
+## Browser E2E — luồng Admin tạo bầu cử và Student bỏ phiếu thật trên PostgreSQL
 
 - Workflow: `.github/workflows/build.yml`, job `browser-e2e`; test: `frontend/tests/e2e-voting-real.mjs`.
+- Fixture có ba tài khoản riêng: Admin, Student cử tri và Student ứng viên.
+- Test đăng nhập Admin, tạo cuộc bầu cử qua UI, chọn ứng viên/cử tri, mở cuộc bầu cử và kiểm tra snapshot; sau đó đăng nhập Student và bỏ phiếu đúng cuộc bầu cử vừa được Admin tạo (đối chiếu election ID).
 - Lần chạy đầu: đăng nhập Student, gửi phiếu, đọc biên nhận và kiểm tra API lịch sử/đồng gửi lần hai đã đi qua; bước mở menu Lịch sử bị modal biên nhận chặn thao tác.
 - Đã sửa test để nhấn **Hoàn tất**, xác nhận dialog đóng rồi mới mở Lịch sử; không bỏ qua modal và không dùng force-click.
-- Đã xác minh trên CI #539: PASS đăng nhập Student bằng JWT thật, gửi phiếu qua Backend/PostgreSQL, nhận biên nhận, tải lịch sử và kiểm tra API không tiết lộ candidateId.
+- Đã xác minh trên CI #546: PASS toàn bộ luồng Admin tạo/mở cuộc bầu cử và Student bỏ phiếu trong chính cuộc bầu cử đó bằng JWT thật và PostgreSQL; nhận biên nhận, tải lịch sử và kiểm tra API không tiết lộ candidateId.
 - Gửi phiếu lần hai cho cùng cuộc bầu cử bị Backend từ chối với HTTP 409; test xác nhận không tạo lượt tham gia thứ hai.
 - Sau khi đóng hộp thoại biên nhận bằng nút **Hoàn tất**, trang Lịch sử mở được và hiển thị đúng mã biên nhận.
-- **Trạng thái:** Đạt CI #539.
+- **Trạng thái:** Đạt CI #546 (5/5 jobs).
 
 
 ## Browser E2E — Admin tạo cuộc bầu cử qua giao diện
