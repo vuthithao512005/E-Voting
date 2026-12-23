@@ -67,7 +67,6 @@ function App() {
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [selectedElectionId, setSelectedElectionId] = useState("");
-  const [eligibilityCode, setEligibilityCode] = useState("");
   const [eligibleStudents, setEligibleStudents] = useState<any[]>([]);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const eligibilityRequestId = useRef(0);
@@ -562,32 +561,6 @@ function App() {
       setSelectedStudentIds(current => current.filter(studentId => studentId !== id));
       if (editingStudentId === id) setEditingStudentId("");
       await loadStudents();
-    } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
-  }
-
-  async function createCandidate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const token = sessionStorage.getItem("evoting_token");
-    if (!token || !selectedElectionId) return;
-    const normalizedCode = candidateCode.trim();
-    const normalizedName = candidateName.trim().replace(/\s+/g, " ");
-    const normalizedManifesto = candidateManifesto.trim();
-    if (!normalizedCode || normalizedName.length < 2) {
-      setActionError("Mã ứng viên và họ tên không được để trống; họ tên tối thiểu 2 ký tự.");
-      return;
-    }
-    setActionError(""); setActionMessage("");
-    try {
-      const response = await fetch(`${API_URL}/api/elections/${selectedElectionId}/candidates`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ candidateCode: normalizedCode, fullName: normalizedName, manifesto: normalizedManifesto })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Không thể thêm ứng viên.");
-      setCandidateCode(""); setCandidateName(""); setCandidateManifesto("");
-      setActionMessage("Đã thêm ứng viên.");
-      await loadElections(token);
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra."); }
   }
 
@@ -1337,7 +1310,7 @@ function App() {
                     {locked && election && <p className="muted-note">Danh sách ứng viên đã khóa vì cuộc bầu cử đã mở/đóng hoặc đã phát sinh lượt bỏ phiếu.</p>}
                   </div>;
                 })()}
-                {(() => { const selectedElection = elections.find(e=>e.id===selectedElectionId); const locked = !selectedElection || selectedElection.status === "OPEN" || selectedElection.status === "CLOSED" || (selectedElection._count?.ballots || 0) > 0 || (selectedElection._count?.participations || 0) > 0; return <><form onSubmit={editingCandidateId ? updateCandidate : createCandidate}><div className="form-dates"><label>Mã ứng viên<input required maxLength={30} value={candidateCode} disabled={locked} onChange={e=>setCandidateCode(e.target.value)} /></label><label>Họ và tên<input required minLength={2} maxLength={120} value={candidateName} disabled={locked} onChange={e=>setCandidateName(e.target.value)} /></label></div><label>Chương trình hành động<textarea maxLength={2000} value={candidateManifesto} disabled={locked} onChange={e=>setCandidateManifesto(e.target.value)} /></label><div className="form-actions"><button className="primary-button" disabled={locked || !candidateCode.trim() || candidateName.trim().length<2}>{editingCandidateId ? "Lưu thay đổi" : "＋ Thêm ứng viên"}</button>{editingCandidateId && <button type="button" className="secondary-button" onClick={()=>{setEditingCandidateId("");setCandidateCode("");setCandidateName("");setCandidateManifesto("");}}>Hủy sửa</button>}</div></form>{locked && selectedElection && <p className="muted-note">Danh sách ứng viên đã khóa vì cuộc bầu cử đã mở/đóng hoặc đã phát sinh lượt bỏ phiếu. Không thể thêm, sửa hoặc xóa ứng viên.</p>}</>; })()}</div>
+                {(() => { const selectedElection = elections.find(e=>e.id===selectedElectionId); const locked = !selectedElection || selectedElection.status === "OPEN" || selectedElection.status === "CLOSED" || (selectedElection._count?.ballots || 0) > 0 || (selectedElection._count?.participations || 0) > 0; return <>{editingCandidateId && <form onSubmit={updateCandidate}><div className="form-dates"><label>Mã ứng viên<input required maxLength={30} value={candidateCode} disabled={locked} onChange={e=>setCandidateCode(e.target.value)} /></label><label>Họ và tên<input required minLength={2} maxLength={120} value={candidateName} disabled={locked} onChange={e=>setCandidateName(e.target.value)} /></label></div><label>Chương trình hành động<textarea maxLength={2000} value={candidateManifesto} disabled={locked} onChange={e=>setCandidateManifesto(e.target.value)} /></label><div className="form-actions"><button className="primary-button" disabled={locked || !candidateCode.trim() || candidateName.trim().length<2}>{editingCandidateId ? "Lưu thay đổi" : "＋ Thêm ứng viên"}</button>{editingCandidateId && <button type="button" className="secondary-button" onClick={()=>{setEditingCandidateId("");setCandidateCode("");setCandidateName("");setCandidateManifesto("");}}>Hủy sửa</button>}</div></form>}{locked && selectedElection && <p className="muted-note">Danh sách ứng viên đã khóa vì cuộc bầu cử đã mở/đóng hoặc đã phát sinh lượt bỏ phiếu. Không thể thêm, sửa hoặc xóa ứng viên.</p>}</>; })()}</div>
                 {!selectedElectionId ? <div className="empty-state">Chọn cuộc bầu cử để xem danh sách ứng viên.</div> : (elections.find(e=>e.id===selectedElectionId)?.candidates || []).length===0 ? <div className="empty-state">Cuộc bầu cử này chưa có ứng viên.</div> : (elections.find(e=>e.id===selectedElectionId)?.candidates || []).filter((candidate:any)=>`${candidate.candidateCode} ${candidate.fullName} ${candidate.manifesto||""}`.toLowerCase().includes(candidateSearch.trim().toLowerCase())).length===0 ? <div className="empty-state">Không tìm thấy ứng viên phù hợp với từ khóa.</div> : (elections.find(e=>e.id===selectedElectionId)?.candidates || []).filter((candidate:any)=>`${candidate.candidateCode} ${candidate.fullName} ${candidate.manifesto||""}`.toLowerCase().includes(candidateSearch.trim().toLowerCase())).map((candidate:any)=>{ const selectedElection=elections.find(e=>e.id===selectedElectionId); const locked=selectedElection?.status==="OPEN" || selectedElection?.status==="CLOSED" || (selectedElection?._count?.ballots||0)>0 || (selectedElection?._count?.participations||0)>0; return <article className="election-row" key={candidate.id}><div className="election-symbol">♙</div><div className="election-info"><strong>{candidate.fullName}</strong><p>{candidate.manifesto || "Chưa có chương trình hành động."}</p><small>Mã ứng viên: {candidate.candidateCode}</small></div><div className="row-actions"><button className="secondary-button" disabled={locked} onClick={()=>startEditCandidate(candidate)}>Sửa</button><button className="danger-action" disabled={locked} onClick={()=>deleteCandidate(selectedElectionId,candidate.id)}>Xóa</button></div></article>; })}
               </section>}
 
