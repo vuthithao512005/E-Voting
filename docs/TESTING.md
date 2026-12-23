@@ -305,10 +305,11 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 ## Browser E2E — Admin đóng cuộc bầu cử và xem kết quả
 
 - Sau khi Student hoàn tất bỏ phiếu, Admin dùng giao diện mục **Cuộc bầu cử** để chuyển trạng thái từ OPEN sang CLOSED.
-- Kiểm tra trạng thái đã cập nhật trên danh sách; cuộc bầu cử CLOSED không thể mở lại.
+- Kiểm tra trạng thái đã cập nhật trên danh sách; dropdown trạng thái bị vô hiệu hóa khi cuộc bầu cử CLOSED, không thể mở lại từ giao diện.
 - Admin mở mục **Báo cáo**, chọn cuộc bầu cử vừa đóng và kiểm tra kết quả theo ứng viên.
 - Xác minh API kết quả trả HTTP 200 và số liệu khớp PostgreSQL: 1 cử tri đủ điều kiện, 1 lượt tham gia, 1 lá phiếu, ứng viên có 1 phiếu (100%).
 - CI #549: PASS. Bài test cũng kiểm tra đầy đủ luồng Admin tạo/mở cuộc bầu cử và Student bỏ phiếu trước khi đóng.
+- Bổ sung assertion Browser E2E xác nhận dropdown trạng thái bị disabled sau khi CLOSED; chờ CI commit mới.
 - **Giới hạn:** test chưa thực hiện publish commitment, xác minh on-chain hoặc reconcile qua chính giao diện Browser E2E; các phần này hiện được kiểm thử trong Audit Integration riêng.
 
 
