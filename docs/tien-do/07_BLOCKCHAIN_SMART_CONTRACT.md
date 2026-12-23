@@ -17,7 +17,9 @@
 
 **Giới hạn bảo mật cần nêu rõ:** đây là prototype minh bạch, **không ẩn danh**. Địa chỉ gửi transaction và `candidateId` trong calldata có thể được quan sát trên public blockchain; mapping `hasVoted`/`isEligible` cũng cho biết trạng thái tham gia/đủ điều kiện. Việc chỉ ẩn số phiếu qua hàm đọc `getCandidate` trước khi đóng không che được dữ liệu transaction/event trên chain. Không dùng contract này cho bầu cử thật hoặc dữ liệu nhạy cảm khi chưa có thiết kế commit-reveal/ZK, đánh giá bảo mật độc lập và kiểm soát khóa.
 
-**Còn làm:** tích hợp Backend bằng ethers.js; đồng bộ định danh sinh viên với ví theo mô hình an toàn; ghi nhận contract address/transaction hash/receipt; triển khai Sepolia bằng ví test riêng sau khi có phê duyệt; kiểm thử lỗi RPC, gas và đồng bộ trạng thái. Đã có `scripts/deploy-evoting.ts`, lệnh `npm run deploy:evoting:local` cho mạng mô phỏng và `npm run deploy:evoting` cho Sepolia. CI xác nhận deployment script trên mạng mô phỏng. Chưa triển khai Sepolia hoặc tích hợp Backend được xác nhận.
+**Đã tích hợp ở Backend:** adapter ethers.js cho Audit Registry; API tạo neo, đối soát và xác minh commitment; worker định kỳ xử lý anchor PENDING/CONFIRMED; lưu metadata giao dịch và payload snapshot/salt được mã hóa trong PostgreSQL. CI có kiểm thử tích hợp Backend–Hardhat RPC–PostgreSQL và kiểm thử reorg local-chain. `EVoting.sol` vẫn là prototype riêng, không dùng trực tiếp để ghi lựa chọn từng cử tri lên public chain.
+
+**Còn làm:** triển khai Sepolia bằng ví test riêng sau khi có secrets và phê duyệt; kiểm thử timeout/reorg trên testnet; hoàn thiện quản lý khóa bằng KMS/HSM hoặc secret manager; review bảo mật độc lập và đánh giá gas/vận hành. Đã có `scripts/deploy-evoting.ts`, lệnh `npm run deploy:evoting:local` cho mạng mô phỏng và `npm run deploy:evoting` cho Sepolia. Chưa triển khai Sepolia hoặc production.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
@@ -265,4 +267,5 @@ Workflow build contract, đặt `EXPECTED_CHAIN_ID=11155111` và từ chối dep
 - Lần chạy CI đầu tiên phát hiện sai khác do Hardhat simulated network bị tạo mới giữa hai tiến trình; đã chuyển kiểm thử local sang RPC node dùng chung để tránh xác minh nhầm một chain rỗng. Chờ CI trên commit sửa lỗi xác nhận lại.
 - Kiểm thử Sepolia thực tế vẫn chưa được thực hiện; cần Environment secrets và phê duyệt thủ công.
 - Bổ sung test cho luồng xoay vòng publisher: chỉ owner hiện tại được đề cử, đề cử mới thay thế đề cử cũ và nominee cũ không thể nhận quyền sau khi bị thay thế.
-- Workflow build được chỉnh để deployment EVoting và ElectionAuditRegistry dùng cùng Hardhat JSON-RPC node; verifier cũng yêu cầu metadata ghi nhận receipt thành công. Cần một lượt CI PR có job thực thi để xác nhận các thay đổi mới.
+- Workflow build được chỉnh để deployment EVoting và ElectionAuditRegistry dùng cùng Hardhat JSON-RPC node; verifier yêu cầu metadata ghi nhận receipt thành công và tự đối chiếu receipt, sender, contract address, block, runtime code hash và owner qua RPC.
+- CI PR #721 ngày 23/12/2026 PASS 7/7 job: Blockchain, Frontend Node 22/24, Backend Node 22/24, Audit Integration và Browser E2E. Job Blockchain xác minh deployment trên RPC dùng chung; Audit Integration và Browser E2E đều chạy với Hardhat local/PostgreSQL dùng một lần. Đây là bằng chứng CI local, không phải triển khai Sepolia/testnet.
