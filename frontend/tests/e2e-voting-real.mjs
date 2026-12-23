@@ -179,7 +179,7 @@ try {
   const electionForm = adminPage.locator("form.election-form");
   await electionForm.waitFor({ state: "visible" });
 
-  const startAt = new Date(Date.now() - 60_000);
+  const startAt = new Date(Date.now() - 60 * 60_000);
   const endAt = new Date(Date.now() + 2 * 60 * 60_000);
   await electionForm.getByLabel("Tên cuộc bầu cử").fill("Browser E2E Admin Created Election");
   await electionForm.getByLabel("Mô tả").fill("Kiểm thử tạo cuộc bầu cử qua giao diện Admin.");
@@ -266,11 +266,13 @@ try {
 
   await adminPage.getByRole("button", { name: "Thông báo" }).click();
   const adminNotifications = adminPage.getByRole("dialog", { name: "Thông báo" });
-  await adminNotifications.getByText("Browser E2E Admin Created Election", { exact: true }).waitFor();
-  await adminNotifications.getByText("Đang mở", { exact: true }).waitFor();
-  await adminNotifications.getByRole("button", { name: "Đánh dấu đã đọc" }).click();
-  await adminNotifications.getByText("Tất cả thông báo đã được đọc", { exact: true }).waitFor();
-  console.log("PASS Admin notifications: display active election and mark all visible notifications as read");
+  await adminNotifications.getByText("Chưa có thông báo mới", { exact: true }).waitFor();
+  assert.equal(
+    await adminNotifications.getByText("Browser E2E Admin Created Election", { exact: true }).count(),
+    0,
+    "A manually opened election must not create an automatic-schedule notification."
+  );
+  console.log("PASS Admin notifications: only automatic scheduled opening/closing events are shown");
 
   console.log("PASS real Admin election workflow: create, select candidate/voters, open election, persist locked voter snapshot");
 } catch (error) {
