@@ -539,6 +539,7 @@ function App() {
         setActionMessage(data.message || "Nhập dữ liệu thành công.");
       }
       setBulkRows([]); setBulkErrors([]); setBulkFileName("");
+      if (bulkFileInputRef.current) bulkFileInputRef.current.value = "";
       await loadElections(token); if (kind === "students") await loadStudents();
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi khi nhập dữ liệu."); }
     finally { setBulkBusy(false); }
