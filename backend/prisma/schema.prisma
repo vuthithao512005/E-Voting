@@ -19,6 +19,15 @@ enum ElectionStatus {
   CLOSED
 }
 
+enum ElectionType {
+  CLASS
+  YOUTH_UNION
+  STUDENT_ASSOCIATION
+  UNIVERSITY
+  CLUB
+  OTHER
+}
+
 enum RulePhase {
   BEFORE_ELECTION_OPEN
   BEFORE_RESULT_PUBLICATION
@@ -86,6 +95,8 @@ model Election {
   id             String              @id @default(uuid()) @db.Uuid
   title          String
   description    String?
+  electionType   ElectionType        @default(OTHER)
+  imageUrl       String?
   startAt        DateTime
   endAt          DateTime
   status         ElectionStatus      @default(DRAFT)
