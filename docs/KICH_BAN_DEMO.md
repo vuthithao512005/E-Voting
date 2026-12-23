@@ -119,7 +119,7 @@ Dùng hai phiên trình duyệt riêng (ví dụ cửa sổ thường và cửa 
 ## 7. Giới hạn phải nói rõ khi thuyết trình
 
 - Luồng bỏ phiếu nghiệp vụ được kiểm thử tự động với Backend và PostgreSQL; không đồng nghĩa hệ thống đã được nghiệm thu trên hạ tầng production.
-- Browser E2E trong CI chạy trên Chromium, Firefox và WebKit; vẫn cần kiểm thử trực quan trên thiết bị vật lý trước nghiệm thu.
+- Browser E2E hiện chạy Chromium trong CI. Kiểm thử thủ công trên thiết bị vật lý và các trình duyệt khác vẫn cần thực hiện.
 - Blockchain CI dùng Hardhat local. Chỉ được nói đã triển khai Sepolia khi có transaction hash, block number, contract address và kết quả xác minh trên Sepolia.
 - Prototype `EVoting.sol` không bảo đảm bỏ phiếu ẩn danh trên public blockchain; không dùng cho bầu cử thật.
 - Không trình diễn bằng ví chứa tài sản thật, private key thật hoặc dữ liệu cá nhân thật.
