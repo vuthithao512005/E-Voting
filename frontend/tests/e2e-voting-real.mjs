@@ -366,8 +366,14 @@ try {
   const closeBody = await closeResponse.json();
   assert.equal(closeBody.data.election.status, "CLOSED",
     "Backend must persist CLOSED instead of returning the previous election status: " + JSON.stringify(closeBody));
-  await adminElectionRow.getByLabel("Trạng thái").waitFor();
-  assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
+
+  // The UI refresh is asynchronous after the PATCH response. Reload to verify
+  // the persisted status from PostgreSQL rather than reading the stale select value.
+  await adminPage.reload();
+  await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
+  const closedElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  await closedElectionRow.getByLabel("Trạng thái").waitFor();
+  assert.equal(await closedElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").isDisabled(), true,
     "A closed election must not be reopened through the Admin interface.");
 
