@@ -247,7 +247,7 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
 | E2E-STUDENT-01 | Đăng nhập bằng tài khoản Student hợp lệ | Chỉ hiển thị menu dành cho Student; không có menu quản trị | Chưa chạy UI |
-| E2E-STUDENT-02 | Tải lại trang sau đăng nhập | Khôi phục đúng phiên và mục đang mở nếu token còn hợp lệ | Chưa chạy UI |
+| E2E-STUDENT-02 | Tải lại trang sau đăng nhập | Khôi phục đúng phiên và mục đang mở nếu token còn hợp lệ | Đạt CI #555 |
 | E2E-STUDENT-03 | Mở Cuộc bầu cử và Lá phiếu | Hiển thị đúng cuộc bầu cử, quyền tham gia và trạng thái đã bỏ phiếu | Chưa chạy UI |
 | E2E-STUDENT-04 | Chọn ứng viên và xác nhận bỏ phiếu | Chỉ gửi một yêu cầu; hiển thị biên nhận sau khi Backend xác nhận | Chưa chạy UI |
 | E2E-STUDENT-05 | Làm mới trang sau khi bỏ phiếu | Trạng thái đã bỏ phiếu và lịch sử được khôi phục từ Backend | Chưa chạy UI |
@@ -272,7 +272,339 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
-| BROWSER-ADMIN-01 | Đăng nhập giả lập vai trò Admin và mở lần lượt các menu quản trị | Không lỗi điều hướng; menu Admin hiển thị | Chờ CI |
-| BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Chờ CI |
+| BROWSER-ADMIN-01 | Đăng nhập giả lập vai trò Admin và mở lần lượt các menu quản trị | Không lỗi điều hướng; menu Admin hiển thị | Đạt CI #539 |
+| BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Đạt CI #539 |
 
 **Giới hạn:** API được mock để kiểm tra giao diện và điều hướng. Các test này không xác minh JWT thật, quyền Backend, dữ liệu PostgreSQL, tạo cuộc bầu cử hoặc giao dịch bỏ phiếu. Các kịch bản nghiệp vụ đó vẫn cần integration/E2E riêng.
+
+
+## Browser E2E — luồng Admin tạo bầu cử và Student bỏ phiếu thật trên PostgreSQL
+
+- Workflow: `.github/workflows/build.yml`, job `browser-e2e`; test: `frontend/tests/e2e-voting-real.mjs`.
+- Fixture có ba tài khoản riêng: Admin, Student cử tri và Student ứng viên.
+- Test đăng nhập Admin, tạo cuộc bầu cử qua UI, chọn ứng viên/cử tri, mở cuộc bầu cử và kiểm tra snapshot; sau đó đăng nhập Student và bỏ phiếu đúng cuộc bầu cử vừa được Admin tạo (đối chiếu election ID).
+- Lần chạy đầu: đăng nhập Student, gửi phiếu, đọc biên nhận và kiểm tra API lịch sử/đồng gửi lần hai đã đi qua; bước mở menu Lịch sử bị modal biên nhận chặn thao tác.
+- Đã sửa test để nhấn **Hoàn tất**, xác nhận dialog đóng rồi mới mở Lịch sử; không bỏ qua modal và không dùng force-click.
+- Đã xác minh trên CI #546: PASS toàn bộ luồng Admin tạo/mở cuộc bầu cử và Student bỏ phiếu trong chính cuộc bầu cử đó bằng JWT thật và PostgreSQL; nhận biên nhận, tải lịch sử và kiểm tra API không tiết lộ candidateId.
+- Gửi phiếu lần hai cho cùng cuộc bầu cử bị Backend từ chối với HTTP 409; test xác nhận không tạo lượt tham gia thứ hai.
+- Sau khi đóng hộp thoại biên nhận bằng nút **Hoàn tất**, trang Lịch sử mở được và hiển thị đúng mã biên nhận.
+- **Trạng thái:** Đạt CI #546 (5/5 jobs).
+
+
+## Browser E2E — Admin tạo cuộc bầu cử qua giao diện
+
+- Mở rộng `frontend/tests/e2e-voting-real.mjs` để đăng nhập Admin bằng JWT thật, chờ danh sách sinh viên tải từ Backend, mở biểu mẫu tạo cuộc bầu cử.
+- Điền tên, mô tả, thời gian; chọn một sinh viên làm ứng viên và đồng thời thêm sinh viên vào danh sách cử tri đủ điều kiện.
+- Xác minh Backend trả HTTP 201; dữ liệu trả về có trạng thái DRAFT, đúng ứng viên và đúng số cử tri. Tiếp đó Admin đổi trạng thái sang OPEN trực tiếp trên danh sách cuộc bầu cử bằng giao diện; Browser E2E chờ PATCH thật, kiểm tra HTTP 200, trạng thái hiển thị OPEN và snapshot số cử tri đủ điều kiện đã được khóa.
+- Fixture xóa cuộc bầu cử kiểm thử cũ trước khi tạo lại để test có thể chạy lặp.
+- Đã xác minh trên CI #539: đăng nhập Admin bằng JWT thật; tạo cuộc bầu cử qua UI (HTTP 201); lưu đúng ứng viên và cử tri; mở cuộc bầu cử; API trả trạng thái OPEN cùng snapshot cử tri đã khóa.
+- Bổ sung kiểm thử thao tác mở cuộc bầu cử qua chính dropdown **Trạng thái** trên giao diện Admin, không gọi request trực tiếp từ test để thay thao tác người dùng; xác nhận phản hồi PATCH và giá trị OPEN hiển thị sau cập nhật. Chờ CI commit mới.
+- **Trạng thái:** Đạt CI #539.
+
+
+## Browser E2E — Admin đóng cuộc bầu cử và xem kết quả
+
+- Sau khi Student hoàn tất bỏ phiếu, Admin dùng giao diện mục **Cuộc bầu cử** để chuyển trạng thái từ OPEN sang CLOSED.
+- Kiểm tra trạng thái đã cập nhật trên danh sách; dropdown trạng thái bị vô hiệu hóa khi cuộc bầu cử CLOSED, không thể mở lại từ giao diện.
+- Admin mở mục **Báo cáo**, chọn cuộc bầu cử vừa đóng và kiểm tra kết quả theo ứng viên.
+- Xác minh API kết quả trả HTTP 200 và số liệu khớp PostgreSQL: 1 cử tri đủ điều kiện, 1 lượt tham gia, 1 lá phiếu, ứng viên có 1 phiếu (100%).
+- CI #549: PASS. Bài test cũng kiểm tra đầy đủ luồng Admin tạo/mở cuộc bầu cử và Student bỏ phiếu trước khi đóng.
+- Bổ sung assertion Browser E2E xác nhận dropdown trạng thái bị disabled sau khi CLOSED; chờ CI commit mới.
+- **Giới hạn:** test chưa thực hiện publish commitment, xác minh on-chain hoặc reconcile qua chính giao diện Browser E2E; các phần này hiện được kiểm thử trong Audit Integration riêng.
+
+
+## Browser E2E — publish và xác minh commitment Blockchain
+
+- Job Browser E2E khởi chạy Hardhat JSON-RPC node riêng, deploy `ElectionAuditRegistry`, cấp khóa publisher/encryption tạm thời cho Backend CI.
+- Sau khi Admin đóng cuộc bầu cử và xem kết quả, mở panel **Kiểm toán Blockchain**, xác nhận hộp thoại và tạo commitment.
+- Kiểm tra API audit anchor trả HTTP 200, trạng thái `CONFIRMED`, có transaction hash và không chứa `encryptedVerificationData`.
+- Nhấn **Xác minh commitment** trên giao diện; API trả `verified=true`, `offChainValid=true`, `onChainMatches=true`; giao diện hiển thị thông báo xác minh thành công.
+- CI #552: PASS cả 5 job, gồm Browser E2E chạy trên PostgreSQL và Hardhat tạm thời.
+- **Giới hạn:** Hardhat local-chain chỉ chứng minh luồng tích hợp trong môi trường CI; chưa chứng minh khả năng vận hành trên testnet/mainnet, chống reorg thực tế, bảo mật khóa production hoặc tính chính xác/ẩn danh tuyệt đối của toàn bộ quy trình bầu cử.
+
+
+## Browser E2E — Student reload giữ nguyên trang đang mở
+
+- Sau khi Student gửi phiếu và mở **Lịch sử bỏ phiếu**, test xác nhận mã biên nhận hiển thị.
+- Reload tab trình duyệt; kiểm tra ứng dụng vẫn ở mục **Lịch sử bỏ phiếu**, không chuyển về **Tổng quan**.
+- Kiểm tra mã biên nhận được tải lại từ API lịch sử sau khi khôi phục phiên đăng nhập.
+- CI #555: PASS trên Chromium với JWT thật và PostgreSQL.
+
+
+
+## Kiểm thử tích hợp — Bulk import trên PostgreSQL thật
+
+**Trạng thái:** Đã bổ sung vào `backend/tests/postgres.integration.test.ts`; chờ CI chạy trên PostgreSQL 16.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| CSV-BULK-API-01 | Nhập sinh viên gồm một dòng hợp lệ, mã trùng không phân biệt hoa/thường và mã lớp không tồn tại | Chỉ tạo dòng hợp lệ; báo lỗi đúng dòng; mật khẩu được băm bằng bcrypt | Chờ CI |
+| CSV-BULK-API-02 | Nhập cuộc bầu cử gồm một dòng hợp lệ và một dòng có thời gian kết thúc trước bắt đầu | Chỉ tạo cuộc bầu cử hợp lệ; trả summary và số dòng lỗi chính xác | Chờ CI |
+| CSV-BULK-API-03 | Nhập ứng viên với mã trùng khác kiểu chữ | Chỉ tạo mã duy nhất; báo lỗi đúng dòng bị trùng | Chờ CI |
+
+Các test gọi Express HTTP API với JWT Admin và xác minh dữ liệu trực tiếp trong PostgreSQL. Đây là kiểm thử endpoint nhận dữ liệu sau khi frontend phân tích CSV/XLSX; chưa thay thế kiểm thử trình duyệt cho bộ phân tích file, encoding và tải file mẫu.
+
+
+### Bổ sung bảo mật bulk import
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| CSV-BULK-SEC-01 | Gọi API nhập sinh viên không có JWT | HTTP 401; không tạo dữ liệu | Chờ CI |
+| CSV-BULK-SEC-02 | Tài khoản STUDENT gọi API nhập sinh viên | HTTP 403; không tạo dữ liệu | Chờ CI |
+| CSV-BULK-SEC-03 | Admin gửi danh sách rỗng | HTTP 400; không tạo dữ liệu | Chờ CI |
+
+
+
+### Giao diện hướng dẫn nhập file
+
+- Hướng dẫn nhập Excel/CSV hiển thị một dòng: thứ tự cột, giới hạn số dòng và định dạng tệp hỗ trợ.
+- Giữ chức năng tải file mẫu, xem trước dữ liệu và thông báo lỗi theo từng dòng.
+
+
+## Checklist — Nhập Rules CSV qua trình duyệt (2026-12-22)
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| RULE-CSV-E2E-01 | Admin mở Quản lý Rules, chọn Tạo luật mới và tải CSV UTF-8 có BOM | Frontend đọc đúng tiêu đề tiếng Việt và xem trước 1 quy tắc | Đã thêm Browser E2E, chờ CI |
+| RULE-CSV-E2E-02 | Admin xác nhận nhập quy tắc từ CSV | API thật trả tổng 1, nhập 1, lỗi 0; quy tắc xuất hiện trong catalog PostgreSQL | Đã thêm Browser E2E, chờ CI |
+| RULE-CSV-E2E-03 | Dọn dữ liệu kiểm thử sau khi xác minh | Quy tắc E2E được xóa mềm qua API Admin; không để lại luật hoạt động trong database CI | Đã thêm Browser E2E, chờ CI |
+
+
+
+## Checklist — Nhập CSV sinh viên, cuộc bầu cử và ứng viên qua trình duyệt (2026-12-22)
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| CSV-BULK-UI-01 | Admin nhập CSV UTF-8 có BOM trong trang Sinh viên | Frontend đọc tiêu đề tiếng Việt, xem trước, gọi API thật; sinh viên được lưu và dọn sau kiểm thử | Đã thêm Browser E2E, chờ CI |
+| CSV-BULK-UI-02 | Admin nhập CSV trong trang Cuộc bầu cử | Cuộc bầu cử DRAFT được tạo qua API thật và xác minh trong PostgreSQL | Đã thêm Browser E2E, chờ CI |
+| CSV-BULK-UI-03 | Admin chọn cuộc bầu cử DRAFT và nhập CSV ứng viên | Ứng viên được gắn đúng cuộc bầu cử, xác minh trong PostgreSQL; cuộc bầu cử tạm được dọn sau kiểm thử | Đã thêm Browser E2E, chờ CI |
+
+Các ca này kiểm tra luồng giao diện đọc CSV, xem trước, xác nhận nhập, phản hồi thành công và dữ liệu lưu thực tế; không chỉ gọi API trực tiếp.
+
+
+## Kiểm thử giới hạn an toàn cho Rules Engine
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| RULE-LIMIT-01 | Đánh giá cây nhóm lồng sâu hơn 8 cấp | Từ chối theo cơ chế fail-closed, không tiếp tục đệ quy vô hạn | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-02 | Đánh giá nhóm có hơn 50 mục trực tiếp | Từ chối theo cơ chế fail-closed | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-03 | Tải cây nhóm đã lưu có độ sâu vượt 8 cấp | Backend từ chối tải cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-04 | Tải nhóm đã lưu có hơn 50 mục trực tiếp | Backend từ chối tải cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
+
+Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp trong một nhóm và 200 nhóm trong một cây được tải. Unit tests cũng kiểm tra snapshot sai cấu trúc và cây tải vượt 200 nhóm. Khi vượt giới hạn, thao tác đánh giá phải fail-closed; loader từ chối cấu trúc lưu vượt giới hạn để tránh đệ quy/truy vấn không kiểm soát.
+
+
+| RULE-LIMIT-05 | Đánh giá snapshot có trường items sai kiểu | Fail-closed, không phát sinh lỗi runtime | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-06 | Tải cây có hơn 200 nhóm | Backend từ chối trước khi tải toàn bộ cấu trúc | CI PASS 5/5 (run #575) |
+
+| RULE-LIMIT-07 | Admin lưu nhóm tạo cây lồng sâu hơn 8 cấp | API trả 400, không ghi cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-08 | Admin lưu nhóm tạo cây có hơn 200 nhóm | API trả 400, không ghi cấu trúc vượt giới hạn | CI PASS 5/5 (run #575) |
+| RULE-LIMIT-09 | Admin lưu nhóm tạo vòng lặp qua liên kết nhóm con có sẵn | API trả 400, không ghi cấu trúc vòng lặp | CI PASS 5/5 (run #575) |
+
+
+### RULE-NOT-01 — NOT với context bị thiếu
+- Tạo nhóm NOT chứa luật con tham chiếu trường context không có.
+- Kỳ vọng: nhóm NOT không đạt; không được đảo lỗi thiếu dữ liệu thành kết quả đạt. **CI PASS 5/5 (run #584).**
+
+### RULE-NOT-02 — NOT với nhóm con không hợp lệ
+- Tạo nhóm NOT chứa nhóm AND rỗng hoặc cấu trúc con sai.
+- Kỳ vọng: nhóm NOT không đạt. **CI PASS 5/5 (run #584).**
+
+### RULE-NOT-03 — NOT với điều kiện hợp lệ nhưng không thỏa mãn
+- Tạo nhóm NOT chứa luật có điều kiện số hợp lệ; cung cấp context đầy đủ nhưng điều kiện sai.
+- Kỳ vọng: nhóm NOT đạt theo đúng phép phủ định logic. **CI PASS 5/5 (run #584).**
+
+
+### RULE-TREE-01 — Dữ liệu nhóm luật đã lưu không liên kết đúng một đối tượng
+- Tạo fixture có một mục đồng thời có `ruleId` và `childGroupId`.
+- Kỳ vọng: bộ tải cây luật từ chối cấu trúc, không âm thầm ưu tiên một trong hai liên kết. **CI PASS 5/5 (run #584).**
+
+### RULE-TREE-02 — Luật con khác giai đoạn với nhóm cha
+- Tạo nhóm ở giai đoạn `BEFORE_ELECTION_OPEN` nhưng gắn luật `BEFORE_RESULT_PUBLICATION`.
+- Kỳ vọng: bộ tải cây luật từ chối cấu trúc không đồng nhất giai đoạn. **CI PASS 5/5 (run #584).**
+
+### RULE-TREE-03 — Nhóm NOT có nhiều hơn một toán hạng
+- Tạo nhóm NOT đã lưu với hai mục con.
+- Kỳ vọng: bộ tải từ chối cấu trúc; NOT chỉ được có đúng một toán hạng. **CI PASS 5/5 (run #584).**
+
+
+
+### RULE-TREE-04 — Bộ đánh giá gặp toán hạng có cả luật và nhóm con
+- Truyền cây nhóm AND có một mục đồng thời chứa `rule` và `childGroup`.
+- Kỳ vọng: bộ đánh giá từ chối toán hạng mơ hồ, không tự chọn một nhánh.
+
+### RULE-TREE-05 — NOT gặp toán hạng có cả luật và nhóm con
+- Truyền cây nhóm NOT có một mục đồng thời chứa `rule` và `childGroup`.
+- Kỳ vọng: NOT fail-closed, không phủ định kết quả của một toán hạng mơ hồ.
+
+
+
+### RULE-OPERAND-01 — IN/NOT_IN có phần tử không hữu hạn
+- Tạo snapshot kiểm thử có toán hạng `Infinity` trong danh sách IN.
+- Kỳ vọng: evaluator từ chối điều kiện số không hữu hạn, không cho phép dữ liệu snapshot lỗi làm luật đạt.
+
+### RULE-OPERAND-02 — EQUALS có kiểu dữ liệu sai
+- Tạo snapshot kiểm thử có giá trị chuỗi cho trường số.
+- Kỳ vọng: evaluator từ chối so sánh sai kiểu dữ liệu.
+
+- API tạo luật cũng chỉ chấp nhận số hữu hạn; thao tác duyệt liên kết nhóm để phát hiện vòng lặp bị giới hạn độ sâu 8 và tối đa 200 nhóm.
+- **Trạng thái:** CI #592 PASS 5/5 xác nhận test operand số và giới hạn duyệt cây.
+
+
+### AUTH-JWT-01 — Token ký hợp lệ nhưng thiếu exp
+- Kỳ vọng: HTTP 401; không gọi next.
+
+### AUTH-JWT-02 — Token có role không thuộc ADMIN/STUDENT
+- Kỳ vọng: HTTP 401; không gán danh tính không hợp lệ vào request.
+
+### AUTH-JWT-03 — Token thiếu subject
+- Kỳ vọng: HTTP 401.
+
+### AUTH-JWT-04 — Token có studentCode rỗng
+- Kỳ vọng: HTTP 401.
+
+- Middleware chỉ cho phép JWT HS256 và kiểm tra đầy đủ subject, studentCode, role, expiration trước khi gắn req.user.
+- **Trạng thái:** CI #594 PASS 5/5 cho unit test JWT và #595 PASS 5/5 cho HTTP integration.
+
+
+### AUTH-JWT-01..04 — Claim JWT sai dù chữ ký hợp lệ
+- Token thiếu `exp`, role không hỗ trợ, thiếu subject hoặc studentCode rỗng.
+- Kỳ vọng: middleware trả HTTP 401, không gắn danh tính vào request. **CI #594 PASS 5/5.**
+
+### AUTH-HTTP-01..02 — Xác thực claim ở cấp HTTP
+- Gửi token được ký đúng secret nhưng thiếu `exp`, role sai hoặc thiếu subject đến API bảo vệ.
+- Kỳ vọng: HTTP 401. **CI #595 PASS 5/5.**
+
+### BACKUP-ATOMIC-01 — Promote file backup hoàn chỉnh
+- Tạo file tạm khác rỗng, gọi `finalizeBackupFile`.
+- Kỳ vọng: file được đổi tên sang .dump và giữ nguyên kích thước/nội dung.
+
+### BACKUP-ATOMIC-02 — Không promote file backup rỗng
+- Tạo file .partial rỗng.
+- Kỳ vọng: hàm từ chối, không tạo file .dump.
+
+### AUDIT-REORG-INTEGRATION-01 — Reorg local chain xuyên Backend/RPC/PostgreSQL
+- Snapshot Hardhat, publish commitment, xác nhận anchor CONFIRMED trong PostgreSQL, revert chain về snapshot trước transaction.
+- Chạy worker đối soát.
+- Kỳ vọng: receipt biến mất, anchor chuyển về PENDING và xóa block metadata cũ. **CI #601 audit-integration PASS.**
+
+### AUTOMATION-DAILY-01 — Chạy tác vụ bảo trì theo thứ tự
+- Chạy `npm run maintenance:daily` trong CI có PostgreSQL, pg_dump/pg_restore và request log mẫu.
+- Kỳ vọng: backup thành công trước, request report được tạo sau; kiểm tra cả hai file đầu ra. **CI #603 PASS 5/5.**
+
+
+### UI-RESPONSIVE-01 — Admin/Student trên điện thoại 390px
+- Đăng nhập bằng mock API; mở từng mục menu theo vai trò.
+- Kỳ vọng: không có horizontal overflow ở document/body; chuyển chế độ tối và English không làm tràn layout.
+
+### UI-RESPONSIVE-02 — Admin/Student trên tablet 768px
+- Lặp lại điều hướng và kiểm tra chiều rộng document/body.
+- Kỳ vọng: Sidebar chuyển thành thanh điều hướng phía trên nội dung, không còn chiếm cột cố định.
+
+### UI-RESPONSIVE-03 — Admin/Student trên desktop 1280px
+- Xác nhận layout desktop và các menu hiện đủ.
+- Kỳ vọng: điều hướng, dark mode và VI/EN hoạt động; không tràn ngang.
+
+**Trạng thái:** CI #611 PASS 5/5; Browser E2E xác nhận responsive matrix 390/768/1280px cho ADMIN/STUDENT, dark mode, English và không tràn ngang.
+
+
+### SECURITY-HEADERS-01 — API response headers
+- Gửi request qua Express app và kiểm tra các header: nosniff, frame deny, referrer policy, permissions policy, cross-domain policy và CSP.
+- Kỳ vọng: tất cả header có giá trị đúng; middleware gọi next và không làm thay đổi payload/luồng API.
+- **Trạng thái:** unit test mới được thêm; chờ CI.
+
+
+### API-BODY-01 — JSON request vượt giới hạn
+- Gửi JSON body lớn hơn giới hạn 1 MB.
+- Kỳ vọng: HTTP 413 với thông báo chung; không trả stack trace hoặc nội dung request.
+
+### API-BODY-02 — JSON sai cú pháp
+- Gửi body có Content-Type application/json nhưng cú pháp JSON không hợp lệ.
+- Kỳ vọng: HTTP 400, không trả parser internals.
+
+### API-BODY-03 — Encoding/charset không hỗ trợ
+- Mô phỏng body-parser error loại encoding/charset unsupported.
+- Kỳ vọng: HTTP 415 với thông báo an toàn.
+- **Trạng thái:** unit tests đã thêm; chờ CI.
+
+
+### CONFIG-ENV-01 — PORT và CORS origin
+- Từ chối port ngoài 1–65535, CORS wildcard, URL có path và protocol không phải HTTP(S).
+- Production từ chối origin HTTP, chấp nhận HTTPS origin chính xác.
+
+### CONFIG-ENV-02 — Nhóm cấu hình Audit Reader/Publisher
+- Từ chối cấu hình Reader thiếu RPC/chain/address/code hash.
+- Từ chối AES key khi Reader chưa đủ cấu hình.
+- Từ chối Publisher private key khi thiếu Reader hoặc AES key.
+- Chấp nhận cấu hình đầy đủ; **CI #623 PASS 5/5**.
+
+### SECURITY-LOG-01 — Không ghi body lỗi vào log
+- Gửi lỗi JSON parser có body chứa chuỗi bí mật giả lập.
+- Kỳ vọng: response 400, nội dung body không xuất hiện trong log.
+- **CI #623 PASS 5/5**.
+
+
+## Checklist — HTTP cache protection for API responses
+
+**Trạng thái:** Đã bổ sung middleware và kiểm thử tự động; chờ CI xác nhận trên commit mới nhất.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| HTTP-CACHE-01 | Gọi API health | Response có `Cache-Control: no-store, max-age=0`, `Pragma: no-cache` và `Expires: 0` | Có HTTP test |
+| HTTP-CACHE-02 | Student gọi API quản trị và bị từ chối | Response 403 vẫn có `Cache-Control: no-store`; response lỗi không bị cache | Có HTTP test |
+| HTTP-CACHE-03 | Kiểm tra middleware security headers | Cả ba header cache được thiết lập cùng các HTTP security headers hiện có | Có unit test |
+
+**Lý do:** API trả dữ liệu hồ sơ, lịch sử tham gia và thông tin quản trị. Chỉ dẫn no-store giảm nguy cơ browser hoặc shared cache lưu lại response chứa dữ liệu riêng tư. Cấu hình này không thay thế TLS, phân quyền hoặc chính sách lưu trữ ở tầng proxy/CDN.
+
+
+## Checklist — Login rate limiting
+
+**Trạng thái:** Đã bổ sung middleware giới hạn request theo IP và unit tests; chờ CI xác nhận trên commit mới nhất.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| AUTH-RATE-01 | Gửi không quá 10 request đăng nhập từ một IP trong cửa sổ 15 phút | Request được chuyển tiếp đến route đăng nhập | Có unit test |
+| AUTH-RATE-02 | Gửi request thứ 11 từ cùng IP trong cửa sổ | HTTP 429, có `Retry-After`, không chạy handler đăng nhập | Có unit test |
+| AUTH-RATE-03 | Hai IP khác nhau gửi request | Bộ đếm được tách riêng theo IP | Có unit test |
+| AUTH-RATE-04 | Hết cửa sổ giới hạn | Bộ đếm IP được đặt lại | Có unit test |
+| AUTH-RATE-05 | Cấu hình cửa sổ hoặc số request không hợp lệ | Khởi tạo limiter bị từ chối | Có unit test |
+
+| AUTH-RATE-06 | Làm đầy số client đang được theo dõi rồi gửi request từ IP mới | HTTP 503 + Retry-After; không xóa bộ đếm đang hoạt động của IP cũ | Có unit test |
+| AUTH-RATE-07 | Cùng một mã sinh viên gửi đăng nhập từ nhiều IP | Sau 30 request/15 phút, trả HTTP 429; mã sinh viên khác có bộ đếm độc lập | Có unit test |
+
+**Giới hạn triển khai:** Bộ đếm hiện lưu trong bộ nhớ của từng tiến trình. Khi đầy giới hạn số client đang theo dõi, IP mới nhận HTTP 503 + Retry-After thay vì xóa bộ đếm đang hoạt động của IP khác. Khi chạy nhiều Backend replicas hoặc sau khi restart, bộ đếm không được chia sẻ. Production nhiều replicas cần Redis/API gateway limiter dùng chung; không bật `trust proxy` tùy tiện vì có thể cho phép giả mạo IP.
+
+
+## Checklist — Backup integrity
+
+| BACKUP-CHECKSUM-01 | Tạo backup mới | Sinh file `.dump` và sidecar `.dump.sha256` có SHA-256 64 ký tự | Có unit test |
+| BACKUP-CHECKSUM-02 | Thay đổi nội dung file dump sau khi tạo checksum | Restore bị từ chối trước khi gọi `pg_restore` | Có unit test |
+| BACKUP-CHECKSUM-03 | Thiếu hoặc sai định dạng sidecar checksum | Restore bị từ chối | Có unit test |
+| BACKUP-CHECKSUM-04 | Xóa backup quá hạn | Xóa cả `.dump` và sidecar tương ứng | Có unit test |
+| BACKUP-CHECKSUM-05 | CI thử restore một bản dump đã bị sửa rồi restore bản gốc | Bản bị sửa bị từ chối trước `pg_restore`; bản gốc restore được vào DB tạm | CI Backend |
+
+
+## Cấu hình reverse proxy và giới hạn đăng nhập
+
+- Backend mặc định đặt `TRUST_PROXY_HOPS=0`, tức không tin các header chuyển tiếp IP do proxy gửi.
+- Nếu Backend chỉ nhận lưu lượng từ đúng một reverse proxy do bạn kiểm soát (ví dụ Nginx), có thể đặt `TRUST_PROXY_HOPS=1` để Express xác định IP client cho giới hạn đăng nhập theo IP.
+- Nếu có nhiều lớp proxy, chỉ khai báo đúng số lớp thực tế và bảo đảm Backend không thể bị truy cập trực tiếp từ Internet hoặc từ mạng không tin cậy. Không đặt `1` theo thói quen: cấu hình sai có thể cho phép giả mạo IP qua `X-Forwarded-For` hoặc làm giới hạn đăng nhập áp dụng nhầm cho toàn bộ người dùng.
+- `TRUST_PROXY_HOPS` chấp nhận số nguyên từ 0 đến 10; mặc định là 0. Kiểm thử cấu hình từ chối giá trị âm, vượt 10 hoặc không phải số.
+
+
+## Browser E2E — cập nhật hồ sơ sinh viên
+
+**Bằng chứng tự động:** CI run #51219555489 chạy Chromium với Backend và PostgreSQL thật, bao gồm các bước:
+
+1. Student mở mục Hồ sơ cá nhân và thay đổi họ tên/email.
+2. Trường họ tên bắt buộc được kiểm tra bằng native form validation.
+3. Gửi cập nhật qua `PATCH /api/auth/me/profile`; xác nhận HTTP 200 và nội dung phản hồi.
+4. Reload trình duyệt, xác nhận họ tên/email mới vẫn hiển thị từ dữ liệu đã lưu.
+5. Khôi phục hồ sơ seed sau kiểm thử để không để lại dữ liệu tạm.
+
+Kết quả: Browser E2E PASS trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763`. Bằng chứng này không thay thế nghiệm thu thủ công trên thiết bị vật lý hoặc trình duyệt ngoài Chromium.
+
+
+## Kiểm thử đóng Backend an toàn
+
+Bộ kiểm thử `backend/tests/graceful-shutdown.test.ts` xác minh: worker nền được dừng đúng một lần; nhiều tín hiệu dừng không tạo nhiều quy trình đóng; HTTP server ngừng nhận kết nối mới và đóng kết nối nhàn rỗi; PostgreSQL được ngắt đúng một lần; lỗi đóng server/ngắt database được báo thất bại; kết nối còn treo bị đóng cưỡng bức khi hết thời hạn. Backend chờ tối đa 10 giây trước khi đóng các kết nối HTTP còn lại.

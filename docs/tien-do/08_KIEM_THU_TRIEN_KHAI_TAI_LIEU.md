@@ -4,14 +4,12 @@
 
 ### 3.8. Kiểm thử, triển khai và tài liệu
 
-**Đã có:** unit tests cho các nhánh Rules Engine; GitHub Actions kiểm tra Prisma Client generate, backend tests/build, frontend TypeScript/Vite build, migration PostgreSQL 16, backup/restore trên database tạm và request report CSV; tài liệu CHANGELOG và tiến độ.
+**Đã có:** unit/integration tests cho Rules Engine, Backend, PostgreSQL 16, Blockchain/Audit Registry; Frontend lint/build; migration, backup/restore, request report và daily maintenance. Browser E2E chạy Chromium với Backend và PostgreSQL thật, kiểm tra điều hướng Admin/Sinh viên, responsive ở 390/768/1280px, theme sáng/tối, tiếng Việt/Anh và luồng bỏ phiếu thực tế gồm tạo/mở cuộc bầu cử, bỏ phiếu, biên nhận, lịch sử, chống bỏ phiếu lần hai, đóng cuộc bầu cử và kiểm tra kết quả/audit.
 
 **Còn làm:**
-- E2E cho toàn luồng tạo cuộc bầu cử → chọn ứng viên/cử tri → cấu hình nhóm luật → mở bầu cử → bỏ phiếu → đóng bầu cử → công bố kết quả.
-- Kiểm thử phân quyền, dữ liệu biên, transaction rollback khi mở election phát sinh lỗi hệ thống và lỗi mạng.
-- Chạy migration trên database mục tiêu sau khi backup.
-- Kiểm tra giao diện sáng/tối, responsive và tiếng Việt/Anh trên trình duyệt.
-- Hoàn thiện hướng dẫn cài đặt, API docs, báo cáo và video demo.
+- Kiểm thử thủ công trên thiết bị vật lý và nhiều trình duyệt ngoài Chromium.
+- Triển khai Sepolia/testnet theo cổng phê duyệt; kiểm tra RPC, gas và quy trình quản lý khóa.
+- Hoàn thiện hướng dẫn triển khai production, báo cáo và video demo.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
@@ -34,3 +32,68 @@
 - 21/12/2026: CI PostgreSQL 16 kiểm thử API ứng viên (create/update/delete) và danh sách đủ điều kiện (add/list/remove/re-add) với JWT Admin.
 
 - 21/12/2026: CI PostgreSQL 16 xác minh các thao tác sửa ứng viên/danh sách đủ điều kiện/xóa election bị chặn sau khi mở; kiểm tra không thể quay về DRAFT hoặc đóng election chưa mở.
+
+
+## Cập nhật 22/12/2026 – Browser E2E và bằng chứng CI
+
+- Browser E2E Chromium trên PostgreSQL đã kiểm thử luồng Admin tạo cuộc bầu cử, thêm ứng viên/cử tri, mở election và khóa snapshot; Student đăng nhập, bỏ phiếu, nhận biên nhận, xem lịch sử, reload vẫn ở đúng trang và bị từ chối bỏ phiếu lần hai; Admin đóng election và xem kết quả.
+- Browser E2E tiếp tục publish commitment lên Hardhat JSON-RPC tạm, xác nhận anchor CONFIRMED và xác minh off-chain/on-chain.
+- Browser E2E CSV cho sinh viên, cuộc bầu cử, ứng viên và Rules đã được kiểm thử; các API có kiểm tra phân quyền và dữ liệu PostgreSQL.
+- CI #584, #586 và #587 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration, Browser E2E. Backend build/test, PostgreSQL migration, backup/restore và request report đều thành công.
+- Còn: checklist UI thủ công (responsive/sáng tối/ngôn ngữ), testnet/production, hướng dẫn triển khai hoàn chỉnh, báo cáo và video demo. CI local-chain không chứng minh độ an toàn production hoặc testnet.
+
+
+## Cập nhật 22/12/2026 – Gia cố và tự động hóa bổ sung
+
+- CI #601 PASS 5/5; audit-integration kiểm thử reorg local chain xuyên Backend/RPC/PostgreSQL: receipt biến mất, worker hạ anchor về PENDING và xóa block metadata cũ.
+- CI #603 PASS 5/5; backend build/test, migration PostgreSQL, backup/restore, request report và `npm run maintenance:daily` đều thành công; Browser E2E hoàn tất luồng nghiệp vụ chính.
+- Đã thêm kiểm tra JWT HS256 và claim bắt buộc; CI #594/#595 PASS 5/5.
+- Còn UI checklist thủ công, kiểm thử Sepolia/testnet, triển khai production, báo cáo và video demo.
+
+
+## Cập nhật 22/12/2026 – Responsive browser verification
+
+- CI #611 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration và Browser E2E.
+- Browser E2E xác nhận ADMIN và STUDENT trên viewport 390px, 768px, 1280px; tất cả menu theo vai trò mở được, không có horizontal overflow ở document/body, dark mode và English mode hoạt động.
+- Cùng job tiếp tục chạy real browser voting flow trên PostgreSQL: tạo election, mở, bỏ phiếu, biên nhận, chống trùng, lịch sử/reload, đóng election, kết quả và Blockchain audit.
+- Phạm vi chưa được chứng minh: thiết bị vật lý/browser matrix ngoài Chromium, Sepolia/testnet và production.
+
+
+## Cập nhật 22/12/2026 – HTTP security headers
+- Thêm middleware security headers trước CORS và route handlers.
+- CSP dành cho JSON API khóa default-src, frame-ancestors, base-uri và form-action; bổ sung nosniff, frame deny, referrer policy, permissions policy.
+- Có unit test kiểm tra giá trị header và next().
+- Không tự bật HSTS do chưa xác định TLS termination/proxy; headers không thay thế HTTPS, rate limiting hay security review.
+- **Trạng thái:** mã và test đã commit; chờ CI.
+
+
+## Cập nhật 22/12/2026 – Chuẩn hóa lỗi request
+- Middleware xử lý body-parser error có kiểm soát: JSON quá 1 MB -> 413; JSON sai cú pháp -> 400; encoding/charset không hỗ trợ -> 415.
+- Thông báo lỗi không trả parser internals hoặc payload người dùng.
+- Bổ sung 3 unit test cho các nhánh trên; chờ CI.
+
+
+## Cập nhật 22/12/2026 – CI #623 và HTTP hardening
+- CI #623 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration, Browser E2E.
+- Backend test bao gồm env schema (port, CORS, HTTPS production, nhóm Audit config), security headers, JSON parser errors và kiểm tra body lỗi không bị ghi vào log.
+- Browser E2E vẫn chạy luồng voting thật với PostgreSQL và audit local chain.
+- Chưa triển khai Sepolia hoặc production; chưa nghiệm thu trên thiết bị vật lý.
+
+
+## Cập nhật 23/12/2026 – CI PR #721 PASS 7/7
+
+- Workflow build đã tạo và chạy đủ 7 job sau khi chuẩn hóa khóa RPC local thành chuỗi YAML có dấu nháy; biến metadata cho verifier được truyền trực tiếp trong lệnh chạy.
+- Blockchain: Hardhat build, unit tests, deploy EVoting và ElectionAuditRegistry trên cùng Hardhat JSON-RPC node, xác minh độc lập receipt/metadata qua RPC và kiểm tra cổng deploy Sepolia đều PASS.
+- Frontend Node 22/24: lint và build PASS.
+- Backend Node 22/24: Prisma generate, migration, build, test, backup/restore, request report và daily maintenance PASS.
+- Audit Integration: Backend–Hardhat RPC–PostgreSQL PASS.
+- Browser E2E: điều hướng Admin/Sinh viên và luồng bỏ phiếu thật trên PostgreSQL PASS; Chromium được cài đặt trong CI.
+- Tổng kết: 7/7 job PASS trên commit `2ded5cd`. Đây là kiểm thử CI với dịch vụ dùng một lần, chưa phải nghiệm thu testnet/production.
+
+
+## Cập nhật 23/12/2026 — Browser E2E hồ sơ sinh viên và CI 7/7
+
+- Browser E2E Chromium/PostgreSQL bổ sung luồng Student cập nhật họ tên/email, kiểm tra required field, xác nhận API, reload vẫn giữ dữ liệu và khôi phục tài khoản seed sau kiểm thử.
+- CI Build and test verification run #51219555489 PASS 7/7 trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763`: Backend 22/24, Frontend 22/24, Blockchain, Audit Integration và Browser E2E.
+- Workflow actionlint run #51219555466 PASS.
+- Còn nghiệm thu thiết bị vật lý/trình duyệt khác, Sepolia, staging/production và kiểm thử tải/security review độc lập.

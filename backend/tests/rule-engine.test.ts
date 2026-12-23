@@ -4,7 +4,8 @@ import {
   evaluateElectionRules,
   evaluateRuleTree,
   lockElectionRules,
-  loadRuleGroupTree
+  loadRuleGroupTree,
+  validateRuleGroupStructure
 } from "../src/modules/rules/rule-engine.js";
 
 const passingRule = {
@@ -12,6 +13,8 @@ const passingRule = {
   code: "RULE001",
   name: "Toi thieu ung vien",
   isActive: true,
+  phase: "BEFORE_ELECTION_OPEN",
+  scope: "GROUP_ONLY",
   failureMessage: "So ung vien chua dat.",
   conditions: [
     { field: "election.candidateCount", operator: "GREATER_THAN_OR_EQUAL", value: 2, conditionOrder: 0 }
@@ -30,6 +33,8 @@ const failingRule = {
 
 const ruleItem = (rule, executionOrder = 0) => ({
   executionOrder,
+  ruleId: rule?.id || null,
+  childGroupId: null,
   rule,
   childGroup: null
 });
@@ -149,6 +154,7 @@ test("lockElectionRules is idempotent for an already locked rule set", async () 
 test("live group trees exclude inactive, deleted, and global rules", async () => {
   const group = {
     id: "group-1",
+    phase: "BEFORE_ELECTION_OPEN",
     operator: "OR",
     items: [
       ruleItem({ ...passingRule, scope: "GROUP_ONLY" }),
@@ -224,4 +230,319 @@ test("locked election evaluation uses the immutable snapshot and records executi
   assert.equal(logged.length, 1);
   assert.equal(logged[0].phase, "BEFORE_ELECTION_OPEN");
   assert.equal(logged[0].ruleId, "rule-1");
+});
+
+
+test("NOT fails closed when its nested rule is missing required context", () => {
+  const nested = {
+    operator: "NOT",
+    items: [{
+      executionOrder: 0,
+      rule: {
+        ...passingRule,
+        conditions: [{
+          field: "election.candidateCount",
+          operator: "GREATER_THAN",
+          value: 2,
+          conditionOrder: 0
+        }]
+      }
+    }]
+  };
+  const result = evaluateRuleTree(nested, { election: {} });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("NOT fails closed when its nested group is structurally invalid", () => {
+  const nested = {
+    operator: "NOT",
+    items: [{
+      executionOrder: 0,
+      rule: null,
+      childGroup: { operator: "AND", items: [] }
+    }]
+  };
+  const result = evaluateRuleTree(nested, { election: { candidateCount: 5 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("NOT still passes when a valid nested condition is false", () => {
+  const nested = {
+    operator: "NOT",
+    items: [{
+      executionOrder: 0,
+      rule: {
+        ...passingRule,
+        conditions: [{
+          field: "election.candidateCount",
+          operator: "GREATER_THAN",
+          value: 10,
+          conditionOrder: 0
+        }]
+      }
+    }]
+  };
+  const result = evaluateRuleTree(nested, { election: { candidateCount: 5 } });
+  assert.equal(result.passed, true);
+  assert.equal(result.evaluations.length, 1);
+});
+
+test("rule evaluation fails closed when a group tree exceeds maximum depth", () => {
+  let nested: any = { operator: "AND", items: [ruleItem(passingRule)] };
+  for (let depth = 1; depth < 9; depth++) {
+    nested = { operator: "AND", items: [{ executionOrder: 0, rule: null, childGroup: nested }] };
+  }
+  const result = evaluateRuleTree(nested, { election: { candidateCount: 2 } });
+  assert.equal(result.passed, false);
+});
+
+test("rule evaluation fails closed when a group contains more than the maximum number of items", () => {
+  const oversized = {
+    operator: "AND",
+    items: Array.from({ length: 51 }, (_, executionOrder) => ruleItem(passingRule, executionOrder))
+  };
+  const result = evaluateRuleTree(oversized, { election: { candidateCount: 2 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("loading a persisted rule tree rejects nesting deeper than the configured limit", async () => {
+  const groups = new Map<string, any>();
+  for (let depth = 1; depth <= 9; depth++) {
+    groups.set(`group-${depth}`, {
+      id: `group-${depth}`,
+      phase: "BEFORE_ELECTION_OPEN",
+      operator: "AND",
+      items: depth < 9
+        ? [{ executionOrder: 0, rule: null, childGroupId: `group-${depth + 1}` }]
+        : [ruleItem(passingRule)]
+    });
+  }
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null }
+    }, "group-1"),
+    /độ sâu tối đa 8 cấp/
+  );
+});
+
+test("loading a persisted rule group rejects more than 50 direct items", async () => {
+  const oversizedGroup = {
+    id: "oversized-group",
+    phase: "BEFORE_ELECTION_OPEN",
+    operator: "AND",
+    items: Array.from({ length: 51 }, (_, executionOrder) => ruleItem(passingRule, executionOrder))
+  };
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async () => oversizedGroup }
+    }, "oversized-group"),
+    /tối đa 50 mục/
+  );
+});
+
+
+test("rule evaluation fails closed when a snapshot contains a malformed items value", () => {
+  const result = evaluateRuleTree({ operator: "AND", items: null }, { election: { candidateCount: 2 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("loading a persisted rule tree rejects more than 200 groups", async () => {
+  const groups = new Map<string, any>();
+  groups.set("root", {
+    id: "root",
+    phase: "BEFORE_ELECTION_OPEN",
+    operator: "AND",
+    items: Array.from({ length: 50 }, (_, index) => ({
+      executionOrder: index,
+      rule: null,
+      childGroupId: `branch-${index}`
+    }))
+  });
+  for (let branch = 0; branch < 50; branch++) {
+    groups.set(`branch-${branch}`, {
+      id: `branch-${branch}`,
+      phase: "BEFORE_ELECTION_OPEN",
+      operator: "AND",
+      items: Array.from({ length: 5 }, (_, index) => ({
+        executionOrder: index,
+        rule: null,
+        childGroupId: `leaf-${branch}-${index}`
+      }))
+    });
+    for (let leaf = 0; leaf < 5; leaf++) {
+      const id = `leaf-${branch}-${leaf}`;
+      groups.set(id, { id, phase: "BEFORE_ELECTION_OPEN", operator: "AND", items: [] });
+    }
+  }
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null }
+    }, "root"),
+    /vượt quá 200 nhóm/
+  );
+});
+
+
+test("saving a rule group rejects a resulting tree deeper than eight levels", async () => {
+  const groups = new Map<string, any>();
+  for (let depth = 1; depth <= 8; depth++) {
+    groups.set(`child-${depth}`, {
+      items: depth < 8 ? [{ childGroupId: `child-${depth + 1}` }] : []
+    });
+  }
+  const error = await validateRuleGroupStructure(
+    { ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null } },
+    "root",
+    [{ childGroupId: "child-1" }]
+  );
+  assert.match(error || "", /độ sâu tối đa 8 cấp/);
+});
+
+test("saving a rule group rejects a resulting tree with more than 200 groups", async () => {
+  const groups = new Map<string, any>();
+  const rootItems = Array.from({ length: 50 }, (_, index) => ({ childGroupId: `branch-${index}` }));
+  for (let branch = 0; branch < 50; branch++) {
+    groups.set(`branch-${branch}`, {
+      items: Array.from({ length: 3 }, (_, index) => ({ childGroupId: `leaf-${branch}-${index}` }))
+    });
+    for (let leaf = 0; leaf < 3; leaf++) groups.set(`leaf-${branch}-${leaf}`, { items: [] });
+  }
+  const error = await validateRuleGroupStructure(
+    { ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null } },
+    "root",
+    rootItems
+  );
+  assert.match(error || "", /vượt quá 200 nhóm/);
+});
+
+test("saving a rule group rejects a cycle in existing descendant links", async () => {
+  const groups = new Map<string, any>([
+    ["child", { items: [{ childGroupId: "root" }] }]
+  ]);
+  const error = await validateRuleGroupStructure(
+    { ruleGroup: { findUnique: async ({ where }: any) => groups.get(where.id) || null } },
+    "root",
+    [{ childGroupId: "child" }]
+  );
+  assert.match(error || "", /vòng lặp/);
+});
+
+
+test("loading a persisted rule tree rejects an item linked to both a rule and a child group", async () => {
+  const malformed = {
+    id: "malformed-group",
+    phase: "BEFORE_ELECTION_OPEN",
+    operator: "AND",
+    items: [{
+      executionOrder: 0,
+      ruleId: passingRule.id,
+      childGroupId: "child",
+      rule: { ...passingRule, scope: "GROUP_ONLY" }
+    }]
+  };
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async () => malformed }
+    }, "malformed-group"),
+    /chính xác một luật hoặc một nhóm con/
+  );
+});
+
+test("loading a persisted rule tree rejects a rule from another phase", async () => {
+  const mismatched = {
+    id: "phase-group",
+    phase: "BEFORE_ELECTION_OPEN",
+    operator: "AND",
+    items: [{
+      ...ruleItem({ ...passingRule, phase: "BEFORE_RESULT_PUBLICATION" }),
+      ruleId: passingRule.id
+    }]
+  };
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async () => mismatched }
+    }, "phase-group"),
+    /khác giai đoạn/
+  );
+});
+
+test("loading a persisted NOT group rejects multiple operands", async () => {
+  const malformed = {
+    id: "not-group",
+    phase: "BEFORE_ELECTION_OPEN",
+    operator: "NOT",
+    items: [ruleItem(passingRule), ruleItem(failingRule, 1)]
+  };
+  await assert.rejects(
+    () => loadRuleGroupTree({
+      ruleGroup: { findUnique: async () => malformed }
+    }, "not-group"),
+    /NOT phải chứa đúng một mục/
+  );
+});
+
+
+test("rule evaluation rejects an operand linked to both a rule and a child group", () => {
+  const malformed = {
+    operator: "AND",
+    items: [{
+      executionOrder: 0,
+      rule: passingRule,
+      childGroup: { operator: "AND", items: [ruleItem(passingRule)] }
+    }]
+  };
+  const result = evaluateRuleTree(malformed, { election: { candidateCount: 5 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+test("NOT rejects an operand linked to both a rule and a child group", () => {
+  const malformed = {
+    operator: "NOT",
+    items: [{
+      executionOrder: 0,
+      rule: failingRule,
+      childGroup: { operator: "AND", items: [ruleItem(passingRule)] }
+    }]
+  };
+  const result = evaluateRuleTree(malformed, { election: { candidateCount: 2 } });
+  assert.equal(result.passed, false);
+  assert.equal(result.evaluations.length, 0);
+});
+
+
+test("numeric IN condition rejects non-finite values in persisted rule snapshots", () => {
+  const rule = {
+    ...passingRule,
+    conditions: [{
+      field: "election.candidateCount",
+      operator: "IN",
+      value: [Number.POSITIVE_INFINITY],
+      conditionOrder: 0
+    }]
+  };
+  const result = evaluateRuleTree({ operator: "AND", items: [ruleItem(rule)] }, {
+    election: { candidateCount: Number.POSITIVE_INFINITY }
+  });
+  assert.equal(result.passed, false);
+});
+
+test("numeric EQUALS condition rejects string values in malformed snapshots", () => {
+  const rule = {
+    ...passingRule,
+    conditions: [{
+      field: "election.candidateCount",
+      operator: "EQUALS",
+      value: "5",
+      conditionOrder: 0
+    }]
+  };
+  const result = evaluateRuleTree({ operator: "AND", items: [ruleItem(rule)] }, {
+    election: { candidateCount: "5" }
+  });
+  assert.equal(result.passed, false);
 });

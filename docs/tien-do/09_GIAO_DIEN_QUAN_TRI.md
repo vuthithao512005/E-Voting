@@ -15,3 +15,11 @@
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
+
+
+## Cập nhật 22/12/2026 – Responsive Admin/Student
+
+- Ở màn hình <= 900px, Sidebar chuyển từ cột cố định sang thanh điều hướng nằm trên nội dung; bỏ chiều cao 100vh/sticky để không chiếm toàn màn hình điện thoại.
+- Ở màn hình <= 600px, thanh tìm kiếm và cụm thao tác navbar tự xuống dòng; bảng dữ liệu giữ cuộn ngang trong .table-wrap thay vì kéo rộng toàn trang.
+- Đã bổ sung Browser smoke test cho Admin và Student ở viewport 390px (điện thoại), 768px (tablet), 1280px (desktop). Test kiểm tra từng mục điều hướng, không tràn ngang, đổi sáng/tối và VI/EN.
+- **Trạng thái:** CI #611 PASS 5/5; Browser E2E xác nhận responsive smoke test cho ADMIN/STUDENT ở 390px, 768px và 1280px, kiểm tra không tràn ngang, dark mode và VI/EN. Chưa nghiệm thu trực quan trên thiết bị vật lý.

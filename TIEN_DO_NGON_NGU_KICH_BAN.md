@@ -1,23 +1,23 @@
 # BẢNG TIẾN ĐỘ TRIỂN KHAI NGÔN NGỮ KỊCH BẢN – E-VOTING
 
-> Cập nhật: 21/12/2026  
+> Cập nhật: 23/12/2026  
 > Repository: `vuthithao512005/E-Voting`  
-> Phạm vi: Đối chiếu mã nguồn và tài liệu hiện có trên nhánh mặc định. Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
+> Phạm vi: Đối chiếu mã nguồn và tài liệu hiện có trên nhánh kiểm thử của PR #73 (chưa merge vào main). Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
 
 ## 1. Tổng quan tiến độ
 
-**Tiến độ tổng thể ước tính: khoảng 82%** (trung bình tỷ lệ ước tính của 8 giai đoạn). Đây là con số đánh giá theo phạm vi công việc đã có và còn thiếu, không phải kết quả đo tự động hoặc tỷ lệ test pass.
+**Tiến độ tổng thể ước tính: 96,5% (làm tròn: 97%)** (trung bình tỷ lệ 8 giai đoạn: 93%, 100%, 99%, 99%, 99%, 95%, 88%, 99%). Điều chỉnh dựa trên các phần việc có mã nguồn và bằng chứng mới: cấu hình proxy tin cậy có kiểm tra đầu vào; luồng cập nhật hồ sơ được kiểm thử từ trình duyệt đến PostgreSQL và qua reload; gia cố kiểm tra chain ID khi deploy/xác minh Audit Registry. Đây là ước lượng mức hoàn thiện phạm vi chức năng và kiểm thử tự động của đồ án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production. CI mới nhất trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763` PASS 7/7 job; workflow kiểm tra cú pháp GitHub Actions PASS. Các phần còn lại gồm triển khai Sepolia thật, KMS/HSM, Redis/API gateway cho nhiều replicas, kiểm thử thiết bị/trình duyệt bổ sung, staging/production, tải và security review độc lập.
 
 | STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm | Chi tiết nhiệm vụ |
 |---|---|---|---:|---|---|
-| 1 | Nền tảng Node.js | Đã triển khai | 🟩 **85%** | Node.js, NPM, ES Modules, TypeScript, Express 5, cấu hình `.env`, kết nối PostgreSQL qua Prisma Adapter. | Rà soát tài liệu phiên bản môi trường và xác minh quy trình khởi động trên máy triển khai. | [Xem chi tiết](docs/tien-do/01_NODEJS_TYPESCRIPT_EXPRESS.md) |
-| 2 | RESTful API | Đã triển khai phần nghiệp vụ chính | 🟩 **93%** | API cho đăng nhập, sinh viên, lớp học, cuộc bầu cử, ứng viên, quyền tham gia, bỏ phiếu và Rules; PostgreSQL integration test cho CRUD sinh viên/lớp học, ứng viên, danh sách đủ điều kiện, bỏ phiếu đồng thời, mở election, công bố kết quả và khóa thao tác sau khi mở. | Đã kiểm thử CRUD và các nhánh khóa dữ liệu khi election OPEN/CLOSED qua HTTP API trên PostgreSQL 16. Còn kiểm thử bulk import, thêm các nhánh lỗi còn lại và E2E toàn quy trình. | [Xem chi tiết](docs/tien-do/02_RESTFUL_API.md) |
-| 3 | Middleware và xác thực | Đã triển khai phần lớn | 🟩 **75%** | JWT Authentication, middleware `authenticate`, `requireAdmin`, phân quyền ADMIN/STUDENT, bcryptjs; đã bổ sung 14 kiểm thử tự động cho Not Found/Error Middleware, Zod validation, Prisma P2002/P2025/P2003, JWT thiếu/sai/hết hạn, xác thực thành công và phân quyền ADMIN/STUDENT. Error Middleware ánh xạ lỗi validation/DB sang HTTP 400/404/409. | Đã bổ sung test cho request logger (request ID, response finish, ghi log lỗi); tiếp tục kiểm thử auth/phân quyền ở cấp API. | [Xem chi tiết](docs/tien-do/03_MIDDLEWARE_JWT_PHAN_QUYEN.md) |
-| 4 | Tích hợp cơ sở dữ liệu | Đã triển khai | 🟩 **95%** | PostgreSQL, Prisma ORM, schema/migrations, CRUD, quan hệ dữ liệu, transaction, unique constraint; CI chạy PostgreSQL 16 tạm thời, migrate deploy và integration test constraint/rollback, bỏ phiếu đồng thời và Rules snapshot/RuleExecution. | Đã xác nhận unique constraint, liên kết Ballot–Candidate–Election, rollback, chống bỏ phiếu đồng thời, vòng đời Rules và rollback API mở election trên PostgreSQL CI. Backup/restore cũng đã được kiểm thử trên database tạm; còn kiểm thử vận hành production và các CRUD còn lại. | [Xem chi tiết](docs/tien-do/04_POSTGRESQL_PRISMA_TRANSACTION.md) |
-| 5 | Rules Engine bằng JavaScript/TypeScript | Đã triển khai Rules Engine theo phạm vi toàn cục/nhóm | 🟩 **95%** | Fixed Rules F01–F07; Dynamic Rules; AND/OR/NOT/SEQUENCE; whitelist field/operator; snapshot version; Rule Execution Logger; GLOBAL áp dụng theo phase, GROUP_ONLY chỉ chạy trong group; xóa mềm/khôi phục; 54/54 Backend tests pass trong CI run #50798006933, gồm PostgreSQL integration cho global rule, snapshot, rollback, delete/restore. | Còn rà soát giới hạn độ sâu/kích thước nhóm luật, kiểm thử tải và đánh giá bảo mật các rule cấu hình do Admin nhập. | [Xem chi tiết](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
-| 6 | File System và Automation | Đã triển khai và kiểm thử CI | 🟩 **80%** | Có nhập Excel/CSV; request log JSON Lines chia theo ngày/5 MB; `npm run db:backup` dùng `pg_dump`; `npm run db:restore` có xác nhận đúng tên database; `npm run report:requests` xuất thống kê request CSV; retention backup mặc định 14 ngày (`BACKUP_RETENTION_DAYS` 1–3650). CI PostgreSQL 16 đã kiểm tra xóa backup quá hạn, tạo dump, từ chối restore khi xác nhận sai, restore vào database tạm riêng và xác minh bảng sau phục hồi; CI kiểm tra CSV từ log mẫu. | Còn kiểm thử trên môi trường triển khai thực tế, cấu hình lịch tự động theo môi trường và kiểm thử lỗi ghi log. | [Xem chi tiết](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
-| 7 | Tích hợp Blockchain | Đã có neo commitment, xác minh và worker đối soát | 🟨 **70%** | Có `EVoting.sol`, `ElectionAuditRegistry.sol`, Backend ethers.js publisher, snapshot salted, mã hóa payload, API Admin neo/xem/đối soát/xác minh, giao diện Admin và worker định kỳ. Worker kiểm tra PENDING/CONFIRMED, đối chiếu receipt với block hash canonical; lỗi RPC tạm thời được lưu metadata retry để không chiếm mãi batch oldest-first; đã có unit tests cho reorg/retry fairness và Hardhat local-chain simulation; CI run #50803983444 pass. | Còn kiểm thử reorg trên testnet, theo dõi vận hành nhiều Backend replicas, triển khai Sepolia có phê duyệt, KMS/HSM và đánh giá bảo mật. Prototype bỏ phiếu `EVoting.sol` hiện không ẩn danh; không dùng cho bầu cử thật. | [Xem chi tiết](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
-| 8 | Kiểm thử, triển khai và tài liệu | Đã triển khai một phần | 🟨 **75%** | Có README, API docs, tài liệu Rules, Smart Contract và tiến độ; CI build Frontend/Backend, migrate PostgreSQL 16, compile Smart Contract và chạy test. Bộ test có Middleware/JWT, request logger, 6 test HTTP API và integration test PostgreSQL cho CRUD sinh viên/lớp học, ứng viên, quyền đủ điều kiện, constraint, rollback, bỏ phiếu đồng thời, RuleVersion/RuleExecution, API mở election pass/fail, rollback toàn transaction và API công bố kết quả pass/fail; CI kiểm tra backup/restore, request report CSV và Hardhat (3 Solidity + 11 Mocha tests). | Hoàn thiện kiểm thử bulk import và các nhánh lỗi còn lại; kiểm thử UI end-to-end; tích hợp Backend/Blockchain và deploy testnet; hướng dẫn triển khai, báo cáo và video demo. | [Kiểm thử & triển khai](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) · [Giao diện quản trị](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) |
+| 1 | Nền tảng Node.js | Đã kiểm tra tương thích Frontend và Backend trên Node.js 22 và 24 | 🟩 **93%** | Node.js, NPM, ES Modules, TypeScript, Express 5, module backend, scripts build/dev, Prisma Adapter; env schema kiểm tra port, CORS origin, HTTPS production, Audit Reader/Publisher và `TRUST_PROXY_HOPS` (0–10, mặc định 0); Backend build/test trên Node.js 22 và 24. | Chốt phiên bản/runtime trên máy triển khai và xác minh khởi động với secret manager thực tế; Frontend/Blockchain vẫn dùng Node.js 22 trong CI. | [Xem chi tiết](docs/tien-do/01_NODEJS_TYPESCRIPT_EXPRESS.md) |
+| 2 | RESTful API | Đã triển khai và kiểm thử gần đầy đủ nghiệp vụ chính | 🟩 **100%** | Các API nghiệp vụ cốt lõi: đăng nhập/hồ sơ/mật khẩu, sinh viên, lớp học, election, ứng viên, quyền tham gia, bỏ phiếu, lịch sử biên nhận, kết quả và Rules; HTTP/PostgreSQL integration; Browser E2E xác minh cập nhật hồ sơ, dữ liệu trả về và trạng thái sau reload; body parser chuẩn hóa JSON sai 400, payload quá 1 MB 413, encoding không hỗ trợ 415. | Còn kiểm thử tải và rà soát API contract trước triển khai. | [Xem chi tiết](docs/tien-do/02_RESTFUL_API.md) |
+| 3 | Middleware và xác thực | Đã gia cố HTTP security, cache protection và giới hạn đăng nhập theo IP/tài khoản | 🟩 **99%** | JWT HS256 và claim validation; cấu hình Express chỉ tin số lớp proxy do vận hành khai báo (`TRUST_PROXY_HOPS`, mặc định 0); security headers cho API; CSP; Cache-Control no-store/Pragma no-cache/Expires 0; JSON parser errors trả 400/413/415; log không ghi body lỗi/validation payload; login rate limit 10 request/IP/15 phút và 30 request/mã sinh viên/15 phút (mã sinh viên được băm SHA-256 làm khóa); bộ đếm có giới hạn dung lượng, không đẩy bỏ record còn hiệu lực; unit/HTTP tests cho headers, cache protection, rate limit theo IP/tài khoản và chống rò nội dung body; CI #51092391202 xác nhận 5/5 job pass. | Còn Redis/API gateway limiter dùng chung khi chạy nhiều replicas, token revocation/session, kiểm thử tải và security review độc lập. | [Xem chi tiết](docs/tien-do/03_MIDDLEWARE_JWT_PHAN_QUYEN.md) |
+| 4 | Tích hợp cơ sở dữ liệu | Đã triển khai và kiểm thử toàn vẹn/transaction | 🟩 **99%** | PostgreSQL 16, Prisma migrations, quan hệ và unique constraints, Serializable transaction, rollback, concurrent voting, Rules snapshot/RuleExecution, backup/restore trên database tạm; Browser E2E cập nhật hồ sơ Student qua API và xác nhận dữ liệu tồn tại sau reload trên PostgreSQL thật. | Còn migration rehearsal và restore drill trên môi trường triển khai; không thao tác production khi chưa có phê duyệt. | [Xem chi tiết](docs/tien-do/04_POSTGRESQL_PRISMA_TRANSACTION.md) |
+| 5 | Rules Engine bằng JavaScript/TypeScript | Đã hoàn thiện phần nghiệp vụ và gia cố fail-closed | 🟩 **99%** | Fixed Rules F01–F07; Dynamic Rules; AND/OR/NOT/SEQUENCE; whitelist; snapshot; execution history; GLOBAL/GROUP_ONLY; soft delete/restore; giới hạn cây 8 cấp/200 node/50 mục; kiểm tra NOT, operand mơ hồ, kiểu số và finite number. CI unit/API/Browser đều xanh. | Còn kiểm thử tải chuyên biệt và review bảo mật độc lập cho cấu hình luật. | [Xem chi tiết](docs/tien-do/05_DYNAMIC_RULES_ENGINE.md) |
+| 6 | File System và Automation | Đã bổ sung kiểm tra toàn vẹn backup và restore an toàn | 🟩 **95%** | CSV/Excel; JSONL request log; backup `.partial` được promote nguyên tử; retention; restore có xác nhận; request report CSV; `npm run maintenance:daily` chạy backup rồi report. CI #603/#611 xác nhận build/test, backup/restore và orchestration. | Còn cấu hình lịch trên máy triển khai, giám sát job, kiểm tra backup/restore trên staging và restore drill production. | [Xem chi tiết](docs/tien-do/06_FILE_SYSTEM_AUTOMATION.md) |
+| 7 | Tích hợp Blockchain | Đã kiểm thử reorg và gia cố xác nhận receipt/metadata của quy trình deploy Audit Registry lên Sepolia | 🟩 **88%** | Contract prototype và Audit Registry; Backend publisher/verify/reconcile; salted commitment; mã hóa payload; worker kiểm tra canonical receipt/block; CI audit integration mô phỏng reorg bằng Hardhat snapshot/revert, mine block thay thế tại cùng chiều cao và xác nhận canonical block hash thay đổi; chạy worker thật với Prisma/PostgreSQL; workflow deploy Sepolia thủ công có chain ID preflight, xác minh code hash, receipt thành công, owner/deployer và artifact metadata; CI xác minh deployment receipt trên Hardhat local. | Còn deploy/xác minh thực tế trên Sepolia, multi-replica coordination, KMS/HSM, threat-model và security review. Prototype EVoting.sol không ẩn danh; không dùng cho bầu cử thật. | [Xem chi tiết](docs/tien-do/07_BLOCKCHAIN_SMART_CONTRACT.md) |
+| 8 | Kiểm thử, triển khai và tài liệu | CI và Browser E2E bao phủ nghiệp vụ và cấu hình bảo mật | 🟩 **99%** | CI 7 job/matrix; Frontend lint/build và Backend build/test trên Node.js 22/24; PostgreSQL migration/integration; backup/restore có SHA-256 và test từ chối dump bị sửa; Audit Integration/reorg; Chromium E2E Admin/Student và responsive 390/768/1280px; env config, security headers, body parser errors, log sanitization, cache protection và login throttling có unit/HTTP tests. | Còn nghiệm thu UI trực quan trên thiết bị, triển khai/testnet, báo cáo và video demo. | [Kiểm thử & triển khai](docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md) · [Giao diện quản trị](docs/tien-do/09_GIAO_DIEN_QUAN_TRI.md) |
 
 > **Chú giải màu:** 🟩 Từ 70% trở lên · 🟨 Từ 20% đến dưới 70% · 🟥 Dưới 20%.  
 > **Cách hiểu phần trăm:** Đây là ước lượng tiến độ theo khối lượng chức năng đã được ghi nhận so với phạm vi cần hoàn thiện của từng giai đoạn. Không nên hiểu 85% là đã kiểm thử đạt 85% hay 85% số API đã pass. Tỷ lệ sẽ được điều chỉnh khi có thêm mã nguồn, test và bằng chứng triển khai.
@@ -588,6 +588,340 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Rà soát workflow CI hiện tại: Backend có kiểm thử tự động với PostgreSQL; Blockchain có kiểm thử Hardhat và tích hợp audit; Frontend hiện chỉ chạy ESLint và TypeScript/Vite build.
 - Chưa có Playwright, Cypress hoặc công cụ browser automation trong workflow; vì vậy các thao tác đăng nhập, điều hướng menu, biểu mẫu, tải CSV và luồng bỏ phiếu chưa được thực thi tự động trên trình duyệt.
 - Không đánh dấu các checklist UI hiện có là đạt chỉ vì frontend build thành công.
-- Bổ sung ma trận kiểm thử trình duyệt cho Admin và Student trong `docs/TESTING.md`. Tất cả ca mới được giữ trạng thái **Chưa chạy UI** cho đến khi có bằng chứng thực thi.
+- Bổ sung ma trận kiểm thử trình duyệt cho Admin và Student trong `docs/TESTING.md`. Các ca kiểm thử bỏ phiếu thực tế, Admin tạo/đóng bầu cử, xem kết quả và neo/xác minh commitment đã có Browser E2E trên CI. Các checklist UI khác vẫn giữ trạng thái **Chưa chạy UI** cho đến khi có bằng chứng thực thi.
 - Không thay đổi nghiệp vụ hoặc dữ liệu bầu cử trong đợt rà soát này.
 - **Trạng thái:** đã rà soát mã nguồn và CI; kiểm thử trình duyệt thực tế vẫn còn thiếu.
+
+
+## 3.51. Hoàn thiện Browser E2E cho luồng bỏ phiếu thực tế
+
+- CI PR #73 xác nhận Backend, Frontend, Blockchain và Audit Integration đều PASS; Browser E2E chạy được đăng nhập Student, gửi phiếu, đọc mã biên nhận và xác minh API lịch sử/đồng gửi lần hai.
+- Lần chạy đầu thất bại ở bước chuyển sang menu Lịch sử vì hộp thoại biên nhận vẫn mở và chặn tương tác. Đây là lỗi điều khiển luồng trong test; không phải lỗi ghi nhận phiếu.
+- Đã sửa `frontend/tests/e2e-voting-real.mjs`: nhấn nút **Hoàn tất**, chờ dialog biên nhận chuyển sang hidden, sau đó mới mở Lịch sử và xác nhận biên nhận hiển thị.
+- Chỉ thay đổi test, không thay đổi nghiệp vụ bỏ phiếu hoặc dữ liệu ứng dụng.
+- Lượt CI #538 phát hiện selector menu bị trùng tên accessible; đã giới hạn selector vào `button.side-link` để chọn đúng điều hướng.
+- Lượt CI #539 xác nhận PASS: Backend, Frontend, Blockchain, Audit Integration và Browser E2E đều xanh. Log trình duyệt xác nhận Student gửi phiếu, nhận biên nhận, xem lịch sử và lần gửi trùng bị từ chối.
+- **Trạng thái:** đã kiểm thử thành công trên CI với PostgreSQL riêng; PR #73 vẫn đang mở, chưa merge.
+
+
+## 3.52. Kiểm thử Admin tạo cuộc bầu cử bằng giao diện thật
+
+- Mở rộng Browser E2E trên PostgreSQL để đăng nhập Admin bằng JWT thật và chờ danh sách sinh viên tải xong.
+- Thực hiện qua giao diện: tạo cuộc bầu cử, nhập thời gian, chọn ứng viên, chọn cử tri đủ điều kiện.
+- Xác minh HTTP 201, trạng thái DRAFT, dữ liệu ứng viên và số cử tri; tiếp tục mở cuộc bầu cử bằng API thật và xác minh trạng thái OPEN cùng snapshot số cử tri đủ điều kiện đã khóa.
+- Fixture được làm sạch cuộc bầu cử cùng tên trước mỗi lần chạy để tránh dữ liệu trùng.
+- Trong quá trình xác minh, test được chỉnh theo đúng hợp đồng API: endpoint đổi trạng thái trả đối tượng cuộc bầu cử tại `data.election`, không phải `data` trực tiếp. Không thay đổi Backend vì nghiệp vụ và response contract hiện tại đã đúng.
+- CI #539 xác nhận PASS cho luồng Admin tạo DRAFT qua giao diện, chọn ứng viên/cử tri, mở thành OPEN và khóa snapshot cử tri đủ điều kiện.
+- **Trạng thái:** đã kiểm thử thành công trên CI với Backend/JWT/PostgreSQL thật; PR #73 vẫn đang mở, chưa merge.
+
+
+## 3.53. Nối liền luồng Admin tạo bầu cử và Student bỏ phiếu trên cùng dữ liệu thật
+
+- Tách fixture thành ba tài khoản riêng: Admin, Student cử tri và Student ứng viên; tránh dùng cùng một tài khoản cho cả vai trò ứng viên và cử tri.
+- Browser E2E đăng nhập Admin bằng JWT thật, tạo cuộc bầu cử qua giao diện, chọn ứng viên và cử tri, sau đó mở cuộc bầu cử và xác minh snapshot cử tri đã khóa.
+- Tiếp tục đăng nhập Student, tải đúng cuộc bầu cử vừa được Admin tạo, chọn ứng viên, gửi phiếu, nhận biên nhận và xác minh lịch sử.
+- Test so sánh election ID do Admin tạo với election ID Student nhìn thấy; xác nhận Student bỏ phiếu đúng cuộc bầu cử vừa tạo, không phải fixture độc lập.
+- Gửi phiếu lần hai cho cùng cuộc bầu cử phải nhận HTTP 409; lịch sử chỉ trả dữ liệu biên nhận và không làm lộ candidateId.
+- CI run #546 (commit `03551b431a1cac777053071c55b33e49b9af8006`) PASS toàn bộ 5 job: Backend, Frontend, Blockchain, Audit Integration và Browser E2E. Log Browser E2E xác nhận cả luồng Admin tạo/mở cuộc bầu cử và luồng Student gửi phiếu/biên nhận/lịch sử/chống bỏ phiếu trùng.
+- **Trạng thái:** đạt CI trên PostgreSQL kiểm thử; PR #73 vẫn mở, chưa merge vào `main`. Chưa kiểm thử đóng bầu cử và công bố kết quả trong cùng luồng trình duyệt.
+
+
+## 3.54. Hoàn thiện thao tác đóng cuộc bầu cử và xem kết quả qua giao diện Admin
+
+- Rà soát phát hiện giao diện khóa toàn bộ điều khiển trạng thái khi cuộc bầu cử ở OPEN; Admin không thể chuyển sang CLOSED dù Backend cho phép đóng sau khi nhận phiếu.
+- Sửa giao diện: cuộc bầu cử OPEN được phép chuyển sang CLOSED; cuộc bầu cử CLOSED không thể mở lại; quyền xóa vẫn bị khóa khi cuộc bầu cử đã mở/đóng hoặc đã có phiếu.
+- Mở rộng Browser E2E trên PostgreSQL: sau khi Student bỏ phiếu, Admin dùng chính giao diện để đóng cuộc bầu cử; sau đó mở Báo cáo, chọn cuộc bầu cử vừa đóng và xem kết quả.
+- Xác minh kết quả qua API thật: 1 phiếu, 1 cử tri đủ điều kiện, 1 lượt tham gia, ứng viên nhận 1 phiếu; giao diện hiển thị `1 phiếu · 100%`.
+- CI run #549 (commit `37798ab0ff1660fcc1221426f6cf509419490e27`) PASS cả 5 job: Backend, Frontend, Blockchain, Audit Integration và Browser E2E. Log xác nhận Admin đóng cuộc bầu cử qua UI và xem được kết quả tổng hợp.
+- **Trạng thái:** đạt CI trên PostgreSQL kiểm thử. Chưa hoàn tất kiểm thử publish/verify/reconcile Blockchain trên cùng luồng trình duyệt và kiểm thử thủ công trên máy triển khai.
+
+
+## 3.55. Kiểm thử Browser E2E cho publish và xác minh commitment Blockchain
+
+- Mở rộng job Browser E2E bằng một Hardhat JSON-RPC node riêng; deploy `ElectionAuditRegistry` trong chính job kiểm thử, dùng khóa mã hóa và tài khoản publisher chỉ dành cho CI.
+- Sau khi Admin đóng cuộc bầu cử và xem kết quả, thao tác trên giao diện **Kiểm toán Blockchain** để tạo và neo commitment.
+- Xác minh API trả anchor trạng thái CONFIRMED, có transaction hash và không làm lộ `encryptedVerificationData`.
+- Tiếp tục nhấn **Xác minh commitment** trên giao diện; kiểm tra `offChainValid`, `onChainMatches` và `verified` đều true; giao diện hiển thị thông báo xác minh thành công.
+- CI run #552 (commit `361d8cb4b167d89dfd69032e65b38d1ae2c8b507`) PASS cả 5 job: Backend, Frontend, Blockchain, Audit Integration và Browser E2E. Log trình duyệt xác nhận publish commitment, đọc anchor CONFIRMED và xác minh khớp off-chain/on-chain.
+- **Trạng thái:** đạt CI với PostgreSQL và Hardhat cục bộ tạm thời. Chưa kiểm thử testnet/mainnet, KMS/HSM, kiểm thử reorg thật trên testnet hoặc kiểm toán bảo mật độc lập.
+
+
+## 3.56. Xác nhận Student giữ nguyên trang đang mở sau khi reload
+
+- Mở rộng Browser E2E: sau khi Student bỏ phiếu, mở mục **Lịch sử bỏ phiếu**, xác nhận mã biên nhận, sau đó reload trang trình duyệt.
+- Kiểm tra ứng dụng khôi phục đúng mục **Lịch sử bỏ phiếu** thay vì tự chuyển về **Tổng quan**; mã biên nhận vẫn được tải lại từ Backend.
+- Lượt CI #554 phát hiện selector heading bị trùng giữa điều hướng và nội dung; đã giới hạn kiểm tra vào `.student-history-panel`, không thay đổi logic ứng dụng.
+- CI run #555 (commit `c2fb4ada0874f4b089934d03b31f5982cc2e560d`) PASS cả 5 job. Log xác nhận reload giữ nguyên trang Student và biên nhận vẫn hiển thị.
+- **Trạng thái:** đạt Browser E2E trên Chromium, Backend/JWT thật và PostgreSQL kiểm thử.
+
+
+
+## 3.57. Bổ sung kiểm thử tích hợp cho ba API bulk import
+
+- Bổ sung test qua Express HTTP API thật và PostgreSQL cho ba luồng nhập dữ liệu đang có: sinh viên, cuộc bầu cử và ứng viên.
+- Sinh viên: kiểm tra một dòng hợp lệ, mã sinh viên trùng không phân biệt chữ hoa/thường, mã lớp không tồn tại; xác minh summary, số dòng lỗi và mật khẩu được băm bcrypt.
+- Cuộc bầu cử: kiểm tra dòng hợp lệ và dòng có thời gian kết thúc trước thời gian bắt đầu; chỉ bản ghi hợp lệ được tạo.
+- Ứng viên: kiểm tra mã trùng không phân biệt chữ hoa/thường; chỉ các mã duy nhất được thêm.
+- Dữ liệu kiểm thử được tạo với hậu tố ngẫu nhiên và đăng ký dọn dẹp trong khối `finally`; không dùng dữ liệu bầu cử thật.
+- Tài liệu `docs/TESTING.md` có ma trận CSV-BULK-API-01 đến 03. Các ca chỉ được đánh dấu đạt sau khi CI PostgreSQL hoàn tất.
+- **Trạng thái:** đã commit test và tài liệu; chờ CI xác nhận.
+
+
+## 3.58. Xác nhận bulk import và bổ sung kiểm thử phân quyền
+
+- CI #557 PASS 5/5: Backend, Frontend, Blockchain, Audit Integration và Browser E2E đều thành công.
+- PostgreSQL integration test xác nhận ba API bulk import: sinh viên (dòng hợp lệ, mã trùng không phân biệt hoa/thường, lớp không tồn tại, bcrypt), cuộc bầu cử (thời gian kết thúc không hợp lệ) và ứng viên (mã trùng khác kiểu chữ).
+- Bổ sung kiểm thử bảo mật cho API nhập sinh viên: không JWT phải bị 401, tài khoản STUDENT phải bị 403, Admin gửi danh sách rỗng phải bị 400. Test và tài liệu đã commit; CI #559 PASS 5/5.
+- **Tiến độ giai đoạn 2:** 96%. **Tổng thể hiện tại:** 90,0% theo trung bình 8 giai đoạn; xem mục 3.68 để biết công thức và bằng chứng mới.
+
+
+## 3.59. Rút gọn hướng dẫn nhập Excel/CSV
+
+- Thay bảng mô tả nhiều dòng bằng một dòng hướng dẫn gồm thứ tự cột, giới hạn nhập và định dạng Excel/CSV được hỗ trợ.
+- Giữ nguyên file mẫu, xem trước tối đa 10 dòng và kiểm tra lỗi dữ liệu theo từng dòng.
+- **Trạng thái:** đã commit giao diện; CI #563 PASS 5/5.
+
+
+## 3.60. Bổ sung Browser E2E cho nhập Rules CSV
+
+- Thêm luồng trình duyệt Admin mở Quản lý Rules, vào trang Tạo luật mới và chọn file CSV UTF-8 có BOM theo mẫu tiếng Việt.
+- Kiểm tra Frontend đọc file, hiển thị xem trước, gửi POST `/api/rules/bulk` bằng JWT Admin thật và nhận summary 1 dòng hợp lệ/0 lỗi.
+- Đọc lại catalog Rules từ Backend/PostgreSQL để xác nhận luật được lưu; sau đó xóa mềm luật tạm bằng API để database CI không bị tích lũy dữ liệu kiểm thử.
+- Bổ sung checklist RULE-CSV-E2E-01 đến 03 trong `docs/TESTING.md`.
+- **Trạng thái:** CI #565 và #566 PASS 5/5; luồng Rules CSV đã được xác nhận trên Chromium/PostgreSQL.
+
+
+## 3.61. Mở rộng Browser E2E cho ba luồng bulk import chính
+
+- Bổ sung kiểm thử trình duyệt Admin nhập CSV UTF-8 có BOM tại ba trang Sinh viên, Cuộc bầu cử và Ứng viên.
+- Sinh viên: đọc header tiếng Việt, xem trước một dòng, gọi API bulk thật, kiểm tra summary 1/1 và xác minh bản ghi trong PostgreSQL; xóa tài khoản tạm sau khi kiểm tra.
+- Cuộc bầu cử: nhập một cuộc bầu cử DRAFT với thời gian ISO 8601 có múi giờ; xác nhận API trả ID bản ghi đã tạo.
+- Ứng viên: chọn cuộc bầu cử DRAFT vừa nhập, đọc CSV, gửi đúng endpoint gắn ứng viên vào election; đọc lại danh sách để xác minh ứng viên đã lưu.
+- Dọn cuộc bầu cử DRAFT tạm qua API sau khi xác minh; việc xóa election sẽ dọn luôn candidate liên quan. Không tác động cuộc bầu cử E2E bỏ phiếu chính.
+- **Trạng thái:** CI #567 PASS 5/5; ba luồng nhập CSV trên Chromium/PostgreSQL đã được xác nhận.
+
+
+## 3.62. Giới hạn độ sâu và kích thước cây Rules Engine
+
+- Đặt giới hạn cấu trúc Rules Engine: tối đa 8 cấp lồng nhau, 50 mục trực tiếp trong một nhóm và 200 nhóm trong một cây tải từ PostgreSQL.
+- Bộ đánh giá evaluateRuleTree từ chối theo cơ chế fail-closed khi cây vượt giới hạn, có node không hợp lệ, toán tử không hỗ trợ hoặc nhóm rỗng; tránh đệ quy không giới hạn từ snapshot/cấu trúc cũ.
+- loadRuleGroupTree kiểm tra vòng lặp, độ sâu, tổng số nhóm và số mục trực tiếp trước khi tiếp tục tải cây.
+- Thêm 6 unit tests cho quá độ sâu, quá số mục, quá 200 nhóm và snapshot sai cấu trúc; CI #570 đã PASS 5/5 trên commit `d169042`.
+- Bổ sung kiểm tra ngay tại API cập nhật liên kết nhóm: từ chối trước khi ghi DB nếu cây kết quả vượt 8 cấp, vượt 200 nhóm hoặc tạo vòng lặp; vẫn giữ giới hạn 50 mục trực tiếp.
+- Thêm 3 unit tests cho validator cấu trúc trước khi lưu và cập nhật checklist RULE-LIMIT-07 đến 09 trong `docs/TESTING.md`.
+- CI #571, #572, #573, #574 và #575 đều PASS 5/5; run #575 xác nhận toàn bộ nhánh sau khi bổ sung validator trước khi lưu.
+- **Trạng thái:** hoàn tất giới hạn khi tải, đánh giá và cập nhật cấu trúc nhóm luật; đã có unit tests và CI xanh cho cả 9 ca RULE-LIMIT-01 đến 09.
+
+
+### 3.63. Ngăn NOT đảo kết quả lỗi thành đạt
+- Phát hiện trường hợp nhóm NOT có thể trả về đạt khi toán hạng con thiếu context hoặc cấu trúc nhóm con không hợp lệ.
+- Bổ sung bước xác thực toàn bộ cây con trước khi áp dụng phép phủ định; chỉ phủ định kết quả điều kiện hợp lệ, có đủ dữ liệu.
+- Bổ sung 3 unit test RULE-NOT-01..03 và hướng dẫn kiểm thử trong `docs/TESTING.md`.
+- CI #579 PASS 5/5; ba ca RULE-NOT-01..03 đã được xác nhận trên Backend, Frontend, Blockchain, Audit Integration và Browser E2E.
+- **Trạng thái:** hoàn tất gia cố NOT fail-closed.
+
+
+## 3.64. Kiểm tra tính toàn vẹn cây nhóm luật đã lưu
+
+- Rà soát bộ tải `loadRuleGroupTree` và bổ sung kiểm tra cấu trúc lấy trực tiếp từ PostgreSQL trước khi trả cây cho bộ đánh giá.
+- Từ chối mục không liên kết đúng một đối tượng (luật hoặc nhóm con), mục đồng thời chứa cả hai liên kết, luật khác giai đoạn với nhóm cha và toán tử NOT có số toán hạng sai; luật GLOBAL tiếp tục được loại khỏi cây nhóm để chỉ chạy ở phạm vi toàn cục.
+- Giữ nguyên khả năng tạo nhóm nháp rỗng; nhóm rỗng vẫn bị bộ đánh giá từ chối theo fail-closed khi được đem ra đánh giá.
+- Bổ sung ba ca RULE-TREE-01..03 trong `docs/TESTING.md`.
+- CI #584 PASS 5/5; Backend build và toàn bộ test thành công, Browser E2E hoàn tất luồng Admin/Student, Audit Integration và Blockchain đều đạt.
+- **Trạng thái:** hoàn tất kiểm tra tính toàn vẹn cây nhóm luật đã lưu.
+
+
+## 3.65. Từ chối toán hạng mơ hồ trong bộ đánh giá Rules Engine
+
+- Gia cố `evaluateRuleTree` và bước preflight của NOT: mỗi toán hạng phải là chính xác một luật hoặc một nhóm con.
+- Từ chối dữ liệu snapshot/cây đánh giá có đồng thời `rule` và `childGroup`, hoặc không có cả hai; không âm thầm ưu tiên một nhánh.
+- Bổ sung hai unit test cho nhóm AND và NOT với toán hạng mơ hồ; thêm RULE-TREE-04..05 vào checklist.
+- **Trạng thái:** đã commit mã, kiểm thử và tài liệu; chờ CI xác nhận.
+
+
+## 3.66. Cập nhật tiến độ theo bằng chứng CI mới nhất
+
+- Giai đoạn 5 (Rules Engine) tăng từ 95% lên 97%: đã bổ sung và xác nhận giới hạn cây luật khi tải/đánh giá/lưu, NOT fail-closed, kiểm tra dữ liệu nhóm đã lưu và từ chối toán hạng mơ hồ. Còn kiểm thử tải và review bảo mật cấu hình luật.
+- Giai đoạn 8 (Kiểm thử/triển khai/tài liệu) tăng từ 86% lên 90%: Browser E2E đã bao phủ luồng Admin tạo/mở/đóng election, Student bỏ phiếu/biên nhận/lịch sử/reload/chống bỏ phiếu trùng, Admin xem kết quả và publish/verify Blockchain; CI kiểm tra backend, frontend, PostgreSQL, backup/restore và report. Còn checklist UI thủ công, kiểm thử testnet/production, hướng dẫn triển khai, báo cáo và video demo.
+- CI #584 và #586 xác nhận 5/5 job; CI #587 trên commit tài liệu mới nhất cũng PASS 5/5.
+- Công thức giữ nguyên: trung bình cộng 8 giai đoạn; (85 + 96 + 75 + 95 + 97 + 80 + 70 + 90) / 8 = **86,0%**.
+
+
+## 3.67. Gia cố toán hạng số và giới hạn duyệt liên kết nhóm
+
+- Bộ so sánh Rules Engine chỉ chấp nhận toán hạng số hữu hạn cho EQUALS/NOT_EQUALS/IN/NOT_IN; snapshot sai kiểu hoặc chứa Infinity/NaN không thể làm điều kiện đạt.
+- API tạo luật từ chối giá trị không hữu hạn, bao gồm phần tử trong danh sách IN/NOT_IN.
+- Duyệt cây nhóm để phát hiện liên kết vòng lặp có giới hạn độ sâu 8 và tối đa 200 nhóm; dữ liệu cũ vượt ngưỡng sẽ bị từ chối trước khi lưu liên kết mới.
+- Bổ sung hai unit test RULE-OPERAND-01..02 cho snapshot sai kiểu và số không hữu hạn.
+- **Trạng thái:** đã commit mã, test và checklist; chờ CI xác nhận.
+
+
+## 3.68. Hoàn thiện các hạng mục bảo mật, automation và Blockchain – cập nhật 22/12/2026
+
+- **Middleware/JWT – 85%:** chỉ chấp nhận HS256; xác thực payload là object, subject/studentCode không rỗng, role đúng enum và exp còn hiệu lực. Có unit test và HTTP integration test cho token ký đúng nhưng claim sai. CI #594 và #595 PASS 5/5. Còn token revocation/session và review chính sách log.
+- **File System/Automation – 88%:** backup ghi file .partial rồi chỉ promote thành .dump sau khi file hoàn tất/khác rỗng; unit test kiểm tra cả thành công và file rỗng. Thêm `npm run maintenance:daily` chạy backup trước rồi mới xuất request report; CI #603 xác nhận orchestration, backup/restore PostgreSQL và report đều thành công. Còn cài lịch trên môi trường triển khai và restore drill production.
+- **Blockchain – 78%:** mở rộng audit integration test: publish commitment lên Hardhat, xác nhận trong PostgreSQL, revert chain snapshot để receipt biến mất, chạy worker và xác nhận anchor hạ CONFIRMED → PENDING, xóa block metadata cũ. CI #601 PASS 5/5. Còn Sepolia/testnet, multi-replica coordination, KMS/HSM và security review.
+- **Rules Engine – 98%:** thêm chặn toán hạng sai kiểu/số không hữu hạn và giới hạn duyệt cây; unit test cùng CI #592 PASS 5/5.
+- **Kiểm thử tổng thể – 93%:** CI #601 và #603 PASS 5/5; Browser E2E kiểm tra luồng Admin/Student, bỏ phiếu, chống trùng, lịch sử/reload, kết quả, audit Blockchain và CSV; backend CI kiểm tra migration, test, backup/restore, request report và tác vụ bảo trì hằng ngày. Còn UI checklist thủ công, testnet/production, báo cáo và video demo.
+- **Công thức cập nhật:** (90 + 99 + 94 + 98 + 99 + 93 + 83 + 98) / 8 = **94,25% ≈ 94,3%**. Đây là ước lượng theo khối lượng từng giai đoạn; không có nghĩa đã kiểm thử 94,3% hay hệ thống đủ điều kiện dùng cho bầu cử thật.
+
+
+## 3.69. Hoàn thiện giao diện responsive và cập nhật tiến độ 93% – 22/12/2026
+
+- **Giao diện:** sửa Sidebar cố định cao 100vh trên điện thoại; chuyển thành thanh điều hướng phía trên ở viewport <= 900px. Navbar tự xuống dòng ở <= 600px; giữ nút đổi ngôn ngữ và sáng/tối hiển thị trên màn hình nhỏ; bảng dữ liệu cuộn ngang trong vùng chứa.
+- **Browser smoke test:** mở ứng dụng bằng Chromium với mock API cho cả ADMIN và STUDENT ở 390px, 768px và 1280px; đi qua từng mục điều hướng, kiểm tra document/body không tràn ngang, bật dark mode và English.
+- **CI #611 PASS 5/5:** Backend, Frontend, Blockchain, Audit Integration và Browser E2E. Job Browser E2E đã chạy cả responsive smoke matrix và real voting flow với PostgreSQL; luồng bỏ phiếu chính tiếp tục PASS.
+- **Tài liệu:** cập nhật ma trận API với profile/password và lịch sử tham gia; cập nhật hướng dẫn giao diện và checklist kiểm thử responsive.
+- **Tiến độ tại thời điểm ghi nhận:** 8 giai đoạn lần lượt 88%, 98%, 88%, 98%, 99%, 93%, 83%, 97%; trung bình 93,0%. Được cập nhật tiếp tại mục 3.70.
+
+
+## 3.70. Gia cố cấu hình production, HTTP security và cập nhật tiến độ – 22/12/2026
+
+- **Cấu hình môi trường:** export `envSchema` và kiểm tra PORT trong khoảng 1–65535; CORS chỉ nhận origin HTTP(S) hợp lệ, không wildcard/path; production bắt buộc HTTPS; Audit Reader phải khai báo đủ RPC/chain/address/code hash; Publisher yêu cầu Reader và AES key đầy đủ.
+- **HTTP security:** middleware đặt nosniff, frame deny, Referrer-Policy, Permissions-Policy và CSP trước CORS/routes.
+- **Request parser:** JSON sai cú pháp -> 400; payload quá 1 MB -> 413; encoding/charset không hỗ trợ -> 415. Không log nội dung body bị từ chối hoặc validation payload.
+- **Kiểm thử mới:** env schema tests, security headers tests, parser error tests và log-sanitization test.
+- **CI #623 PASS 5/5:** Backend, Frontend, Blockchain, Audit Integration, Browser E2E. Backend build/test và các job tích hợp đều thành công.
+- **Tài liệu:** README phân biệt prototype `EVoting.sol` với `ElectionAuditRegistry` đã tích hợp Backend; mô tả rõ các giới hạn testnet/production.
+- **Tiến độ điều chỉnh:** 90%, 99%, 94%, 98%, 99%, 93%, 83%, 98%; trung bình **94,3%**.
+- **Phần chưa thể xác nhận để nâng lên 96%:** triển khai và đối soát Sepolia/testnet, multi-replica coordination, KMS/HSM/secret manager thật, rate limiting/revocation, nghiệm thu trực quan trên thiết bị, restore drill môi trường đích, báo cáo và video demo. Không coi CI local-chain là bằng chứng production.
+
+
+## 3.70. Ngăn cache lưu response API và cập nhật tiến độ – 22/12/2026
+
+- Bổ sung `Cache-Control: no-store, max-age=0`, `Pragma: no-cache` và `Expires: 0` vào middleware bảo mật dùng chung; áp dụng cho response thành công và response lỗi của API.
+- Bổ sung unit test xác nhận đủ ba header cache cùng các security headers hiện có.
+- Bổ sung HTTP integration test xác nhận response health và response 403 từ API quản trị đều có no-store; endpoint kiểm thử không phụ thuộc dữ liệu PostgreSQL.
+- Bổ sung checklist `HTTP-CACHE-01..03` trong `docs/TESTING.md` và mô tả phạm vi/giới hạn trong tài liệu Middleware.
+- Giai đoạn 3 tăng từ 94% lên 96%; giai đoạn 8 tăng từ 98% lên 99% theo khối lượng kiểm soát cache và bằng chứng kiểm thử mới.
+- **Tiến độ trung bình mới:** (90 + 99 + 96 + 98 + 99 + 93 + 83 + 99) / 8 = **94,625%**, làm tròn đến phần trăm nguyên là **95%**.
+- Không cộng điểm cho việc chỉ thêm tài liệu; tỷ lệ phản ánh thay đổi middleware và test mới. Còn rate limiting/revocation, testnet, triển khai production, nghiệm thu UI trực quan và bảo mật độc lập.
+
+
+## 3.71. Giới hạn request đăng nhập – 22/12/2026
+
+- Gắn `loginRateLimiter` vào `POST /api/auth/login`: tối đa 10 request/IP trong 15 phút.
+- Request vượt ngưỡng trả HTTP 429 và `Retry-After`; không chạy logic xác thực.
+- Bộ đếm tách biệt theo IP, tự reset khi hết cửa sổ và giới hạn số client được theo dõi để tránh Map tăng không kiểm soát.
+- Thêm unit tests cho giới hạn, Retry-After, IP độc lập, reset thời gian và cấu hình sai.
+- Bổ sung checklist `AUTH-RATE-01..05` và tài liệu nêu rõ giới hạn process-local.
+- Giai đoạn Middleware tăng từ 96% lên 97%. Tổng trung bình: (90 + 99 + 97 + 98 + 99 + 93 + 83 + 99) / 8 = **94,75%**, làm tròn là **95%**.
+- **Chưa coi là bảo vệ production đa replicas:** cần Redis/API gateway limiter, cấu hình proxy tin cậy đúng dải IP và kiểm thử tải/false positive. CI của commit mới đang chờ xác nhận.
+
+
+## 3.72. Giới hạn đăng nhập theo IP và tài khoản – 22/12/2026
+
+- Bổ sung hai lớp throttling cho `POST /api/auth/login`: tối đa 10 request/IP/15 phút và 30 request/mã sinh viên/15 phút.
+- Mã sinh viên được chuẩn hóa trim/lowercase và băm SHA-256 trước khi làm khóa bộ đếm; Map không lưu mã sinh viên thô.
+- Bộ đếm theo tài khoản giúp giới hạn thử đăng nhập từ nhiều IP khác nhau; mỗi tài khoản có cửa sổ riêng.
+- Giữ nguyên giới hạn số client được theo dõi và trả 503 + Retry-After khi hết dung lượng, không xóa bộ đếm còn hiệu lực để nhường chỗ.
+- Bổ sung unit tests cho key normalization, IP độc lập, account độc lập, giới hạn xuyên nhiều IP, capacity exhaustion và HTTP test xác nhận response 429 có Retry-After và Cache-Control no-store.
+- **Trạng thái nghiệm thu:** CI #51092391202 trên commit `944a285` xác nhận 5/5 job pass (Backend, Frontend, Blockchain, Audit Integration, Browser E2E). Đã tăng giai đoạn Middleware từ 97% lên 98%; chưa coi limiter là production multi-replica vì vẫn cần Redis/API gateway.
+
+
+- 22/12/2026: CI #51092391202 xác nhận kiểm thử rate limit theo IP/tài khoản, build Backend và Browser E2E đều pass; Middleware đạt 98%. Tổng trung bình cập nhật thành 94,875%, làm tròn 95%.
+
+
+## 3.73. Bảo vệ tính toàn vẹn backup PostgreSQL – 22/12/2026
+
+- Tạo sidecar SHA-256 cho mỗi file backup sau khi dump hoàn tất; checksum được tính theo stream để tránh nạp toàn bộ file lớn vào RAM.
+- Restore kiểm tra sidecar tồn tại, đúng định dạng và khớp nội dung trước khi chạy `pg_restore`; thiếu hoặc sai checksum sẽ từ chối restore.
+- Retention xóa cả file dump và sidecar; thêm unit tests cho checksum đúng, file bị sửa, sidecar thiếu/sai định dạng và dọn sidecar.
+- CI Backend run #51093115712: `npm run build`, `npm test`, backup PostgreSQL 16, restore vào database tạm và daily maintenance đều PASS.
+- Giai đoạn File System/Automation tăng từ 93% lên 95% sau khi CI xác nhận restore từ chối bản dump bị sửa. Trung bình 8 giai đoạn hiện tại: (91 + 99 + 98 + 98 + 99 + 95 + 84 + 99) / 8 = **95,375%**.
+- Còn quy trình chuyển đổi backup cũ, lưu checksum/manifest tách quyền ghi hoặc ký số để chống sửa đồng thời dump + sidecar, kiểm thử lịch backup/restore trên staging và restore drill production.
+
+
+## 3.74. Kiểm chứng block thay thế sau reorg – 22/12/2026
+
+- Audit integration test thực hiện publish commitment trên Hardhat, lưu block hash vào PostgreSQL, revert chain về snapshot trước giao dịch.
+- Sau reorg, test mine block thay thế ở cùng chiều cao, truy vấn block canonical và xác nhận hash khác block orphan.
+- Worker chạy thật với PostgreSQL, phát hiện receipt cũ biến mất và đưa anchor CONFIRMED về PENDING, xóa blockNumber/blockHash/confirmedAt để chờ đối soát lại.
+- CI audit integration run #51093529611 xác nhận bước Backend → Hardhat → PostgreSQL và reorg test PASS.
+- Giai đoạn Blockchain tăng từ 83% lên 84%; tổng trung bình 8 giai đoạn là **95,125%** (làm tròn 95%).
+- Chưa tăng thêm cho đến khi có kiểm thử Sepolia/testnet, xác minh nhiều RPC/replicas và đánh giá quản lý khóa.
+
+
+- 22/12/2026: Bổ sung CI matrix Backend Node.js 22/24. Cả hai phiên bản đã qua `npm run build` và `npm test`; Node.js 24 cũng đã qua backup/restore và daily maintenance. Giai đoạn nền tảng tăng 90% → 91%; trung bình tạm tính 95,25%.
+
+
+- 22/12/2026: CI run #51093928976 xác nhận Backend Node.js 22 và 24 đều build/test pass; backup SHA-256, restore đúng, từ chối bản dump bị sửa, request report và daily maintenance đều pass trên cả hai runtime. Giai đoạn Automation tăng 94% → 95%; tổng trung bình đạt 95,375%.
+
+
+- 22/12/2026: Mở rộng CI matrix Node.js 22/24 cho Frontend và Backend. Frontend lint/build và Backend build/test đều pass trên cả hai phiên bản ở run #51094374804; giai đoạn nền tảng tăng 91% → 92%. Tổng trung bình 8 giai đoạn đạt 95,5% (làm tròn 96%). Browser E2E và Audit Integration của run này vẫn đang chạy tại thời điểm cập nhật.
+
+
+- 22/12/2026: CI run #51094374804 trên commit `a4b2965` hoàn tất **7/7 job PASS**: Frontend Node.js 22/24, Backend Node.js 22/24, Blockchain, Audit Integration và Browser E2E. PR #73 vẫn chưa merge; cần nghiệm thu UI trực quan và môi trường testnet/staging trước khi chốt triển khai.
+
+
+## 3.77. Chuẩn bị deploy Audit Registry lên Sepolia có xác nhận thủ công – 22/12/2026
+
+- Thêm workflow `.github/workflows/deploy-audit-registry-sepolia.yml`, chỉ chạy khi người vận hành gọi thủ công và nhập đúng chuỗi xác nhận.
+- Workflow yêu cầu GitHub Environment `sepolia`, environment secrets `SEPOLIA_RPC_URL` và `SEPOLIA_PRIVATE_KEY`; tài liệu yêu cầu bật Required reviewers trước khi sử dụng.
+- Script deploy kiểm tra `EXPECTED_CHAIN_ID` trước khi gửi transaction; workflow đặt chain ID mong đợi là 11155111, chỉ deploy `ElectionAuditRegistry`, xác minh address/runtime code hash và lưu metadata artifact.
+- CI bổ sung kịch bản Hardhat local xác nhận deploy bị từ chối trước transaction khi chain ID không khớp.
+- **Không tính Sepolia đã hoàn thành:** workflow chưa được chạy vì cần chủ repository cấu hình Environment secrets và phê duyệt. Chỉ tăng tỷ lệ Blockchain sau khi có transaction hash/block number thật và Backend xác minh được contract trên Sepolia.
+
+
+- 22/12/2026: Bổ sung chain ID preflight cho deploy Audit Registry và kiểm thử từ chối chain sai trước transaction trên Hardhat. Blockchain job run #51095082479 PASS. Chuẩn bị workflow deploy Sepolia có Environment approval; chưa triển khai testnet thật. Giai đoạn Blockchain tăng 84% → 85%; tổng trung bình 95,625%.
+
+## 3.78. Kiểm tra chain ID dương và xác nhận CI mới nhất – 23/12/2026
+
+- Script triển khai và script xác minh Audit Registry từ chối `EXPECTED_CHAIN_ID` rỗng, sai định dạng hoặc bằng 0; tiếp tục đối chiếu chain ID thực tế từ RPC trước khi xác nhận kết quả.
+- Cập nhật tài liệu triển khai để nêu rõ điều kiện đầu vào và phạm vi bảo vệ; không ghi nhận đây là triển khai Sepolia thật.
+- CI Build and test verification run #51216454071 trên commit `e380386e73557434641141aa6dd0f48b50260e37` hoàn tất **7/7 job PASS**: Backend Node.js 22/24, Frontend Node.js 22/24, Blockchain, Audit Integration và Browser E2E.
+- Workflow kiểm tra khởi động GitHub Actions run #51216454062 cũng PASS.
+- PR #73 ở trạng thái `clean`, có thể merge về mặt kỹ thuật nhưng vẫn chưa merge. Không tăng phần trăm hoàn thành chỉ vì CI chạy lại thành công; chưa có bằng chứng deploy Sepolia, nghiệm thu staging/production hoặc kiểm thử thiết bị thực tế.
+
+
+## 3.79. Cấu hình IP client an toàn sau reverse proxy – 23/12/2026
+
+- Bổ sung `TRUST_PROXY_HOPS`, mặc định `0`, chỉ nhận số nguyên từ `0` đến `10`.
+- Express chỉ sử dụng số lớp reverse proxy do người vận hành khai báo; không tự động tin `X-Forwarded-For`.
+- Cập nhật `backend/.env.example` và `docs/TESTING.md`, nêu rõ chỉ đặt `1` khi Backend chỉ nhận lưu lượng qua đúng một proxy tin cậy và không thể bị truy cập vòng ngoài.
+- Bổ sung kiểm thử cấu hình mặc định, giá trị hợp lệ và các giá trị âm/vượt giới hạn/không phải số.
+- Mục tiêu: tránh giới hạn đăng nhập theo IP bị áp dụng nhầm cho tất cả người dùng sau Nginx, đồng thời không mở mặc định khả năng giả mạo IP.
+- Chưa ghi nhận CI cho thay đổi này cho đến khi các workflow trên commit mới nhất hoàn tất.
+
+
+## 3.80. Kiểm thử hồ sơ sinh viên trên trình duyệt và hoàn thiện cấu hình proxy – 23/12/2026
+
+- Bổ sung Browser E2E trên Chromium/PostgreSQL: Student cập nhật họ tên và email qua giao diện, kiểm tra trường bắt buộc, xác nhận HTTP 200 và dữ liệu phản hồi, reload trang để xác nhận dữ liệu được lưu bền vững, sau đó khôi phục hồ sơ seed để không làm bẩn dữ liệu kiểm thử.
+- Bổ sung `TRUST_PROXY_HOPS` trong env schema (mặc định 0, giới hạn 0–10) và cấu hình Express `trust proxy` rõ ràng; cập nhật `.env.example`, tài liệu triển khai và kiểm thử giá trị hợp lệ/không hợp lệ.
+- Gia cố deploy/verifier Audit Registry: từ chối chain ID không dương và đối chiếu chain ID thực tế trước khi xác nhận metadata.
+- CI Build and test verification run #51219555489 trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763` PASS **7/7 job**: Backend Node.js 22/24, Frontend Node.js 22/24, Blockchain, Audit Integration và Browser E2E.
+- Workflow kiểm tra GitHub Actions run #51219555466 PASS.
+- Cập nhật ước lượng các giai đoạn 1/2/3/4/7 theo phần việc và bằng chứng mới: 93%, 100%, 99%, 99%, 88%. Trung bình 8 giai đoạn là **96,5%**, làm tròn **97%**.
+- **Không đồng nghĩa sẵn sàng production:** chưa deploy Sepolia, chưa có KMS/HSM/Redis thật, chưa nghiệm thu thiết bị vật lý/staging/production, kiểm thử tải và security review độc lập. PR #73 vẫn mở, chưa merge.
+
+
+## 3.81. Rà soát cấu hình phát hành và sửa tài liệu triển khai – 23/12/2026
+
+- Phát hiện backend/.env.example chứa chuỗi `\\n` hiển thị nguyên văn thay vì xuống dòng thật; đã chuẩn hóa để file có thể sao chép làm cấu hình môi trường.
+- Sửa README: cổng PostgreSQL khớp Docker Compose (5434, không còn 5435), hướng dẫn sao chép .env.example, cấu hình TRUST_PROXY_HOPS và VITE_API_URL.
+- Tạo docs/DEPLOYMENT.md: kiến trúc tối thiểu, secrets, TLS/reverse proxy, giới hạn một Backend replica do rate limiter process-local, phát hành, backup/restore và danh sách nghiệm thu còn thiếu.
+- Đây là hoàn thiện tài liệu và sửa cấu hình mẫu, không chứng minh có hạ tầng production hoặc đã triển khai Sepolia. Không tăng phần trăm tổng thể chỉ từ tài liệu.
+
+
+## 3.82. Hoàn thiện đóng Backend an toàn – 23/12/2026
+
+- Thay xử lý SIGINT/SIGTERM trực tiếp bằng quy trình đóng có thời hạn: dừng Audit Reconciliation Worker, ngừng nhận kết nối mới, đóng kết nối nhàn rỗi, chờ request đang xử lý và ngắt PostgreSQL.
+- Sau tối đa 10 giây, đóng cưỡng bức các kết nối HTTP còn lại; lỗi đóng server hoặc ngắt database được phản ánh bằng exit code khác 0.
+- Bảo đảm nhiều tín hiệu dừng liên tiếp không chạy lặp quy trình đóng/ngắt database.
+- Thêm 4 kiểm thử cho đóng bình thường, tín hiệu trùng, lỗi đóng/ngắt database, timeout và cấu hình timeout không hợp lệ.
+- Chưa tăng phần trăm tổng thể trước khi CI xác nhận mã nguồn mới.
+
+## 3.83. Kiểm thử mở cuộc bầu cử trực tiếp trên giao diện Admin – 23/12/2026
+
+- Phát hiện Browser E2E trước đó tạo cuộc bầu cử qua giao diện nhưng chuyển trạng thái DRAFT → OPEN bằng HTTP request trực tiếp từ test, chưa mô phỏng thao tác người quản trị.
+- Chỉnh `frontend/tests/e2e-voting-real.mjs`: Admin chọn trạng thái OPEN trên dropdown **Trạng thái** của đúng cuộc bầu cử vừa tạo; test chờ PATCH thật, xác nhận HTTP 200, trạng thái OPEN hiển thị trên giao diện và snapshot cử tri đã khóa.
+- Cập nhật `docs/TESTING.md` để phân biệt thao tác UI với kiểm tra API trực tiếp.
+- Đây là tăng độ trung thực của kiểm thử E2E, không thay đổi nghiệp vụ Backend và không tự tăng tỷ lệ hoàn thành.
+- Commit kiểm thử: `452acb94079eed2b53b843cf5b8a0e029e9bdc9a`; CI trên commit này cần hoàn tất trước khi xác nhận PASS.
+
+## 3.84. Kiểm tra khóa trạng thái cuộc bầu cử đã đóng – 23/12/2026
+
+- Mở rộng Browser E2E sau khi Admin đóng cuộc bầu cử: xác nhận dropdown **Trạng thái** hiển thị CLOSED và bị disabled, không thể mở lại từ giao diện.
+- Cập nhật checklist `docs/TESTING.md` để ghi rõ điều kiện khóa thao tác trên UI.
+- Không thay đổi nghiệp vụ Backend; không tăng tỷ lệ tiến độ trước khi CI xác nhận.
+- Commit kiểm thử: `c269325e4f4db9583d27ff24020e7b25f3f0e35c`; chờ CI trên commit mới nhất.

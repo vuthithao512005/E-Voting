@@ -118,6 +118,15 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
     let anchorId: string | undefined;
     let submittedTransactionHash: string | undefined;
 
+    const snapshotResponse = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "evm_snapshot", params: [], id: 1 })
+    });
+    assert.equal(snapshotResponse.status, 200);
+    const snapshotBody = await snapshotResponse.json() as { result?: string; error?: unknown };
+    assert.ok(snapshotBody.result, "Hardhat must create a pre-publication chain snapshot.");
+
     const published = await publishElectionCommitment(
       publisherConfig,
       electionRef,
@@ -289,6 +298,66 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
     assert.equal(repeatedBody.data?.status, "CONFIRMED");
     assert.equal(repeatedBody.data?.transactionHash, publishedBody.data?.transactionHash);
     assert.equal(await prisma.electionAuditAnchor.count({ where: { electionId: publishElection.id } }), 1);
+
+    // Revert the disposable Hardhat chain to its pre-publication snapshot.
+    // The persisted CONFIRMED anchor must be downgraded when its receipt disappears.
+    const revertResponse = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "evm_revert", params: [snapshotBody.result], id: 2 })
+    });
+    assert.equal(revertResponse.status, 200);
+    const revertBody = await revertResponse.json() as { result?: boolean };
+    assert.equal(revertBody.result, true);
+
+    // Mine a replacement block at the orphaned height to prove the canonical
+    // chain has a different block hash, not merely a missing receipt.
+    const replacementMineResponse = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "evm_mine", params: [], id: 3 })
+    });
+    assert.equal(replacementMineResponse.status, 200);
+    const canonicalBlockResponse = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "eth_getBlockByNumber",
+        params: ["0x" + published.blockNumber!.toString(16), false],
+        id: 4
+      })
+    });
+    assert.equal(canonicalBlockResponse.status, 200);
+    const canonicalBlockBody = await canonicalBlockResponse.json() as {
+      result?: { hash?: string } | null;
+    };
+    assert.ok(canonicalBlockBody.result?.hash, "The replacement canonical block must exist.");
+    assert.notEqual(
+      canonicalBlockBody.result.hash.toLowerCase(),
+      published.blockHash!.toLowerCase(),
+      "The replacement block must have a different hash from the orphaned block."
+    );
+
+    const reorgSummary = await reconcilePendingAuditAnchors(readerConfig, {
+      findPending: async () => [await prisma.electionAuditAnchor.findUniqueOrThrow({ where: { id: anchorId! } })],
+      update: (id, data) => prisma.electionAuditAnchor.update({ where: { id }, data }),
+      markRetry: (id, errorMessage) => prisma.electionAuditAnchor.update({ where: { id }, data: { errorMessage } }),
+      reconcile: reconcileElectionAuditTransaction,
+      log: message => logs.push(message)
+    });
+    assert.deepEqual(reorgSummary, {
+      checked: 1,
+      confirmed: 0,
+      failed: 0,
+      pending: 1,
+      skipped: 0
+    });
+    const reorgedAnchor = await prisma.electionAuditAnchor.findUniqueOrThrow({ where: { id: anchorId } });
+    assert.equal(reorgedAnchor.status, "PENDING");
+    assert.equal(reorgedAnchor.blockNumber, null);
+    assert.equal(reorgedAnchor.blockHash, null);
+    assert.equal(reorgedAnchor.confirmedAt, null);
   } finally {
     if (httpServer) await new Promise<void>(resolve => httpServer!.close(() => resolve()));
     if (publishElectionId) await prisma.election.deleteMany({ where: { id: publishElectionId } });

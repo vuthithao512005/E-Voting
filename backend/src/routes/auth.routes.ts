@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "../config/database.js";
 import { env } from "../config/env.js";
 import { authenticate } from "../middleware/auth.middleware.js";
+import { loginRateLimiter } from "../middleware/rate-limit.middleware.js";
 
 const router = Router();
 
@@ -13,7 +14,7 @@ const loginSchema = z.object({
   password: z.string().min(1)
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", loginRateLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ message: "Du lieu dang nhap khong hop le." });

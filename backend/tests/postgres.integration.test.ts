@@ -1099,6 +1099,89 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       })
     });
     assert.equal(studentUpdateResponse.status, 200);
+    // Exercise all bulk-import HTTP endpoints against the real PostgreSQL database.
+    // Bulk-import endpoints must be Admin-only and reject empty payloads without writes.
+    const anonymousStudentBulk = await fetch(apiBaseUrl + "/api/students/bulk", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ rows: [{ studentCode: "UNAUTH", fullName: "Unauthorized Student", email: "unauth-" + suffix + "@example.test", password: "Password123!" }] })
+    });
+    assert.equal(anonymousStudentBulk.status, 401);
+    const studentStudentBulk = await fetch(apiBaseUrl + "/api/students/bulk", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ rows: [{ studentCode: "FORBIDDEN", fullName: "Forbidden Student", email: "forbidden-" + suffix + "@example.test", password: "Password123!" }] })
+    });
+    assert.equal(studentStudentBulk.status, 403);
+    const emptyStudentBulk = await fetch(apiBaseUrl + "/api/students/bulk", {
+      method: "POST",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ rows: [] })
+    });
+    assert.equal(emptyStudentBulk.status, 400);
+
+    const bulkStudentCode = "BULK" + safeSuffix.slice(0, 8).toUpperCase();
+    const bulkStudentResponse = await fetch(apiBaseUrl + "/api/students/bulk", {
+      method: "POST",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ rows: [
+        { studentCode: bulkStudentCode, fullName: "Bulk Import Student", email: "bulk-" + suffix + "@example.test", password: "BulkPassword123!", classCode: classCode },
+        { studentCode: bulkStudentCode.toLowerCase(), fullName: "Duplicate Bulk Student", email: "bulk-duplicate-" + suffix + "@example.test", password: "BulkPassword123!", classCode: classCode },
+        { studentCode: "BULKINVALID" + safeSuffix.slice(0, 4), fullName: "Invalid Class Student", email: "bulk-invalid-" + suffix + "@example.test", password: "BulkPassword123!", classCode: "MISSING-" + safeSuffix.slice(0, 6) }
+      ] })
+    });
+    assert.equal(bulkStudentResponse.status, 200);
+    const bulkStudentBody = await bulkStudentResponse.json() as {
+      summary?: { total: number; imported: number; failed: number };
+      data?: Array<{ studentCode: string }>;
+      errors?: Array<{ row: number; message: string }>;
+    };
+    assert.deepEqual(bulkStudentBody.summary, { total: 3, imported: 1, failed: 2 });
+    assert.equal(bulkStudentBody.data?.[0]?.studentCode, bulkStudentCode);
+    assert.deepEqual(bulkStudentBody.errors?.map(item => item.row), [3, 4]);
+    const importedStudent = await prisma.student.findFirstOrThrow({ where: { studentCode: bulkStudentCode } });
+    createdStudentIds.push(importedStudent.id);
+    assert.equal(await bcrypt.compare("BulkPassword123!", importedStudent.passwordHash), true);
+
+    const bulkElectionResponse = await fetch(apiBaseUrl + "/api/elections/bulk", {
+      method: "POST",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ rows: [
+        { title: "Bulk Import Election " + suffix, description: "Valid bulk import row", startAt: "2031-01-01T08:00:00.000Z", endAt: "2031-01-02T08:00:00.000Z" },
+        { title: "Invalid Bulk Election " + suffix, description: "End precedes start", startAt: "2031-01-02T08:00:00.000Z", endAt: "2031-01-01T08:00:00.000Z" }
+      ] })
+    });
+    assert.equal(bulkElectionResponse.status, 200);
+    const bulkElectionBody = await bulkElectionResponse.json() as {
+      summary?: { total: number; imported: number; failed: number };
+      data?: Array<{ id: string; title: string }>;
+      errors?: Array<{ row: number; message: string }>;
+    };
+    assert.deepEqual(bulkElectionBody.summary, { total: 2, imported: 1, failed: 1 });
+    assert.deepEqual(bulkElectionBody.errors?.map(item => item.row), [3]);
+    const bulkElectionId = bulkElectionBody.data?.[0]?.id;
+    assert.ok(bulkElectionId);
+    createdElectionIds.push(bulkElectionId);
+
+    const bulkCandidateResponse = await fetch(apiBaseUrl + "/api/elections/" + bulkElectionId + "/candidates/bulk", {
+      method: "POST",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ rows: [
+        { candidateCode: "BULK-CAND-1", fullName: "Bulk Candidate One", manifesto: "Valid candidate" },
+        { candidateCode: "bulk-cand-1", fullName: "Duplicate Candidate", manifesto: "Duplicate code with different case" },
+        { candidateCode: "BULK-CAND-2", fullName: "Bulk Candidate Two", manifesto: "" }
+      ] })
+    });
+    assert.equal(bulkCandidateResponse.status, 200);
+    const bulkCandidateBody = await bulkCandidateResponse.json() as {
+      summary?: { total: number; imported: number; failed: number };
+      data?: Array<{ candidateCode: string }>;
+      errors?: Array<{ row: number; message: string }>;
+    };
+    assert.deepEqual(bulkCandidateBody.summary, { total: 3, imported: 2, failed: 1 });
+    assert.deepEqual(bulkCandidateBody.data?.map(item => item.candidateCode), ["BULK-CAND-1", "BULK-CAND-2"]);
+    assert.deepEqual(bulkCandidateBody.errors?.map(item => item.row), [3]);
+
     const studentDeleteResponse = await fetch(apiBaseUrl + "/api/students/" + apiStudentId, {
       method: "DELETE",
       headers: { authorization: "Bearer " + openingAdminToken }

@@ -43,7 +43,7 @@ Thay tên file và database bằng giá trị thực tế. Không chạy lệnh 
 - Xác định thời hạn lưu trữ phù hợp môi trường production và cấu hình lịch chạy tự động; không tự động lên lịch backup production khi chưa có thông tin kết nối và chính sách vận hành.
 - Kiểm thử middleware logger khi ghi file lỗi/thiếu quyền và khi request kết thúc.
 
-**Trạng thái:** mã nguồn backup, restore có xác nhận, request logger và xuất báo cáo CSV đã được kiểm thử tự động với PostgreSQL 16 tạm thời trên CI. Chưa xác nhận triển khai vận hành định kỳ trên môi trường local/production.
+**Trạng thái:** backup nguyên tử, restore có xác nhận, request logger, báo cáo CSV và tác vụ maintenance hằng ngày đã được kiểm thử tự động trên CI với PostgreSQL 16. CI #603 PASS 5/5. Chưa cài lịch trên production hoặc thực hiện restore drill trên môi trường triển khai.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
@@ -53,3 +53,36 @@ Thay tên file và database bằng giá trị thực tế. Không chạy lệnh 
 - 21/12/2026: CI xác nhận backup PostgreSQL 16, chặn restore khi xác nhận sai, restore thành công vào database tạm riêng và xác minh bảng sau phục hồi; CI cũng xác nhận CSV request report từ log mẫu có số lượng/thời gian trung bình đúng.
 
 - Unit test backup retention xác nhận chỉ xóa file đúng mẫu đã quá hạn, giữ file mới và file không liên quan; kiểm tra thời hạn không hợp lệ bị từ chối.
+
+
+## Backup nguyên tử và tác vụ bảo trì hằng ngày
+
+- Backup được ghi vào file tạm có hậu tố `.partial`; chỉ sau khi `pg_dump` kết thúc thành công và file có kích thước lớn hơn 0 mới đổi tên thành `.dump`. File dump chưa hoàn tất không xuất hiện dưới tên backup hợp lệ.
+- Hàm `finalizeBackupFile` kiểm tra file tạm khác rỗng rồi rename; unit test xác nhận promote thành công và từ chối file rỗng.
+- Lệnh `npm run maintenance:daily` chạy tuần tự backup PostgreSQL rồi mới xuất request report; nếu backup lỗi, bước report không được chạy do toán tử `&&`.
+- CI backend xác nhận unit test backup và restore PostgreSQL tạm; CI #603 PASS 5/5 xác nhận orchestration hằng ngày cùng backup/restore và report.
+ 
+**Lập lịch trên Windows Task Scheduler (máy triển khai):**
+1. Tạo Basic Task, chọn lịch Daily và giờ chạy phù hợp.
+2. Action: Start a program; Program: `cmd.exe`.
+3. Arguments: `/c npm run maintenance:daily`.
+4. Start in: đường dẫn tuyệt đối tới thư mục `backend` của dự án.
+5. Tài khoản chạy task phải đọc được `.env`, chạy được Node.js/npm và PostgreSQL client tools. Không đặt mật khẩu hoặc DATABASE_URL trực tiếp trong arguments.
+ 
+**Lập lịch trên Linux (ví dụ cron 02:00 hằng ngày):**
+```cron
+0 2 * * * cd /opt/evoting/backend && /usr/bin/npm run maintenance:daily >> logs/maintenance.log 2>&1
+```
+Thay đường dẫn dự án và npm bằng đường dẫn thật trên máy. Cần kiểm tra PATH, quyền thư mục, chính sách lưu trữ và giám sát kết quả. Ví dụ lịch này chưa được cài đặt trên production; phải thử trên môi trường staging và chạy restore drill trước khi vận hành.
+
+## Kiểm tra toàn vẹn backup bằng SHA-256
+
+- Khi hoàn tất file dump tạm, quy trình tính SHA-256 theo luồng đọc file (không nạp toàn bộ dump vào RAM), sau đó công bố cặp file `.dump` và `.dump.sha256`.
+- Restore xác minh checksum trước khi chạy `pg_restore --list` hoặc ghi dữ liệu vào database. Sidecar thiếu, sai định dạng hoặc checksum không khớp đều khiến restore dừng.
+- Retention xóa cả file dump và sidecar tương ứng; không để checksum mồ côi.
+- Unit tests kiểm tra tạo/đọc checksum, phát hiện file bị sửa, từ chối thiếu sidecar và dọn sidecar cùng backup hết hạn.
+- CI backend chạy backup thật trên PostgreSQL 16 dùng cho kiểm thử, rồi restore vào database tạm riêng; sau thay đổi này bước restore cũng xác minh checksum.
+
+**Lưu ý tương thích:** các file backup tạo trước khi có sidecar không thể restore trực tiếp theo quy tắc mới. Cần tạo sidecar SHA-256 cho file cũ sau khi xác minh nguồn backup, ví dụ PowerShell: `(Get-FileHash .\backups\ten-file.dump -Algorithm SHA256).Hash | Set-Content -NoNewline .\backups\ten-file.dump.sha256`. Không tự tạo checksum cho file không rõ nguồn gốc hoặc đã nghi bị thay đổi.
+
+**Giới hạn bảo mật:** SHA-256 sidecar phát hiện file dump bị hỏng hoặc thay đổi khi sidecar còn nguyên vẹn; nó không phải chữ ký số. Nếu cùng một người có thể sửa cả dump và sidecar thì checksum có thể được tính lại. Production cần lưu bản sao checksum/manifest ở vị trí tách quyền ghi, hoặc dùng chữ ký số/HMAC và kho lưu trữ bất biến.

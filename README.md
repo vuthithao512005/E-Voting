@@ -69,12 +69,13 @@ E-Voting/
 
 ## 6. Cấu hình Backend
 
-Tạo file `backend/.env` dựa trên cấu hình môi trường của dự án:
+Sao chép `backend/.env.example` thành `backend/.env`, sau đó điền các giá trị bí mật và cấu hình môi trường. Ví dụ tối thiểu:
 
 ```env
 PORT=3000
 CORS_ORIGIN=http://localhost:5173
-DATABASE_URL=postgresql://postgres:<PASSWORD>@localhost:5435/<DATABASE>?schema=public
+DATABASE_URL=postgresql://evoting_user:<PASSWORD>@localhost:5434/evoting_db?schema=public
+TRUST_PROXY_HOPS=0
 JWT_SECRET=<SECRET_AT_LEAST_32_CHARACTERS>
 JWT_EXPIRES_IN=8h
 
@@ -84,7 +85,7 @@ ADMIN_EMAIL=<ADMIN_EMAIL>
 ADMIN_PASSWORD=<ADMIN_PASSWORD_AT_LEAST_12_CHARACTERS>
 ```
 
-Thay các giá trị trong dấu `<...>` bằng cấu hình của máy. Không đưa file `.env`, mật khẩu, JWT secret hoặc thông tin kết nối thật lên GitHub.
+Thay các giá trị trong dấu `<...>` bằng cấu hình của máy. Trong production, `CORS_ORIGIN` phải là origin HTTPS chính xác (không wildcard, không path); có thể khai báo nhiều origin, phân tách bằng dấu phẩy. `TRUST_PROXY_HOPS` mặc định là `0`; chỉ đặt bằng số lớp reverse proxy thực tế khi Backend chỉ nhận lưu lượng từ các proxy do bạn kiểm soát. Không mở cổng Backend trực tiếp ra Internet nếu dựa vào proxy để xác định IP client. Xem [hướng dẫn triển khai](docs/DEPLOYMENT.md). Không đưa file `.env`, mật khẩu, JWT secret hoặc thông tin kết nối thật lên GitHub.
 
 Cài đặt và chạy Backend:
 
@@ -104,6 +105,8 @@ Invoke-RestMethod http://localhost:3000/api/health
 ```
 
 ## 7. Cấu hình Frontend
+
+Nếu Frontend và Backend không cùng origin, tạo `frontend/.env` với `VITE_API_URL` trỏ đến URL HTTPS công khai của API (ví dụ `https://api.example.edu`). Biến `VITE_API_URL` được đóng gói vào mã frontend, không được chứa secret.
 
 Mở cửa sổ PowerShell khác:
 
@@ -169,7 +172,19 @@ npm run lint
 
 Các lệnh trên là hướng dẫn kiểm tra; kết quả cần được chạy trên môi trường thực tế của người phát triển trước khi xác nhận dự án đã vượt qua kiểm thử.
 
-## 11. Lưu ý an toàn
+## 11. Blockchain Audit Registry (tùy chọn)
+
+Dự án có contract `ElectionAuditRegistry` để neo commitment kiểm toán. Việc triển khai Sepolia là thao tác thủ công, không chạy tự động khi push code.
+
+- Hướng dẫn chuẩn bị ví test, cấu hình secrets, triển khai, chuyển quyền publisher và xác minh contract: [docs/tien-do/08_AUDIT_REGISTRY_DEPLOYMENT.md](docs/tien-do/08_AUDIT_REGISTRY_DEPLOYMENT.md).
+- GitHub Actions chỉ cho phép job deploy khi dispatch từ branch `main`, nhập đúng chuỗi xác nhận và được GitHub Environment `sepolia` cho phép.
+- Trước khi sử dụng, repository owner phải cấu hình `SEPOLIA_RPC_URL`, `SEPOLIA_PRIVATE_KEY` trong Environment secrets và bật required reviewers nếu cần phê duyệt thủ công.
+- Không đưa private key, RPC URL có token hoặc secret thật vào README, source code, artifact hay log.
+- CI chỉ xác minh cổng triển khai và chạy Hardhat local; không có nghĩa contract đã được deploy lên Sepolia.
+
+## 13. Lưu ý an toàn
+
+Backend áp dụng các HTTP security headers cho API JSON: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` và Content Security Policy hạn chế nội dung thực thi. Đây là lớp phòng vệ bổ sung, không thay thế TLS, kiểm soát truy cập, kiểm thử bảo mật hoặc cấu hình reverse proxy.
 
 - Không commit file môi trường hoặc thông tin xác thực.
 - Sử dụng JWT secret đủ dài và mật khẩu Admin mạnh.
@@ -230,7 +245,7 @@ npm run dev
 
 Tất cả API Rules yêu cầu đăng nhập Admin.
 
-**Phạm vi Blockchain:** repository có prototype Smart Contract `contracts/EVoting.sol` và bộ kiểm thử Hardhat; contract hiện chưa tích hợp với Backend và chưa triển khai Sepolia. Module Rules được thực thi ở Backend/PostgreSQL; chưa được thực thi bởi Smart Contract.
+**Phạm vi Blockchain:** `contracts/EVoting.sol` là prototype bỏ phiếu on-chain độc lập, chưa tích hợp với luồng bỏ phiếu Backend và chưa triển khai Sepolia. `ElectionAuditRegistry` là contract kiểm toán riêng đã được Backend tích hợp qua ethers.js adapter, API publish/verify và worker đối soát; CI hiện chỉ xác nhận trên Hardhat local chain, chưa chứng minh triển khai testnet/production. Module Rules được thực thi ở Backend/PostgreSQL, không phải trong Smart Contract.
 
 
 ## 13. Nhật ký hệ thống và sao lưu PostgreSQL
@@ -298,7 +313,7 @@ npm run deploy:evoting:local
 npm run deploy:evoting
 ```
 
-Sau khi triển khai Sepolia, cần lưu lại contract address và chain ID để cấu hình tích hợp Backend ở bước tiếp theo. Không dùng private key của ví có tài sản thật.
+Sau khi triển khai Sepolia, lưu contract address, chain ID và runtime code hash; cấu hình đầy đủ nhóm biến AUDIT_* trong secret manager Backend rồi khởi động lại service để adapter publisher/worker hiện có kết nối đúng contract. Không dùng private key của ví có tài sản thật.
 
 **Cảnh báo quyền riêng tư:** prototype này không bảo đảm bỏ phiếu ẩn danh. Địa chỉ gửi transaction và `candidateId` trong calldata có thể quan sát công khai trên blockchain; không sử dụng cho bầu cử thật hoặc dữ liệu nhạy cảm. Muốn có tính bí mật cần thiết kế riêng (ví dụ commit-reveal hoặc zero-knowledge proof), đánh giá bảo mật và quy trình quản lý khóa.
 

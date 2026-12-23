@@ -15,7 +15,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:backup": "tsx scripts/backup-database.ts",
     "db:restore": "tsx scripts/restore-database.ts",
-    "report:requests": "tsx scripts/generate-request-report.ts"
+    "report:requests": "tsx scripts/generate-request-report.ts",
+    "maintenance:daily": "npm run db:backup && npm run report:requests"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.0.0",

@@ -7,10 +7,14 @@ import classRoutes from "./routes/class.routes.js";
 import electionRoutes from "./routes/election.routes.js";
 import rulesRoutes from "./routes/rules.routes.js";
 import { requestLogger } from "./middleware/request-logger.middleware.js";
+import { securityHeaders } from "./middleware/security-headers.middleware.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
 import { prisma } from "./config/database.js";
 
 const app = express();
+// Chỉ tin cậy đúng số proxy do người vận hành cấu hình; mặc định không tin proxy.
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
+app.use(securityHeaders);
 app.use(cors({ origin: env.CORS_ORIGIN.split(",").map(value => value.trim()) }));
 app.use(express.json({ limit: "1mb" }));
 app.use(requestLogger);

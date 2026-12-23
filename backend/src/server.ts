@@ -1,7 +1,8 @@
-﻿import app from "./app.js";
+import app from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./config/database.js";
 import { startAuditReconciliationWorker } from "./modules/audit/audit-reconciliation.worker.js";
+import { createGracefulShutdown } from "./modules/system/graceful-shutdown.js";
 
 const stopAuditReconciliationWorker = startAuditReconciliationWorker();
 
@@ -9,14 +10,20 @@ const server = app.listen(env.PORT, () => {
   console.log(`E-Voting Backend dang chay tai http://localhost:${env.PORT}`);
 });
 
-async function shutdown() {
-  console.log("Dang dong Backend...");
-  stopAuditReconciliationWorker();
-  server.close(async () => {
-    await prisma.$disconnect();
-    process.exit(0);
-  });
-}
+const shutdown = createGracefulShutdown({
+  server,
+  stopWorker: stopAuditReconciliationWorker,
+  disconnect: () => prisma.$disconnect()
+});
 
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+process.on("SIGINT", () => {
+  void shutdown("SIGINT").then(success => {
+    if (!success) process.exitCode = 1;
+  });
+});
+
+process.on("SIGTERM", () => {
+  void shutdown("SIGTERM").then(success => {
+    if (!success) process.exitCode = 1;
+  });
+});

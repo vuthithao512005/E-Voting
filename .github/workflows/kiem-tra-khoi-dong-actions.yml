@@ -1,0 +1,22 @@
+name: Kiểm tra khởi động GitHub Actions
+
+on:
+  push:
+    branches:
+      - main
+      - test/real-browser-voting-flow
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cài đặt Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.27"
+      - name: Kiểm tra cú pháp các tệp workflow
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 -color -shellcheck=

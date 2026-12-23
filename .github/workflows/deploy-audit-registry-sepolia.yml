@@ -1,0 +1,79 @@
+name: Deploy Audit Registry to Sepolia
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type DEPLOY_AUDIT_REGISTRY_TO_SEPOLIA to confirm deployment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-audit-registry:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmation == 'DEPLOY_AUDIT_REGISTRY_TO_SEPOLIA' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: sepolia
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Validate deployment secrets without printing them
+        shell: bash
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          SEPOLIA_PRIVATE_KEY: ${{ secrets.SEPOLIA_PRIVATE_KEY }}
+        run: |
+          test -n "$SEPOLIA_RPC_URL" || { echo "Missing environment secret SEPOLIA_RPC_URL."; exit 1; }
+          test -n "$SEPOLIA_PRIVATE_KEY" || { echo "Missing environment secret SEPOLIA_PRIVATE_KEY."; exit 1; }
+      - run: npm ci
+      - run: npx hardhat build
+      - name: Deploy only the audit commitment registry to Sepolia
+        shell: bash
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          SEPOLIA_PRIVATE_KEY: ${{ secrets.SEPOLIA_PRIVATE_KEY }}
+          EXPECTED_CHAIN_ID: "11155111"
+        run: |
+          npm run deploy:audit-registry > "$RUNNER_TEMP/audit-registry-sepolia.json"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const raw = fs.readFileSync(process.argv[1], "utf8");
+            const jsonStart = raw.indexOf("{");
+            if (jsonStart < 0) throw new Error("Deployment script did not return JSON metadata.");
+            const result = JSON.parse(raw.slice(jsonStart));
+            if (result.chainId !== "11155111") throw new Error("Deployment did not target Sepolia.");
+            if (!/^0x[a-fA-F0-9]{40}$/.test(result.contractAddress)) throw new Error("Invalid deployed contract address.");
+            if (!/^0x[a-fA-F0-9]{64}$/.test(result.runtimeCodeHash)) throw new Error("Invalid runtime code hash.");
+            if (!/^0x[a-fA-F0-9]{40}$/.test(result.deployer || "")) throw new Error("Invalid deployer address.");
+            if (!/^0x[a-fA-F0-9]{40}$/.test(result.owner || "")) throw new Error("Invalid contract owner address.");
+            if (result.owner.toLowerCase() !== result.deployer.toLowerCase()) throw new Error("Unexpected contract owner.");
+            if (!/^0x[a-fA-F0-9]{64}$/.test(result.transactionHash || "")) throw new Error("Missing deployment transaction hash.");
+            if (result.receiptStatus !== 1) throw new Error("Deployment transaction was not successful.");
+            if (!Number.isSafeInteger(result.blockNumber) || result.blockNumber < 0) throw new Error("Invalid deployment block number.");
+            console.log(JSON.stringify({
+              contract: result.contract,
+              chainId: result.chainId,
+              contractAddress: result.contractAddress,
+              runtimeCodeHash: result.runtimeCodeHash,
+              transactionHash: result.transactionHash,
+              blockNumber: result.blockNumber
+            }, null, 2));
+          ' "$RUNNER_TEMP/audit-registry-sepolia.json"
+      - name: Independently verify Sepolia deployment against RPC
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          SEPOLIA_PRIVATE_KEY: ${{ secrets.SEPOLIA_PRIVATE_KEY }}
+          DEPLOYMENT_METADATA_PATH: ${{ runner.temp }}/audit-registry-sepolia.json
+          EXPECTED_CHAIN_ID: "11155111"
+        run: npx hardhat run scripts/verify-audit-registry-deployment.ts --network sepolia
+      - uses: actions/upload-artifact@v5
+        with:
+          name: audit-registry-sepolia-deployment
+          path: ${{ runner.temp }}/audit-registry-sepolia.json
+          if-no-files-found: error
