@@ -109,3 +109,10 @@ Route `POST /api/auth/login` được bảo vệ bởi `loginRateLimiter`:
 - Bộ đếm theo tài khoản độc lập với IP, giúp giảm khả năng né giới hạn bằng cách luân phiên địa chỉ nguồn.
 - Unit test xác minh cùng mã sinh viên bị giới hạn xuyên nhiều IP và mã sinh viên khác không bị ảnh hưởng.
 - Giới hạn vẫn là process-local; cần Redis/API gateway hoặc kho dữ liệu dùng chung khi chạy nhiều replicas. Ngưỡng theo tài khoản cần giám sát để tránh khóa nhầm do nhiều người cùng thử đăng nhập sai.
+
+
+## Giới hạn đăng nhập và reverse proxy
+
+- `POST /api/auth/login` có giới hạn theo IP và mã sinh viên; mã sinh viên được chuẩn hóa và băm SHA-256 trước khi dùng làm khóa bộ đếm.
+- `TRUST_PROXY_HOPS` mặc định 0; chỉ cấu hình số lớp proxy thực tế do đơn vị vận hành kiểm soát. Cấu hình sai có thể khiến IP bị giả mạo hoặc toàn bộ người dùng dùng chung IP proxy.
+- Limiter hiện vẫn process-local; triển khai nhiều replicas cần Redis/API gateway limiter dùng chung. Chưa có token revocation/session và security review độc lập.
