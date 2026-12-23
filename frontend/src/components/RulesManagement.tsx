@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import "./RulesManagement.css";
 import { downloadXlsxTemplate, parseXlsx } from "../utils/spreadsheet";
 
@@ -154,6 +154,7 @@ export default function RulesManagement({ token, elections }: Props) {
   const [busy, setBusy] = useState(false);
   const [importRows, setImportRows] = useState<Array<Record<string, unknown>>>([]);
   const [importFileName, setImportFileName] = useState("");
+  const importFileRef = useRef<HTMLInputElement>(null);
   const [importReport, setImportReport] = useState<{ summary: { total: number; imported: number; failed: number }; errors: Array<{ row: number; message: string }> } | null>(null);
   const [activeTab, setActiveTab] = useState<"rules" | "groups" | "test" | "history">("rules");
   const [rulePage, setRulePage] = useState<"list" | "create">("list");
@@ -325,9 +326,14 @@ export default function RulesManagement({ token, elections }: Props) {
       setImportRows(dataRows);
       setMessage(`Đã đọc ${dataRows.length} luật từ file. Nhấn “Nhập danh sách” để lưu.`);
     } catch (err) {
-      setImportFileName("");
       setError(err instanceof Error ? err.message : "Không đọc được file CSV.");
     }
+  }
+
+  function clearRulesImport() {
+    if (busy) return;
+    setImportRows([]); setImportFileName(""); setImportReport(null); setError(""); setMessage("");
+    if (importFileRef.current) importFileRef.current.value = "";
   }
 
   async function importRules() {
@@ -340,6 +346,7 @@ export default function RulesManagement({ token, elections }: Props) {
       if (report.summary.failed > 0) setError(`Đã nhập ${report.summary.imported} luật, có ${report.summary.failed} dòng thất bại. Xem chi tiết bên dưới.`);
       else setMessage(`Nhập thành công ${report.summary.imported} luật.`);
       setImportRows([]); setImportFileName("");
+      if (importFileRef.current) importFileRef.current.value = "";
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể nhập danh sách luật.");
@@ -439,16 +446,16 @@ export default function RulesManagement({ token, elections }: Props) {
         <div className="rules-import-toolbar">
           <button type="button" className="rules-template-download" title="Tải xuống file Excel mẫu có sẵn một dòng dữ liệu minh họa" aria-label="Tải file mẫu Excel" onClick={() => { downloadRulesTemplate(); setMessage("Đã tạo file mẫu Excel. Kiểm tra thư mục Tải xuống của trình duyệt."); }}> <span aria-hidden="true">↓</span> Tải file mẫu Excel</button>
           <label className="rules-file-picker">
-            <input type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} />
+            <input ref={importFileRef} type="file" accept=".xlsx,.csv,text/csv" onChange={event => void readRulesCsv(event.target.files?.[0])} />
             <span>Chọn file</span>
           </label>
-          <div className="rules-import-selected">
-            <span>{importFileName || "Chưa chọn file"}</span>
-            {importRows.length > 0 && <strong>{importRows.length} quy tắc</strong>}
-          </div>
-          <button type="button" className="primary-button rules-import-submit" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>
-            {busy ? "Đang nhập..." : importRows.length ? `Nhập ${importRows.length} quy tắc` : "Nhập"}
-          </button>
+          {importFileName && <div className="rules-import-selected">
+            <span>{importFileName}{importRows.length > 0 ? ` · ${importRows.length} quy tắc` : ""}</span>
+            <button type="button" className="bulk-file-remove" aria-label="Bỏ file đã chọn" title="Bỏ file đã chọn" disabled={busy} onClick={clearRulesImport}>×</button>
+          </div>}
+          {importFileName && <button type="button" className="primary-button rules-import-submit" disabled={busy || importRows.length === 0} onClick={() => void importRules()}>
+            {busy ? "Đang nhập..." : `Nhập ${importRows.length} quy tắc`}
+          </button>}
         </div>
         {importReport && <div className="rules-import-report"><strong>Kết quả: {importReport.summary.imported} thành công · {importReport.summary.failed} thất bại · {importReport.summary.total} dòng</strong>{importReport.errors.length > 0 && <ul>{importReport.errors.map(item => <li key={item.row}>Dòng {item.row}: {item.message}</li>)}</ul>}</div>}
       </section>

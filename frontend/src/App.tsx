@@ -117,6 +117,7 @@ function App() {
   const [bulkErrors, setBulkErrors] = useState<string[]>([]);
   const [bulkFileName, setBulkFileName] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
+  const bulkFileInputRef = useRef<HTMLInputElement>(null);
 
 
 
@@ -538,6 +539,7 @@ function App() {
         setActionMessage(data.message || "Nhập dữ liệu thành công.");
       }
       setBulkRows([]); setBulkErrors([]); setBulkFileName("");
+      if (bulkFileInputRef.current) bulkFileInputRef.current.value = "";
       await loadElections(token); if (kind === "students") await loadStudents();
     } catch (err) { setActionError(err instanceof Error ? err.message : "Có lỗi khi nhập dữ liệu."); }
     finally { setBulkBusy(false); }
@@ -550,6 +552,12 @@ function App() {
       candidates:{headers:["Mã ứng viên","Họ và tên ứng viên","Chương trình hành động"],sample:["UV001","Nguyễn Văn A","Phấn đấu vì tập thể"],fileName:"mau-nhap-ung-vien.xlsx"}
     };
     const item=templates[kind];downloadXlsxTemplate(item.headers,item.sample,item.fileName);
+  }
+
+  function clearBulkImport() {
+    if (bulkBusy) return;
+    setBulkRows([]); setBulkErrors([]); setBulkFileName("");
+    if (bulkFileInputRef.current) bulkFileInputRef.current.value = "";
   }
 
   function renderBulkImport(kind: ImportKind) {
@@ -577,13 +585,13 @@ function App() {
       <div className="bulk-import-guide"><small>Thứ tự cột: <strong>{config.headers.join(", ")}</strong>. {config.limit} Hỗ trợ Excel (.xlsx) và CSV UTF-8.</small></div>
       <div className="bulk-import-actions">
         <button type="button" className="secondary-button" onClick={() => downloadBulkTemplate(kind)}>Tải file mẫu Excel</button>
-        <label>Chọn file Excel / CSV<input type="file" accept=".xlsx,.csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=await readBulkRows(file,kind);const expectedHeaders=config.headers;const actualHeaders=Array.from(all[0]||[],value=>normalizeImportHeader(value??""));while(actualHeaders.length>0&&actualHeaders[actualHeaders.length-1]==="")actualHeaders.pop();const legacyHeaders=kind==="students"?["studentCode","fullName","email","password"]:config.keys;const normalizedExpected=expectedHeaders.map(normalizeImportHeader);const normalizedLegacy=legacyHeaders.map(normalizeImportHeader);const isVietnamese=normalizedExpected.join("|")===actualHeaders.join("|");const isLegacy=normalizedLegacy.join("|")===actualHeaders.join("|");const dataRows=all.slice(1).map(row=>kind==="students"&&row.length===4?[...row,""]:row);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Tiêu đề hệ thống đọc được: ${JSON.stringify(all[0] || [])}. Tiêu đề yêu cầu: ${expectedHeaders.join(", ")}. Hãy kiểm tra hàng đầu tiên của file Excel.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file Excel/CSV."]);}}} /></label>
-        <span>{bulkFileName || "Chưa chọn file"}</span>
+        <label>Chọn file Excel / CSV<input ref={bulkFileInputRef} type="file" accept=".xlsx,.csv,text/csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setBulkFileName(file.name);try{const all=await readBulkRows(file,kind);const expectedHeaders=config.headers;const actualHeaders=Array.from(all[0]||[],value=>normalizeImportHeader(value??""));while(actualHeaders.length>0&&actualHeaders[actualHeaders.length-1]==="")actualHeaders.pop();const legacyHeaders=kind==="students"?["studentCode","fullName","email","password"]:config.keys;const normalizedExpected=expectedHeaders.map(normalizeImportHeader);const normalizedLegacy=legacyHeaders.map(normalizeImportHeader);const isVietnamese=normalizedExpected.join("|")===actualHeaders.join("|");const isLegacy=normalizedLegacy.join("|")===actualHeaders.join("|");const dataRows=all.slice(1).map(row=>kind==="students"&&row.length===4?[...row,""]:row);setBulkRows(dataRows);setBulkErrors([...(isVietnamese||isLegacy?[]:[`Dòng tiêu đề chưa đúng. Tiêu đề hệ thống đọc được: ${JSON.stringify(all[0] || [])}. Tiêu đề yêu cầu: ${expectedHeaders.join(", ")}. Hãy kiểm tra hàng đầu tiên của file Excel.`]),...validateBulkRows(kind,dataRows)]);}catch(err){setBulkRows([]);setBulkErrors([err instanceof Error?err.message:"Không thể đọc file Excel/CSV."]);}}} /></label>
+        {bulkFileName && <div className="bulk-file-selected"><span>{bulkFileName}</span><button type="button" className="bulk-file-remove" aria-label="Bỏ file đã chọn" title="Bỏ file đã chọn" disabled={bulkBusy} onClick={clearBulkImport}>×</button></div>}
       </div>
       {bulkFileName && <p className="muted-note">File: {bulkFileName} · {bulkRows.length} dòng dữ liệu</p>}
       {bulkErrors.length>0 && <div className="alert-error"><strong>Phát hiện lỗi:</strong>{bulkErrors.map((err,i)=><p key={i}>{err}</p>)}</div>}
       {bulkRows.length>0 && <><div className="table-wrap"><table><thead><tr>{config.headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{bulkRows.slice(0,10).map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{kind==="students"&&j===3?"••••••••":cell}</td>)}</tr>)}</tbody></table></div><p className="muted-note">Xem trước tối đa 10 dòng.</p></>}
-      <button type="button" className="primary-button" disabled={!bulkRows.length||!!bulkErrors.length||bulkBusy||(kind==="candidates"&&!selectedElectionId)} onClick={()=>confirmBulkImport(kind)}>{bulkBusy?"Đang nhập...":`Xác nhận nhập ${bulkRows.length} dòng`}</button>
+      {bulkFileName && <button type="button" className="primary-button" disabled={!bulkRows.length||!!bulkErrors.length||bulkBusy||(kind==="candidates"&&!selectedElectionId)} onClick={()=>confirmBulkImport(kind)}>{bulkBusy?"Đang nhập...":`Xác nhận nhập ${bulkRows.length} dòng`}</button>}
     </div>;
   }
 

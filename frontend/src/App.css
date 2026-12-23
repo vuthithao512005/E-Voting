@@ -1707,3 +1707,7 @@ td small { color: #625b6d !important; }
   .dashboard-shell .notification-item { min-height: 0; }
 }
 
+
+
+/* Trạng thái file đã chọn trong các khu vực nhập hàng loạt */
+.bulk-file-selected{display:flex;align-items:center;gap:8px;min-width:0;color:var(--ink);font-size:12px}.bulk-file-selected>span{min-width:0;overflow-wrap:anywhere}.bulk-file-remove{display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-size:20px;line-height:1;cursor:pointer}.bulk-file-remove:hover:not(:disabled){border-color:#dc6262;background:#fff1f1;color:#c33}.bulk-file-remove:disabled{opacity:.5;cursor:not-allowed}.rules-import-selected{display:flex;align-items:center;gap:8px;min-width:0}.rules-import-selected>span{min-width:0;overflow-wrap:anywhere}
