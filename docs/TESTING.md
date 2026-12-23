@@ -588,3 +588,16 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 - Nếu Backend chỉ nhận lưu lượng từ đúng một reverse proxy do bạn kiểm soát (ví dụ Nginx), có thể đặt `TRUST_PROXY_HOPS=1` để Express xác định IP client cho giới hạn đăng nhập theo IP.
 - Nếu có nhiều lớp proxy, chỉ khai báo đúng số lớp thực tế và bảo đảm Backend không thể bị truy cập trực tiếp từ Internet hoặc từ mạng không tin cậy. Không đặt `1` theo thói quen: cấu hình sai có thể cho phép giả mạo IP qua `X-Forwarded-For` hoặc làm giới hạn đăng nhập áp dụng nhầm cho toàn bộ người dùng.
 - `TRUST_PROXY_HOPS` chấp nhận số nguyên từ 0 đến 10; mặc định là 0. Kiểm thử cấu hình từ chối giá trị âm, vượt 10 hoặc không phải số.
+
+
+## Browser E2E — cập nhật hồ sơ sinh viên
+
+**Bằng chứng tự động:** CI run #51219555489 chạy Chromium với Backend và PostgreSQL thật, bao gồm các bước:
+
+1. Student mở mục Hồ sơ cá nhân và thay đổi họ tên/email.
+2. Trường họ tên bắt buộc được kiểm tra bằng native form validation.
+3. Gửi cập nhật qua `PATCH /api/auth/me/profile`; xác nhận HTTP 200 và nội dung phản hồi.
+4. Reload trình duyệt, xác nhận họ tên/email mới vẫn hiển thị từ dữ liệu đã lưu.
+5. Khôi phục hồ sơ seed sau kiểm thử để không để lại dữ liệu tạm.
+
+Kết quả: Browser E2E PASS trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763`. Bằng chứng này không thay thế nghiệm thu thủ công trên thiết bị vật lý hoặc trình duyệt ngoài Chromium.
