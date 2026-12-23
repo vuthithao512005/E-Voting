@@ -693,6 +693,36 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       { subject: student.id, expiresIn: "5m" }
     );
     const apiBaseUrl = new URL(voteUrl).origin;
+    // Use an election without votes to verify that an editable election can be updated.
+    const editableElection = await prisma.election.create({
+      data: {
+        title: "Editable Integration Election " + suffix,
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(editableElection.id);
+    // Verify that an administrator can update election information through the real API.
+    const editElectionResponse = await fetch(apiBaseUrl + "/api/elections/" + editableElection.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "Integration Election A Updated " + suffix,
+        description: "Updated through the administrator API",
+        electionType: "CLASS",
+        startAt: "2030-02-01T00:00:00.000Z",
+        endAt: "2030-02-02T00:00:00.000Z"
+      })
+    });
+    assert.equal(editElectionResponse.status, 200);
+    const editedElection = await prisma.election.findUniqueOrThrow({ where: { id: editableElection.id } });
+    assert.equal(editedElection.title, "Integration Election A Updated " + suffix);
+    assert.equal(editedElection.description, "Updated through the administrator API");
+    assert.equal(editedElection.electionType, "CLASS");
+    assert.equal(editedElection.startAt.toISOString(), "2030-02-01T00:00:00.000Z");
+    assert.equal(editedElection.endAt.toISOString(), "2030-02-02T00:00:00.000Z");
+
     const openingPassElection = await prisma.election.create({
       data: {
         title: "Opening Rules Pass " + suffix,
