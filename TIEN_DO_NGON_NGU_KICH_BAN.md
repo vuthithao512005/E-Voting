@@ -872,3 +872,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - CI Build and test verification run #51216454071 trên commit `e380386e73557434641141aa6dd0f48b50260e37` hoàn tất **7/7 job PASS**: Backend Node.js 22/24, Frontend Node.js 22/24, Blockchain, Audit Integration và Browser E2E.
 - Workflow kiểm tra khởi động GitHub Actions run #51216454062 cũng PASS.
 - PR #73 ở trạng thái `clean`, có thể merge về mặt kỹ thuật nhưng vẫn chưa merge. Không tăng phần trăm hoàn thành chỉ vì CI chạy lại thành công; chưa có bằng chứng deploy Sepolia, nghiệm thu staging/production hoặc kiểm thử thiết bị thực tế.
+
+
+## 3.79. Cấu hình IP client an toàn sau reverse proxy – 23/12/2026
+
+- Bổ sung `TRUST_PROXY_HOPS`, mặc định `0`, chỉ nhận số nguyên từ `0` đến `10`.
+- Express chỉ sử dụng số lớp reverse proxy do người vận hành khai báo; không tự động tin `X-Forwarded-For`.
+- Cập nhật `backend/.env.example` và `docs/TESTING.md`, nêu rõ chỉ đặt `1` khi Backend chỉ nhận lưu lượng qua đúng một proxy tin cậy và không thể bị truy cập vòng ngoài.
+- Bổ sung kiểm thử cấu hình mặc định, giá trị hợp lệ và các giá trị âm/vượt giới hạn/không phải số.
+- Mục tiêu: tránh giới hạn đăng nhập theo IP bị áp dụng nhầm cho tất cả người dùng sau Nginx, đồng thời không mở mặc định khả năng giả mạo IP.
+- Chưa ghi nhận CI cho thay đổi này cho đến khi các workflow trên commit mới nhất hoàn tất.
