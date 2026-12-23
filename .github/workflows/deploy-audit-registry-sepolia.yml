@@ -65,6 +65,13 @@ jobs:
               blockNumber: result.blockNumber
             }, null, 2));
           ' "$RUNNER_TEMP/audit-registry-sepolia.json"
+      - name: Independently verify Sepolia deployment against RPC
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          SEPOLIA_PRIVATE_KEY: ${{ secrets.SEPOLIA_PRIVATE_KEY }}
+          DEPLOYMENT_METADATA_PATH: ${{ runner.temp }}/audit-registry-sepolia.json
+          EXPECTED_CHAIN_ID: "11155111"
+        run: npx hardhat run scripts/verify-audit-registry-deployment.ts --network sepolia
       - uses: actions/upload-artifact@v4
         with:
           name: audit-registry-sepolia-deployment
