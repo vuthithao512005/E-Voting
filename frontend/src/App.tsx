@@ -80,6 +80,7 @@ function App() {
   const [quickSearch, setQuickSearch] = useState("");
   const [darkMode, setDarkMode] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [readNotificationKeys, setReadNotificationKeys] = useState<string[]>([]);
   const [englishMode, setEnglishMode] = useState(false);
   const [voteStatuses, setVoteStatuses] = useState<Record<string, { eligible: boolean; hasVoted: boolean }>>({});
   const [profileForm, setProfileForm] = useState({ fullName: "", email: "" });
@@ -119,6 +120,20 @@ function App() {
   const translate = (vi: string, en: string) => englishMode ? en : vi;
 
   useEffect(() => { if (user) setProfileForm({ fullName: user.fullName, email: user.email }); }, [user?.id, user?.fullName, user?.email]);
+
+  useEffect(() => {
+    if (!user) {
+      setReadNotificationKeys([]);
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(`evoting_read_notifications_${user.id}`);
+      const parsed = saved ? JSON.parse(saved) : [];
+      setReadNotificationKeys(Array.isArray(parsed) ? parsed.filter((key): key is string => typeof key === "string") : []);
+    } catch {
+      setReadNotificationKeys([]);
+    }
+  }, [user?.id]);
 
   // Cập nhật giao diện tại các mốc bắt đầu/kết thúc; mỗi mốc chỉ đồng bộ dữ liệu một lần.
   const handledElectionBoundaries = useRef(new Set<string>());
@@ -1192,6 +1207,7 @@ function App() {
       }
       return [];
     }).sort((a: any, b: any) => a.time - b.time).slice(0, 10);
+    const unreadNotificationCount = notificationItems.filter((item: any) => !readNotificationKeys.includes(`${item.id}:${item.kind}`)).length;
 
     return (
       <main className={`dashboard ${darkMode ? "theme-dark" : ""}`}>
@@ -1221,7 +1237,7 @@ function App() {
             <header className="app-navbar">
               <div className="quick-search"><span>⌕</span><input placeholder={isAdmin ? "Tìm trang, cuộc bầu cử, ứng viên, sinh viên..." : "Tìm cuộc bầu cử..."} value={quickSearch} onChange={(e) => { setQuickSearch(e.target.value); if (actionError === "Không tìm thấy kết quả phù hợp.") setActionError(""); }} onKeyDown={(e) => { if (e.key !== "Enter") return; const query = quickSearch.trim().toLocaleLowerCase("vi"); if (!query) return; const pages = isAdmin ? ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Lớp học", "Báo cáo", "Quản lý Rules"] : ["Tổng quan", "Cuộc bầu cử", "Lá phiếu", "Lịch sử bỏ phiếu", "Hồ sơ cá nhân"]; const page = pages.find((item) => item.toLocaleLowerCase("vi").includes(query)); if (page) { setActiveSection(page); setActionError(""); return; } const election = elections.find((item) => String(item.title || "").toLocaleLowerCase("vi").includes(query)); if (election) { setActiveSection("Cuộc bầu cử"); setSelectedElectionId(election.id); setActionError(""); return; } if (isAdmin) { const candidateElection = elections.find((item) => item.candidates?.some((candidate:any) => [candidate.fullName,candidate.candidateCode].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query)))); if (candidateElection) { setActiveSection("Ứng viên"); setSelectedElectionId(candidateElection.id); setActionError(""); return; } const student = students.find((item) => [item.fullName,item.studentCode,item.email].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query))); if (student) { setActiveSection("Sinh viên"); setActionError(""); return; } } setActionError("Không tìm thấy kết quả phù hợp."); }} /></div>
               <div className="navbar-actions">
-                <button className="navbar-tool notification-trigger" type="button" aria-label="Thông báo" title="Thông báo" aria-expanded={showNotifications} onClick={() => setShowNotifications(!showNotifications)}>🔔{notificationItems.length > 0 && <span className="notification-count">{notificationItems.length > 9 ? "9+" : notificationItems.length}</span>}</button>
+                <button className="navbar-tool notification-trigger" type="button" aria-label="Thông báo" title="Thông báo" aria-expanded={showNotifications} onClick={() => { if (!showNotifications && notificationItems.length > 0) { const keys = notificationItems.map((item: any) => `${item.id}:${item.kind}`); setReadNotificationKeys(current => { const next = [...new Set([...current, ...keys])]; localStorage.setItem(`evoting_read_notifications_${user.id}`, JSON.stringify(next)); return next; }); } setShowNotifications(!showNotifications); }}>🔔{unreadNotificationCount > 0 && <span className="notification-count">{unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}</span>}</button>
                 <button className="navbar-tool language-tool" type="button" onClick={() => setEnglishMode(!englishMode)} title={englishMode ? "Switch to Vietnamese" : "Switch to English"}>{englishMode ? "EN" : "VI"}</button>
                 <button className="navbar-tool" type="button" aria-label="Đổi giao diện sáng tối" title={darkMode ? "Chế độ sáng" : "Chế độ tối"} onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</button>
                 <span className="role-badge">{isAdmin ? "QUẢN TRỊ VIÊN" : (englishMode ? "STUDENT" : "SINH VIÊN")}</span>
