@@ -14,8 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Kiểm tra cú pháp toàn bộ workflow
-        uses: reviewdog/action-actionlint@v1
+      - name: Cài đặt Go
+        uses: actions/setup-go@v6
         with:
-          reporter: local
-          fail_level: none
+          go-version: "1.27"
+      - name: Kiểm tra cú pháp các tệp workflow
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 -color
