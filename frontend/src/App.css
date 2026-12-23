@@ -1585,3 +1585,127 @@ td small { color: #625b6d !important; }
     font-size: 12px;
   }
 }
+
+
+/* Sua do tuong phan bang thong bao sinh vien */
+.dashboard-shell .notification-popover {
+  width: min(480px, calc(100vw - 28px));
+  max-height: min(78vh, 680px);
+  overflow-x: hidden;
+  background: #ffffff !important;
+  color: #29253b !important;
+}
+.dashboard-shell .notification-popover-heading {
+  background: #ffffff !important;
+  border-bottom-color: #e8e5f0 !important;
+}
+.dashboard-shell .notification-popover-heading strong,
+.dashboard-shell .notification-item strong,
+.dashboard-shell .notification-empty strong {
+  color: #29253b !important;
+}
+.dashboard-shell .notification-popover-heading small,
+.dashboard-shell .notification-summary,
+.dashboard-shell .notification-item small,
+.dashboard-shell .notification-item time,
+.dashboard-shell .notification-popover .notification-footnote,
+.dashboard-shell .notification-empty p {
+  color: #625d70 !important;
+}
+.dashboard-shell .notification-summary {
+  font-size: 11px;
+  padding: 14px 18px 9px;
+}
+.dashboard-shell .notification-list {
+  gap: 10px;
+  padding: 8px 14px 16px;
+}
+.dashboard-shell .notification-item,
+.dashboard-shell .notification-item.notification-item-open,
+.dashboard-shell .notification-item.notification-item-done,
+.dashboard-shell .notification-item.notification-item-closed,
+.dashboard-shell .notification-item.notification-item-upcoming {
+  min-height: 94px;
+  align-items: flex-start;
+  padding: 15px 13px;
+  border: 1px solid #e4e1ec !important;
+  border-radius: 12px;
+  background: #ffffff !important;
+  color: #29253b !important;
+  box-shadow: 0 2px 8px rgba(35, 29, 61, .045);
+}
+.dashboard-shell .notification-item:hover {
+  background: #f7f6fc !important;
+  border-color: #a69cf5 !important;
+}
+.dashboard-shell .notification-item-content { gap: 7px; }
+.dashboard-shell .notification-item-top { flex-wrap: wrap; }
+.dashboard-shell .notification-item strong {
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.45;
+}
+.dashboard-shell .notification-item small {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.dashboard-shell .notification-item time {
+  font-size: 11px;
+  line-height: 1.45;
+}
+.dashboard-shell .notification-label {
+  font-size: 10px;
+  padding: 5px 8px;
+}
+.dashboard-shell .notification-chevron { color: #625d70 !important; }
+.dashboard-shell .notification-popover .notification-footnote {
+  background: #ffffff !important;
+  border-top-color: #e8e5f0 !important;
+  font-size: 11px;
+}
+.theme-dark .dashboard-shell .notification-popover,
+.theme-dark .dashboard-shell .notification-popover-heading {
+  background: #29283b !important;
+  color: #f5f3ff !important;
+  border-color: #4c4964 !important;
+}
+.theme-dark .dashboard-shell .notification-popover-heading strong,
+.theme-dark .dashboard-shell .notification-item strong,
+.theme-dark .dashboard-shell .notification-empty strong {
+  color: #ffffff !important;
+}
+.theme-dark .dashboard-shell .notification-popover-heading small,
+.theme-dark .dashboard-shell .notification-summary,
+.theme-dark .dashboard-shell .notification-item small,
+.theme-dark .dashboard-shell .notification-item time,
+.theme-dark .dashboard-shell .notification-popover .notification-footnote,
+.theme-dark .dashboard-shell .notification-empty p,
+.theme-dark .dashboard-shell .notification-chevron {
+  color: #d5d1e5 !important;
+}
+.theme-dark .dashboard-shell .notification-item,
+.theme-dark .dashboard-shell .notification-item.notification-item-open,
+.theme-dark .dashboard-shell .notification-item.notification-item-done,
+.theme-dark .dashboard-shell .notification-item.notification-item-closed,
+.theme-dark .dashboard-shell .notification-item.notification-item-upcoming {
+  background: #343249 !important;
+  border-color: #55516f !important;
+  color: #ffffff !important;
+}
+.theme-dark .dashboard-shell .notification-item:hover {
+  background: #403d5b !important;
+  border-color: #9187ef !important;
+}
+.theme-dark .dashboard-shell .notification-popover .notification-footnote {
+  background: #29283b !important;
+  border-top-color: #4c4964 !important;
+}
+@media (max-width: 520px) {
+  .dashboard-shell .notification-popover {
+    right: 0;
+    width: min(420px, calc(100vw - 18px));
+    max-height: min(78vh, 640px);
+  }
+  .dashboard-shell .notification-item-top { flex-direction: column; gap: 6px; }
+  .dashboard-shell .notification-item { min-height: 0; }
+}
