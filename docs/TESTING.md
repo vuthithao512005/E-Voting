@@ -580,3 +580,11 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 | BACKUP-CHECKSUM-03 | Thiếu hoặc sai định dạng sidecar checksum | Restore bị từ chối | Có unit test |
 | BACKUP-CHECKSUM-04 | Xóa backup quá hạn | Xóa cả `.dump` và sidecar tương ứng | Có unit test |
 | BACKUP-CHECKSUM-05 | CI thử restore một bản dump đã bị sửa rồi restore bản gốc | Bản bị sửa bị từ chối trước `pg_restore`; bản gốc restore được vào DB tạm | CI Backend |
+
+
+## Cấu hình reverse proxy và giới hạn đăng nhập
+
+- Backend mặc định đặt `TRUST_PROXY_HOPS=0`, tức không tin các header chuyển tiếp IP do proxy gửi.
+- Nếu Backend chỉ nhận lưu lượng từ đúng một reverse proxy do bạn kiểm soát (ví dụ Nginx), có thể đặt `TRUST_PROXY_HOPS=1` để Express xác định IP client cho giới hạn đăng nhập theo IP.
+- Nếu có nhiều lớp proxy, chỉ khai báo đúng số lớp thực tế và bảo đảm Backend không thể bị truy cập trực tiếp từ Internet hoặc từ mạng không tin cậy. Không đặt `1` theo thói quen: cấu hình sai có thể cho phép giả mạo IP qua `X-Forwarded-For` hoặc làm giới hạn đăng nhập áp dụng nhầm cho toàn bộ người dùng.
+- `TRUST_PROXY_HOPS` chấp nhận số nguyên từ 0 đến 10; mặc định là 0. Kiểm thử cấu hình từ chối giá trị âm, vượt 10 hoặc không phải số.
