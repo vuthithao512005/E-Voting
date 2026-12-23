@@ -6,7 +6,7 @@
 
 ## 1. Tổng quan tiến độ
 
-**Tiến độ tổng thể ước tính: 95,875% (làm tròn: 96%)** (trung bình tỷ lệ 8 giai đoạn: 92%, 99%, 98%, 98%, 99%, 95%, 87%, 99%). Mức tăng dựa trên gia cố kiểm tra receipt/chain/address/owner và CI xác nhận metadata deploy local; không lấy số lần chạy CI làm tỷ lệ hoàn thành. Đây là ước lượng khối lượng dự án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production.
+**Tiến độ tổng thể ước tính: 95,875% (làm tròn: 96%)** (trung bình tỷ lệ 8 giai đoạn: 92%, 99%, 98%, 98%, 99%, 95%, 87%, 99%). Mức tăng dựa trên gia cố kiểm tra receipt/chain/address/owner và CI xác nhận metadata deploy local; không lấy số lần chạy CI làm tỷ lệ hoàn thành. Đây là ước lượng khối lượng dự án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production. Bằng chứng CI mới nhất: PR run #725 trên commit `e7ee5697a6d2835011995215c934d8d172746eb7` PASS 7/7 job; workflow rà soát cú pháp `actionlint` cũng PASS. Tỷ lệ tổng thể giữ nguyên 95,875% vì lượt CI xác nhận chất lượng các hạng mục đã triển khai, không tự làm tăng khối lượng chức năng; các đầu việc testnet, production, KMS/HSM, kiểm thử thiết bị và nghiệm thu vẫn còn.
 
 | STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm | Chi tiết nhiệm vụ |
 |---|---|---|---:|---|---|
