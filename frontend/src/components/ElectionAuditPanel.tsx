@@ -74,14 +74,14 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
     }
   }, [token, electionId]);
 
-  useEffec() => {
+  useEffect(() => {
     currentElectionId.current = electionId;
     refreshRequestId.current += 1;
     setAnchor(null);
     setVerification(null);
     setMessage("");
     void refresh();
-  };
+  }, [refresh, electionId]);
 
   async function runAction(action: "anchor" | "reconcile" | "verify") {
     if (!token || !electionId) return;
