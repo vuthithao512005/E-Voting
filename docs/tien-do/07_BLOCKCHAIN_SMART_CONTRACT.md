@@ -249,3 +249,10 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 Workflow build contract, đặt `EXPECTED_CHAIN_ID=11155111` và từ chối deploy trước khi gửi transaction nếu RPC không phải Sepolia. Sau deploy, workflow kiểm tra chain ID, contract address và runtime code hash rồi lưu metadata JSON thành artifact. Chỉ deploy Audit Registry commitment; không deploy prototype ballot `EVoting.sol`.
 
 **Trạng thái:** workflow đã được thêm nhưng chưa chạy Sepolia vì cần Environment secrets và phê duyệt từ chủ repository. Không ghi nhận testnet là hoàn thành cho đến khi có transaction hash, block number, contract address và xác minh Backend reader/publisher trên Sepolia.
+
+### Gia cố xác nhận kết quả deploy Audit Registry
+
+- Deployment script yêu cầu deployment transaction tồn tại và receipt phải có trạng thái thành công (status = 1); không chỉ dựa vào việc contract trả về địa chỉ.
+- Đối chiếu địa chỉ contract trong receipt với địa chỉ instance, đọc lại chain ID sau deploy, kiểm tra runtime bytecode và xác nhận owner trùng deployer.
+- Metadata xuất ra có transaction hash, receipt status và block number; workflow Sepolia kiểm tra định dạng địa chỉ deployer/owner, owner match, receipt thành công và các trường metadata trước khi upload artifact.
+- CI triển khai trên Hardhat local và xác minh metadata; đây không phải bằng chứng đã deploy lên Sepolia. Việc chạy Sepolia vẫn cần Environment secrets và phê duyệt thủ công.
