@@ -179,7 +179,7 @@ try {
   const electionForm = adminPage.locator("form.election-form");
   await electionForm.waitFor({ state: "visible" });
 
-  const startAt = new Date(Date.now() + 60 * 60_000);
+  const startAt = new Date(Date.now() - 60 * 60_000);
   const endAt = new Date(Date.now() + 2 * 60 * 60_000);
   await electionForm.getByLabel("Tên cuộc bầu cử").fill("Browser E2E Admin Created Election");
   await electionForm.getByLabel("Mô tả").fill("Kiểm thử tạo cuộc bầu cử qua giao diện Admin.");
