@@ -202,7 +202,7 @@ try {
   adminCreatedElectionId = createdElection.id;
   assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
 
-  const adminElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  const adminElectionRow = adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" });
   const openElectionResponsePromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections/" + createdElection.id + "/status" &&
     response.request().method() === "PATCH"
