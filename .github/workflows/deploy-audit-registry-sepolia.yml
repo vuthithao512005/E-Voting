@@ -50,7 +50,11 @@ jobs:
             if (result.chainId !== "11155111") throw new Error("Deployment did not target Sepolia.");
             if (!/^0x[a-fA-F0-9]{40}$/.test(result.contractAddress)) throw new Error("Invalid deployed contract address.");
             if (!/^0x[a-fA-F0-9]{64}$/.test(result.runtimeCodeHash)) throw new Error("Invalid runtime code hash.");
+            if (!/^0x[a-fA-F0-9]{40}$/.test(result.deployer || "")) throw new Error("Invalid deployer address.");
+            if (!/^0x[a-fA-F0-9]{40}$/.test(result.owner || "")) throw new Error("Invalid contract owner address.");
+            if (result.owner.toLowerCase() !== result.deployer.toLowerCase()) throw new Error("Unexpected contract owner.");
             if (!/^0x[a-fA-F0-9]{64}$/.test(result.transactionHash || "")) throw new Error("Missing deployment transaction hash.");
+            if (result.receiptStatus !== 1) throw new Error("Deployment transaction was not successful.");
             if (!Number.isSafeInteger(result.blockNumber) || result.blockNumber < 0) throw new Error("Invalid deployment block number.");
             console.log(JSON.stringify({
               contract: result.contract,
