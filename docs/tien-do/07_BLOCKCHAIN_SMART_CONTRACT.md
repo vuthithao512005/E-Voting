@@ -269,3 +269,10 @@ Workflow build contract, đặt `EXPECTED_CHAIN_ID=11155111` và từ chối dep
 - Bổ sung test cho luồng xoay vòng publisher: chỉ owner hiện tại được đề cử, đề cử mới thay thế đề cử cũ và nominee cũ không thể nhận quyền sau khi bị thay thế.
 - Workflow build được chỉnh để deployment EVoting và ElectionAuditRegistry dùng cùng Hardhat JSON-RPC node; verifier yêu cầu metadata ghi nhận receipt thành công và tự đối chiếu receipt, sender, contract address, block, runtime code hash và owner qua RPC.
 - CI PR #721 ngày 23/12/2026 PASS 7/7 job: Blockchain, Frontend Node 22/24, Backend Node 22/24, Audit Integration và Browser E2E. Job Blockchain xác minh deployment trên RPC dùng chung; Audit Integration và Browser E2E đều chạy với Hardhat local/PostgreSQL dùng một lần. Đây là bằng chứng CI local, không phải triển khai Sepolia/testnet.
+
+
+## Kiểm tra chain ID của Audit Registry
+
+- Script deploy và verifier yêu cầu `EXPECTED_CHAIN_ID` là số nguyên dương; từ chối giá trị rỗng, sai định dạng hoặc bằng 0.
+- Trước khi xác nhận deployment metadata, verifier tiếp tục đối chiếu chain ID cấu hình với chain ID thực tế đọc từ RPC.
+- CI local Hardhat kiểm tra các trường hợp chain ID sai/0 và xác minh receipt, địa chỉ contract, runtime code hash, owner. Đây không phải bằng chứng deploy Sepolia.
