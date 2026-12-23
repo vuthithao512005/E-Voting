@@ -1168,6 +1168,7 @@ function App() {
             {isAdmin ? <>
               <div className="sidebar-caption">{englishMode ? "SYSTEM ADMINISTRATION" : "QUẢN TRỊ HỆ THỐNG"}</div>
               <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> {englishMode ? "Elections" : "Cuộc bầu cử"}</button>
+              <button className={`side-link ${activeSection === "Ứng viên" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>♙</span> {englishMode ? "Candidates" : "Ứng viên"}</button>
                             <button className={`side-link ${activeSection === "Sinh viên" ? "active" : ""}`} onClick={() => setActiveSection("Sinh viên")}><span>♧</span> {englishMode ? "Students" : "Sinh viên"}</button>
               <button className={`side-link ${activeSection === "Lớp học" ? "active" : ""}`} onClick={() => setActiveSection("Lớp học")}><span>▦</span> Lớp học</button>
               <button className={`side-link ${activeSection === "Báo cáo" ? "active" : ""}`} onClick={() => setActiveSection("Báo cáo")}><span>▤</span> {englishMode ? "Reports & analytics" : "Báo cáo & thống kê"}</button>
