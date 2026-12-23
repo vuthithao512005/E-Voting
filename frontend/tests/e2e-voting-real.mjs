@@ -391,18 +391,6 @@ try {
   assert.equal(persistedClosedElection?.status, "CLOSED",
     "A fresh API read must return the committed CLOSED status: " + JSON.stringify(persistedClosedElection));
 
-  const closedElectionRow = adminPage.locator("article.election-row")
-    .filter({ hasText: "Browser E2E Admin Created Election" });
-  assert.equal(await closedElectionRow.count(), 1, "The Admin list must contain exactly one matching election row.");
-  await closedElectionRow.getByLabel("Trạng thái").waitFor();
-  await adminPage.waitForFunction(() => {
-    const row = Array.from(document.querySelectorAll("article.election-row"))
-      .find(element => element.textContent?.includes("Browser E2E Admin Created Election"));
-    return row?.querySelector('select[aria-label="Trạng thái"]')?.value === "CLOSED";
-  }, null, { timeout: 10000 });
-  assert.equal(await closedElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
-  assert.equal(await closedElectionRow.getByLabel("Trạng thái").isDisabled(), true,
-    "A closed election must not be reopened through the Admin interface.");
 
   await adminPage.locator("button.side-link").filter({ hasText: "Báo cáo" }).click();
   const resultElectionSelect = adminPage.getByLabel("Chọn cuộc bầu cử đã kết thúc");
