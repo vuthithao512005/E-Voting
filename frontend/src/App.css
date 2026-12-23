@@ -1699,3 +1699,5 @@ td small { color: #625b6d !important; }
   .dashboard-shell .notification-item-top { flex-direction: column; gap: 6px; }
   .dashboard-shell .notification-item { min-height: 0; }
 }
+
+.election-admin-card-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.election-admin-image{width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
