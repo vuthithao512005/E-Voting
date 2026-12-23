@@ -910,3 +910,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Bảo đảm nhiều tín hiệu dừng liên tiếp không chạy lặp quy trình đóng/ngắt database.
 - Thêm 4 kiểm thử cho đóng bình thường, tín hiệu trùng, lỗi đóng/ngắt database, timeout và cấu hình timeout không hợp lệ.
 - Chưa tăng phần trăm tổng thể trước khi CI xác nhận mã nguồn mới.
+
+## 3.83. Kiểm thử mở cuộc bầu cử trực tiếp trên giao diện Admin – 23/12/2026
+
+- Phát hiện Browser E2E trước đó tạo cuộc bầu cử qua giao diện nhưng chuyển trạng thái DRAFT → OPEN bằng HTTP request trực tiếp từ test, chưa mô phỏng thao tác người quản trị.
+- Chỉnh `frontend/tests/e2e-voting-real.mjs`: Admin chọn trạng thái OPEN trên dropdown **Trạng thái** của đúng cuộc bầu cử vừa tạo; test chờ PATCH thật, xác nhận HTTP 200, trạng thái OPEN hiển thị trên giao diện và snapshot cử tri đã khóa.
+- Cập nhật `docs/TESTING.md` để phân biệt thao tác UI với kiểm tra API trực tiếp.
+- Đây là tăng độ trung thực của kiểm thử E2E, không thay đổi nghiệp vụ Backend và không tự tăng tỷ lệ hoàn thành.
+- Commit kiểm thử: `452acb94079eed2b53b843cf5b8a0e029e9bdc9a`; CI trên commit này cần hoàn tất trước khi xác nhận PASS.
