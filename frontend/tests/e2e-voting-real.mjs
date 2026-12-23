@@ -5,6 +5,12 @@ const baseUrl = "http://127.0.0.1:5173";
 const apiUrl = "http://127.0.0.1:3000";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
+let studentHistoryRequestCount = 0;
+page.on("request", request => {
+  if (request.url() === apiUrl + "/api/elections/my/participations" && request.method() === "GET") {
+    studentHistoryRequestCount++;
+  }
+});
 let studentToken = "";
 let adminToken = "";
 let adminCreatedElectionId = "";
@@ -250,12 +256,24 @@ try {
   await page.getByRole("button", { name: /Lá phiếu của tôi/ }).click();
   const election = page.locator(".voting-election-card").filter({ hasText: "Browser E2E Admin Created Election" });
   await election.waitFor({ state: "visible", timeout: 15000 });
+  assert.equal(studentHistoryRequestCount, 0,
+    "Opening the Student ballot page must not load vote history.");
+  const refreshElectionsPromise = page.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections" && response.request().method() === "GET"
+  );
+  await page.getByRole("button", { name: "↻ Làm mới trạng thái" }).click();
+  const refreshElectionsResponse = await refreshElectionsPromise;
+  assert.equal(refreshElectionsResponse.status(), 200);
+  assert.equal(studentHistoryRequestCount, 0,
+    "Refreshing ballot status must not request vote history.");
   await election.getByRole("button", { name: "Xem ứng viên và bỏ phiếu" }).click();
   await election.getByRole("button", { name: /Candidate Browser E2E/ }).click();
 
   page.once("dialog", dialog => dialog.accept());
   await election.getByRole("button", { name: "Xác nhận bỏ phiếu" }).click();
   await page.getByText("Bỏ phiếu thành công. Phiếu của bạn đã được ghi nhận.").waitFor({ timeout: 15000 });
+  assert.equal(studentHistoryRequestCount, 0,
+    "A successful vote must not eagerly load history while the Student remains on the ballot page.");
   const receiptDialog = page.getByRole("dialog", { name: "Ghi nhận bỏ phiếu thành công" });
   await receiptDialog.getByText("Mã biên nhận", { exact: true }).waitFor({ timeout: 15000 });
 
@@ -285,7 +303,15 @@ try {
   await receiptDialog.getByRole("button", { name: "Hoàn tất", exact: true }).click();
   await receiptDialog.waitFor({ state: "hidden", timeout: 5000 });
 
+  const historyPageResponsePromise = page.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections/my/participations" && response.request().method() === "GET"
+  );
   await page.getByRole("button", { name: "Lịch sử bỏ phiếu" }).click();
+  const historyPageResponse = await historyPageResponsePromise;
+  assert.equal(historyPageResponse.status(), 200,
+    "Opening the history page must load the participation history.");
+  assert.equal(studentHistoryRequestCount, 1,
+    "History must be loaded once when the Student opens its page.");
   await page.getByText("Browser E2E Admin Created Election").waitFor({ timeout: 15000 });
   await page.getByText(receipt.receiptId).waitFor();
 
