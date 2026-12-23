@@ -19,6 +19,8 @@ function getElectionId(req: import("express").Request): string | null {
 const electionSchema = z.object({
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(5000).optional(),
+  electionType: z.enum(["CLASS", "YOUTH_UNION", "STUDENT_ASSOCIATION", "UNIVERSITY", "CLUB", "OTHER"]).optional(),
+  imageUrl: z.string().trim().url().max(2048).nullable().optional(),
   startAt: z.string().datetime({ offset: true }),
   endAt: z.string().datetime({ offset: true }),
   candidates: z.array(z.object({
@@ -97,6 +99,8 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
       data: {
         title: electionData.title,
         description: electionData.description,
+        electionType: electionData.electionType ?? "OTHER",
+        imageUrl: electionData.imageUrl || null,
         startAt,
         endAt,
         createdById: req.user!.id
@@ -190,6 +194,8 @@ router.patch("/:id", authenticate, requireAdmin, async (req, res) => {
   const schema = z.object({
     title: z.string().trim().min(3).max(200).optional(),
     description: z.string().trim().max(5000).nullable().optional(),
+    electionType: z.enum(["CLASS", "YOUTH_UNION", "STUDENT_ASSOCIATION", "UNIVERSITY", "CLUB", "OTHER"]).optional(),
+    imageUrl: z.string().trim().url().max(2048).nullable().optional(),
     startAt: z.string().datetime({ offset: true }).optional(),
     endAt: z.string().datetime({ offset: true }).optional()
   }).refine(data => Object.keys(data).length > 0, { message: "Cần cung cấp thông tin cần cập nhật." });
@@ -206,6 +212,8 @@ router.patch("/:id", authenticate, requireAdmin, async (req, res) => {
     const election = await tx.election.update({ where: { id: electionId }, data: {
       ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
       ...(parsed.data.description !== undefined ? { description: parsed.data.description || null } : {}),
+      ...(parsed.data.electionType !== undefined ? { electionType: parsed.data.electionType } : {}),
+      ...(parsed.data.imageUrl !== undefined ? { imageUrl: parsed.data.imageUrl || null } : {}),
       ...(parsed.data.startAt !== undefined ? { startAt } : {}),
       ...(parsed.data.endAt !== undefined ? { endAt } : {})
     }});
