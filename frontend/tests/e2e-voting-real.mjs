@@ -342,6 +342,7 @@ try {
     response.url() === apiUrl + "/api/elections/" + adminCreatedElectionId + "/status" &&
     response.request().method() === "PATCH"
   );
+  adminPage.once("dialog", dialog => dialog.accept());
   await adminElectionRow.getByLabel("Trạng thái").selectOption("CLOSED");
   const closeResponse = await closeResponsePromise;
   assert.equal(closeResponse.status(), 200, "Admin UI must close the election after voting.");
