@@ -495,7 +495,7 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 
 ### UI-RESPONSIVE-01 — Admin/Student trên điện thoại 390px
 - Đăng nhập bằng mock API; mở từng mục menu theo vai trò.
-- Kỳ vọng: không có horizontal overflow ở document/body; chuyển chế độ tối và English không làm tràn layout.
+- Kỳ vọng: không có horizontal overflow ở document/body; chuyển chế độ tối không làm tràn layout.
 
 ### UI-RESPONSIVE-02 — Admin/Student trên tablet 768px
 - Lặp lại điều hướng và kiểm tra chiều rộng document/body.
@@ -503,9 +503,9 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 
 ### UI-RESPONSIVE-03 — Admin/Student trên desktop 1280px
 - Xác nhận layout desktop và các menu hiện đủ.
-- Kỳ vọng: điều hướng, dark mode và VI/EN hoạt động; không tràn ngang.
+- Kỳ vọng: điều hướng và dark mode hoạt động; không tràn ngang; không còn nút chuyển ngôn ngữ.
 
-**Trạng thái:** CI #611 PASS 5/5; Browser E2E xác nhận responsive matrix 390/768/1280px cho ADMIN/STUDENT, dark mode, English và không tràn ngang.
+**Trạng thái:** CI #611 PASS 5/5; Browser E2E xác nhận responsive matrix 390/768/1280px cho ADMIN/STUDENT trên Chromium, Firefox và WebKit, dark mode và không tràn ngang; giao diện chỉ dùng tiếng Việt.
 
 
 ### SECURITY-HEADERS-01 — API response headers
