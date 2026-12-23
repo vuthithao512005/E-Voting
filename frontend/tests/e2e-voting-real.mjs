@@ -266,6 +266,17 @@ try {
   assert.equal(refreshElectionsResponse.status(), 200);
   assert.equal(studentHistoryRequestCount, 0,
     "Refreshing ballot status must not request vote history.");
+
+  const periodicElectionRefreshPromise = page.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections" && response.request().method() === "GET",
+    { timeout: 20_000 }
+  );
+  const periodicElectionRefresh = await periodicElectionRefreshPromise;
+  assert.equal(periodicElectionRefresh.status(), 200,
+    "The Student interface must periodically synchronize election status with the scheduler.");
+  assert.equal(studentHistoryRequestCount, 0,
+    "Periodic election synchronization must not load vote history.");
+
   await election.getByRole("button", { name: "Xem ứng viên và bỏ phiếu" }).click();
   await election.getByRole("button", { name: /Candidate Browser E2E/ }).click();
 
