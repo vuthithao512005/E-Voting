@@ -58,15 +58,15 @@ async function runRole(role, viewportWidth) {
 
   const bodyText = await page.locator("body").innerText();
   assert.match(bodyText, /E-VOTING/);
-  assert.match(bodyText, /Tổng quan|Overview/);
+  assert.match(bodyText, /Tổng quan/);
+  assert.doesNotMatch(bodyText, /Overview|Switch to English|Switch to Vietnamese/);
+  await page.locator('button[title="Switch to English"], button[title="Switch to Vietnamese"]').waitFor({ state: "detached" });
 
   await page.getByRole("button", { name: "Đổi giao diện sáng tối" }).click();
   assert.ok(await page.locator("main.dashboard").evaluate(element => element.classList.contains("theme-dark")));
-  await page.locator('button[title="Switch to English"]').click();
-  await page.locator('button[title="Switch to Vietnamese"]').waitFor({ state: "visible" });
-  await assertNoHorizontalOverflow("theme and language toggles");
+  await assertNoHorizontalOverflow("theme toggle");
 
-  console.log(`PASS ${browserName}: responsive navigation ${role} at ${viewportWidth}px, dark mode, English mode, no horizontal overflow`);
+  console.log(`PASS ${browserName}: responsive navigation ${role} at ${viewportWidth}px, Vietnamese-only interface, dark mode, no horizontal overflow`);
   await page.close();
 }
 
