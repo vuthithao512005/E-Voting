@@ -1,7 +1,11 @@
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import assert from "node:assert/strict";
 
-const browser = await chromium.launch({ headless: true });
+const browserName = process.env.PLAYWRIGHT_BROWSER || "chromium";
+const browserTypes = { chromium, firefox, webkit };
+const browserType = browserTypes[browserName];
+if (!browserType) throw new Error(`Unsupported PLAYWRIGHT_BROWSER: ${browserName}`);
+const browser = await browserType.launch({ headless: true });
 const failures = [];
 
 async function runRole(role, viewportWidth) {
@@ -62,7 +66,7 @@ async function runRole(role, viewportWidth) {
   await page.locator('button[title="Switch to Vietnamese"]').waitFor({ state: "visible" });
   await assertNoHorizontalOverflow("theme and language toggles");
 
-  console.log(`PASS responsive browser navigation: ${role} at ${viewportWidth}px, dark mode, English mode, no horizontal overflow`);
+  console.log(`PASS ${browserName}: responsive navigation ${role} at ${viewportWidth}px, dark mode, English mode, no horizontal overflow`);
   await page.close();
 }
 
