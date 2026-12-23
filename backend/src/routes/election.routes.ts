@@ -233,7 +233,7 @@ router.patch("/:id", authenticate, requireAdmin, async (req, res) => {
       ...(parsed.data.endAt !== undefined ? { endAt } : {})
     }});
     return { election };
-  }, { isolationLevel: "Serializable" });
+  });
   if ("error" in result) {
     if (result.error === "NOT_FOUND") return res.status(404).json({ message: "Không tìm thấy cuộc bầu cử." });
     if (result.error === "INVALID_TIME") return res.status(400).json({ message: "Thời gian kết thúc phải sau thời gian bắt đầu." });
