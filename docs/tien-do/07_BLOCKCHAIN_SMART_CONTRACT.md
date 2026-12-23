@@ -264,3 +264,5 @@ Workflow build contract, đặt `EXPECTED_CHAIN_ID=11155111` và từ chối dep
 - CI dùng một Hardhat JSON-RPC node dùng một lần để deploy rồi xác minh ở tiến trình riêng; workflow Sepolia chạy cùng verifier sau bước deploy và trước khi lưu artifact.
 - Lần chạy CI đầu tiên phát hiện sai khác do Hardhat simulated network bị tạo mới giữa hai tiến trình; đã chuyển kiểm thử local sang RPC node dùng chung để tránh xác minh nhầm một chain rỗng. Chờ CI trên commit sửa lỗi xác nhận lại.
 - Kiểm thử Sepolia thực tế vẫn chưa được thực hiện; cần Environment secrets và phê duyệt thủ công.
+- Bổ sung test cho luồng xoay vòng publisher: chỉ owner hiện tại được đề cử, đề cử mới thay thế đề cử cũ và nominee cũ không thể nhận quyền sau khi bị thay thế.
+- Workflow build được chỉnh để deployment EVoting và ElectionAuditRegistry dùng cùng Hardhat JSON-RPC node; verifier cũng yêu cầu metadata ghi nhận receipt thành công. Cần một lượt CI PR có job thực thi để xác nhận các thay đổi mới.
