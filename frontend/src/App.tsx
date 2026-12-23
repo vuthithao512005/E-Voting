@@ -132,9 +132,14 @@ function App() {
       .sort((a, b) => a - b)[0];
 
     if (!nextBoundary) return;
-    const timer = window.setTimeout(() => setClockNow(Date.now()), Math.max(0, nextBoundary - now) + 250);
+    const timer = window.setTimeout(() => {
+      setClockNow(Date.now());
+      // Chỉ đồng bộ dữ liệu một lần khi chạm mốc bắt đầu/kết thúc, không tải lặp theo chu kỳ.
+      const token = sessionStorage.getItem("evoting_token");
+      if (user?.role === "STUDENT" && token) void loadElections(token);
+    }, Math.max(0, nextBoundary - now) + 250);
     return () => window.clearTimeout(timer);
-  }, [elections, clockNow]);
+  }, [elections, clockNow, user?.role]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
