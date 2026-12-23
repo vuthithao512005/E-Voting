@@ -895,11 +895,19 @@ function App() {
     }
   }
   useEffect(() => {
-    if (user?.role === "ADMIN") loadDashboardData();
-    else if (user?.role === "STUDENT") {
-      const token = sessionStorage.getItem("evoting_token");
-      if (token) loadElections(token);
+    if (user?.role === "ADMIN") {
+      loadDashboardData();
+      return;
     }
+    if (user?.role !== "STUDENT") return;
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) return;
+    void loadElections(token);
+    // Keep the notification list synchronized with automatic election opening/closing.
+    const refreshTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadElections(token);
+    }, 15_000);
+    return () => window.clearInterval(refreshTimer);
   }, [user?.id]);
 
   useEffect(() => {
@@ -1148,16 +1156,16 @@ function App() {
       const endAt = new Date(election.endAt).getTime();
       const status = voteStatuses[election.id];
       if (election.status === "CLOSED" || endAt <= clockNow) {
-        return [{ id: election.id, title: election.title, message: status?.hasVoted ? "Bạn đã tham gia. Cuộc bầu cử đã kết thúc." : "Cuộc bầu cử đã kết thúc.", kind: "closed", time: endAt }];
+        return [{ id: election.id, title: election.title, message: status?.hasVoted ? "Bạn đã bỏ phiếu. Cuộc bầu cử đã kết thúc." : "Cuộc bầu cử đã kết thúc.", kind: "closed", label: "Đã kết thúc", time: endAt, timeLabel: "Kết thúc lúc " + new Date(endAt).toLocaleString("vi-VN") }];
       }
       if (election.status === "OPEN" && startAt <= clockNow && endAt > clockNow) {
-        return [{ id: election.id, title: election.title, message: status?.hasVoted ? "Bạn đã bỏ phiếu thành công." : "Cuộc bầu cử đang mở, hãy tham gia trước khi hết hạn.", kind: status?.hasVoted ? "done" : "open", time: startAt }];
+        return [{ id: election.id, title: election.title, message: status?.hasVoted ? "Lá phiếu của bạn đã được ghi nhận." : "Cuộc bầu cử đang mở. Hãy tham gia trước khi hết hạn.", kind: status?.hasVoted ? "done" : "open", label: status?.hasVoted ? "Đã tham gia" : "Đang mở", time: endAt, timeLabel: "Hạn cuối " + new Date(endAt).toLocaleString("vi-VN") }];
       }
       if ((election.status === "SCHEDULED" || election.status === "DRAFT") && startAt > clockNow) {
-        return [{ id: election.id, title: election.title, message: "Cuộc bầu cử sắp diễn ra.", kind: "upcoming", time: startAt }];
+        return [{ id: election.id, title: election.title, message: "Cuộc bầu cử sắp diễn ra. Bạn có thể xem trước thông tin.", kind: "upcoming", label: "Sắp diễn ra", time: startAt, timeLabel: "Bắt đầu " + new Date(startAt).toLocaleString("vi-VN") }];
       }
       return [];
-    }).sort((a: any, b: any) => b.time - a.time).slice(0, 8);
+    }).sort((a: any, b: any) => a.time - b.time).slice(0, 10);
 
     return (
       <main className={`dashboard ${darkMode ? "theme-dark" : ""}`}>
@@ -1187,13 +1195,27 @@ function App() {
             <header className="app-navbar">
               <div className="quick-search"><span>⌕</span><input placeholder={isAdmin ? "Tìm trang, cuộc bầu cử, ứng viên, sinh viên..." : "Tìm cuộc bầu cử..."} value={quickSearch} onChange={(e) => { setQuickSearch(e.target.value); if (actionError === "Không tìm thấy kết quả phù hợp.") setActionError(""); }} onKeyDown={(e) => { if (e.key !== "Enter") return; const query = quickSearch.trim().toLocaleLowerCase("vi"); if (!query) return; const pages = isAdmin ? ["Tổng quan", "Cuộc bầu cử", "Ứng viên", "Sinh viên", "Lớp học", "Báo cáo", "Quản lý Rules"] : ["Tổng quan", "Cuộc bầu cử", "Lá phiếu", "Lịch sử bỏ phiếu", "Hồ sơ cá nhân"]; const page = pages.find((item) => item.toLocaleLowerCase("vi").includes(query)); if (page) { setActiveSection(page); setActionError(""); return; } const election = elections.find((item) => String(item.title || "").toLocaleLowerCase("vi").includes(query)); if (election) { setActiveSection("Cuộc bầu cử"); setSelectedElectionId(election.id); setActionError(""); return; } if (isAdmin) { const candidateElection = elections.find((item) => item.candidates?.some((candidate:any) => [candidate.fullName,candidate.candidateCode].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query)))); if (candidateElection) { setActiveSection("Ứng viên"); setSelectedElectionId(candidateElection.id); setActionError(""); return; } const student = students.find((item) => [item.fullName,item.studentCode,item.email].some((value) => String(value || "").toLocaleLowerCase("vi").includes(query))); if (student) { setActiveSection("Sinh viên"); setActionError(""); return; } } setActionError("Không tìm thấy kết quả phù hợp."); }} /></div>
               <div className="navbar-actions">
-                <button className="navbar-tool" type="button" aria-label="Thông báo" title="Thông báo" aria-expanded={showNotifications} onClick={() => setShowNotifications(!showNotifications)}>🔔{notificationItems.length > 0 && <span className="notification-dot" />}</button>
+                <button className="navbar-tool notification-trigger" type="button" aria-label="Thông báo" title="Thông báo" aria-expanded={showNotifications} onClick={() => setShowNotifications(!showNotifications)}>🔔{notificationItems.length > 0 && <span className="notification-count">{notificationItems.length > 9 ? "9+" : notificationItems.length}</span>}</button>
                 <button className="navbar-tool language-tool" type="button" onClick={() => setEnglishMode(!englishMode)} title={englishMode ? "Switch to Vietnamese" : "Switch to English"}>{englishMode ? "EN" : "VI"}</button>
                 <button className="navbar-tool" type="button" aria-label="Đổi giao diện sáng tối" title={darkMode ? "Chế độ sáng" : "Chế độ tối"} onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</button>
                 <span className="role-badge">{isAdmin ? "QUẢN TRỊ VIÊN" : (englishMode ? "STUDENT" : "SINH VIÊN")}</span>
                 <span className="avatar online-avatar" aria-label="Ảnh đại diện tài khoản">👤</span>
                 <button className="logout-button" onClick={handleLogout}><span aria-hidden="true">↪</span> {englishMode ? "Log out" : "Đăng xuất"}</button>
-                {showNotifications && <div className="notification-popover" role="dialog" aria-label="Thông báo"><div className="notification-popover-heading"><strong>{englishMode ? "Election updates" : "Thông tin cuộc bầu cử"}</strong><button type="button" onClick={() => setShowNotifications(false)} aria-label="Đóng">×</button></div>{isAdmin ? <p>{englishMode ? "No new administrative alerts." : "Hiện chưa có thông báo quản trị mới."}</p> : notificationItems.length === 0 ? <p>{englishMode ? "No election updates at the moment." : "Hiện chưa có cập nhật về các cuộc bầu cử."}</p> : <div className="notification-list">{notificationItems.map((item: any) => <button type="button" className="notification-item" key={item.id} onClick={() => { setSelectedElectionId(item.id); setActiveSection("Cuộc bầu cử"); setShowNotifications(false); }}><span className={`notification-status notification-${item.kind}`}></span><span><strong>{item.title}</strong><small>{item.message}</small></span></button>)}</div>}<p className="notification-footnote">{englishMode ? "Generated from your eligible elections and their current status." : "Tự động tổng hợp từ các cuộc bầu cử bạn được phép tham gia và trạng thái hiện tại."}</p></div>}
+                {showNotifications && <div className="notification-popover" role="dialog" aria-label="Thông báo">
+                  <div className="notification-popover-heading">
+                    <div><strong>{englishMode ? "Notifications" : "Thông báo"}</strong><small>{isAdmin ? (englishMode ? "Administration" : "Quản trị hệ thống") : (englishMode ? "Election updates" : "Cập nhật cuộc bầu cử")}</small></div>
+                    <button type="button" onClick={() => setShowNotifications(false)} aria-label="Đóng">×</button>
+                  </div>
+                  {isAdmin ? <div className="notification-empty"><span>⚙</span><strong>{englishMode ? "No administrative notifications" : "Chưa có thông báo quản trị"}</strong><p>{englishMode ? "Administrative alerts are not available yet." : "Mục thông báo dành cho quản trị viên chưa được kết nối với sự kiện hệ thống."}</p></div> : notificationItems.length === 0 ? <div className="notification-empty"><span>🔔</span><strong>{englishMode ? "You're all caught up" : "Bạn đã cập nhật đầy đủ"}</strong><p>{englishMode ? "There are no election updates right now." : "Hiện chưa có cập nhật về các cuộc bầu cử bạn được tham gia."}</p></div> : <>
+                    <div className="notification-summary"><span>{englishMode ? "ELECTION UPDATES" : "CẬP NHẬT BẦU CỬ"}</span><strong>{notificationItems.length}</strong></div>
+                    <div className="notification-list">{notificationItems.map((item: any) => <button type="button" className={`notification-item notification-item-${item.kind}`} key={item.id} onClick={() => { setSelectedElectionId(item.id); setActiveSection("Cuộc bầu cử"); setShowNotifications(false); }}>
+                      <span className={`notification-status notification-${item.kind}`}>{item.kind === "open" ? "●" : item.kind === "done" ? "✓" : item.kind === "closed" ? "✓" : "◷"}</span>
+                      <span className="notification-item-content"><span className="notification-item-top"><strong>{item.title}</strong><em className={`notification-label notification-label-${item.kind}`}>{item.label}</em></span><small>{item.message}</small><time>{item.timeLabel}</time></span>
+                      <span className="notification-chevron" aria-hidden="true">›</span>
+                    </button>)}</div>
+                  </>}
+                  <p className="notification-footnote">{englishMode ? "Automatically refreshed every 15 seconds while this page is visible." : "Tự động cập nhật mỗi 15 giây khi trang đang được mở."}</p>
+                </div>}
               </div>
             </header>
 
