@@ -256,3 +256,11 @@ Workflow build contract, đặt `EXPECTED_CHAIN_ID=11155111` và từ chối dep
 - Đối chiếu địa chỉ contract trong receipt với địa chỉ instance, đọc lại chain ID sau deploy, kiểm tra runtime bytecode và xác nhận owner trùng deployer.
 - Metadata xuất ra có transaction hash, receipt status và block number; workflow Sepolia kiểm tra định dạng địa chỉ deployer/owner, owner match, receipt thành công và các trường metadata trước khi upload artifact.
 - CI triển khai trên Hardhat local và xác minh metadata; đây không phải bằng chứng đã deploy lên Sepolia. Việc chạy Sepolia vẫn cần Environment secrets và phê duyệt thủ công.
+
+### Đối chiếu độc lập deployment metadata với RPC
+
+- Bổ sung `scripts/verify-audit-registry-deployment.ts` để đọc metadata sau deploy và tự truy vấn RPC lần nữa, không chỉ tin kết quả in ra từ script triển khai.
+- Verifier kiểm tra chain ID thực tế, định danh contract, transaction receipt và trạng thái thành công, contract address, block number, transaction sender, loại transaction tạo contract, runtime bytecode hash và owner on-chain.
+- CI dùng một Hardhat JSON-RPC node dùng một lần để deploy rồi xác minh ở tiến trình riêng; workflow Sepolia chạy cùng verifier sau bước deploy và trước khi lưu artifact.
+- Lần chạy CI đầu tiên phát hiện sai khác do Hardhat simulated network bị tạo mới giữa hai tiến trình; đã chuyển kiểm thử local sang RPC node dùng chung để tránh xác minh nhầm một chain rỗng. Chờ CI trên commit sửa lỗi xác nhận lại.
+- Kiểm thử Sepolia thực tế vẫn chưa được thực hiện; cần Environment secrets và phê duyệt thủ công.
