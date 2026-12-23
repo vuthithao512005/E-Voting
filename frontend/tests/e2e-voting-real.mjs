@@ -233,7 +233,7 @@ try {
   const updatedElectionBody = await updateElectionResponse.json();
   assert.equal(updatedElectionBody.data.electionType, "YOUTH_UNION");
   await electionManagementDialog.getByRole("status").getByText("Đã cập nhật thông tin và phân loại cuộc bầu cử thành công.").waitFor();
-  await electionManagementDialog.getByRole("button", { name: "Đóng" }).click();
+  await electionManagementDialog.locator(".election-management-footer").getByRole("button", { name: "Đóng" }).click();
   await adminPage.getByRole("button", { name: "Đoàn", exact: true }).click();
   await adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" }).waitFor();
   await adminPage.getByRole("button", { name: "Tất cả", exact: true }).click();
