@@ -935,3 +935,10 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Bổ sung checklist nghiệm thu thủ công Chrome/Edge/Firefox và điện thoại thật trong `docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md`. Đây là danh sách chờ thực hiện, không đánh dấu PASS khi chưa có thiết bị và bằng chứng.
 - Sau merge, CI trên `main` chạy tại workflow #51222681456 và workflow kiểm tra Actions #51222681467. Chỉ cập nhật kết quả cuối sau khi workflow #51222681456 hoàn tất.
 - Các hạng mục không thể tự hoàn tất trong repository: cấu hình secrets và phê duyệt deploy Sepolia, KMS/HSM, Redis/shared limiter, thiết bị thật, staging/production và security review độc lập.
+
+## 3.86. Tự động hóa smoke test Chromium, Firefox và WebKit – 23/12/2026
+
+- Mở rộng `frontend/tests/e2e-smoke.mjs` để chọn browser engine qua biến `PLAYWRIGHT_BROWSER`.
+- Cập nhật `.github/workflows/build.yml`: cài Chromium/Firefox/WebKit và chạy smoke test điều hướng Admin/Sinh viên, responsive 390/768/1280px, theme sáng/tối, VI/EN và horizontal overflow trên cả ba engine.
+- Browser E2E nghiệp vụ PostgreSQL + Hardhat vẫn giữ Chromium để tránh nhầm smoke test giả lập API với luồng bỏ phiếu tích hợp.
+- Đã cập nhật checklist kiểm thử; CI nhánh `test/cross-browser-smoke` cần PASS trước khi merge. Chưa ghi nhận trình duyệt hoặc thiết bị vật lý đã nghiệm thu.
