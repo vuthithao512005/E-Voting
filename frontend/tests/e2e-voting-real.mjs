@@ -232,6 +232,15 @@ try {
   assert.ok(persistedElection, "Created election must be present in the persisted election list.");
   assert.equal(persistedElection.status, "OPEN");
   assert.equal(persistedElection.eligibleVoterCountSnapshot, 1, "Opening must lock the eligible-voter snapshot.");
+
+  await adminPage.getByRole("button", { name: "Thông báo" }).click();
+  const adminNotifications = adminPage.getByRole("dialog", { name: "Thông báo" });
+  await adminNotifications.getByText("Browser E2E Admin Created Election", { exact: true }).waitFor();
+  await adminNotifications.getByText("Đang mở", { exact: true }).waitFor();
+  await adminNotifications.getByRole("button", { name: "Đánh dấu đã đọc" }).click();
+  await adminNotifications.getByText("Tất cả thông báo đã được đọc", { exact: true }).waitFor();
+  console.log("PASS Admin notifications: display active election and mark all visible notifications as read");
+
   console.log("PASS real Admin election workflow: create, select candidate/voters, open election, persist locked voter snapshot");
 } catch (error) {
   await adminPage.close();
