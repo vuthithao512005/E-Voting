@@ -1729,6 +1729,60 @@ td small { color: #625b6d !important; }
 .election-type-group-chevron{color:var(--muted);font-size:18px;transition:transform .22s ease}
 .election-type-group.collapsed .election-type-group-chevron{transform:rotate(-90deg)}
 .election-type-group .election-directory-grid{padding:0 13px 14px;margin-top:0;animation:election-list-enter .22s ease both}
+
+/* Hiển thị các cuộc bầu cử trong từng nhóm dưới dạng danh sách thống nhất */
+.election-type-groups .election-directory-grid{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:0 16px 8px;
+}
+.election-type-groups .election-admin-card{
+  display:grid;
+  grid-template-columns:minmax(220px,1.2fr) minmax(230px,1fr) minmax(160px,auto);
+  grid-template-areas:
+    "top top top"
+    "title dates stats"
+    "description dates actions";
+  align-items:center;
+  column-gap:20px;
+  row-gap:7px;
+  padding:16px 8px;
+  border:0;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.election-type-groups .election-admin-card:last-child{border-bottom:0}
+.election-type-groups .election-admin-card-top{grid-area:top;margin:0}
+.election-type-groups .election-admin-card>h3{grid-area:title;margin:0}
+.election-type-groups .election-admin-description{grid-area:description;margin:0}
+.election-type-groups .election-admin-dates{grid-area:dates;margin:0;min-width:0}
+.election-type-groups .election-admin-stats{grid-area:stats;justify-content:flex-end;margin:0}
+.election-type-groups .election-admin-actions{grid-area:actions;display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:0}
+.election-type-groups .election-admin-secondary-actions{display:flex;gap:6px}
+.election-type-groups .election-admin-secondary-actions select{min-width:0;flex:1}
+.theme-dark .election-type-groups .election-admin-card{background:transparent;border-color:#48465f}
+@media(max-width:900px){
+  .election-type-groups .election-admin-card{
+    grid-template-columns:minmax(0,1fr) minmax(210px,1fr);
+    grid-template-areas:"top top" "title dates" "description dates" "stats actions";
+  }
+  .election-type-groups .election-admin-stats{justify-content:flex-start}
+}
+@media(max-width:600px){
+  .election-type-groups .election-directory-grid{padding:0 10px 6px}
+  .election-type-groups .election-admin-card{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"top" "title" "description" "dates" "stats" "actions";
+    row-gap:9px;
+    padding:14px 4px;
+  }
+  .election-type-groups .election-admin-stats{justify-content:flex-start}
+  .election-type-groups .election-admin-actions{align-items:stretch}
+}
+
 .election-inline-success{padding:12px 14px;border:1px solid #a7dfbd;border-radius:10px;background:#effaf3;color:#176b39;font-size:12px;font-weight:700;animation:election-success-enter .3s ease both}
 .election-save-button{min-width:170px;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
 .election-save-button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(92,75,210,.2)}
