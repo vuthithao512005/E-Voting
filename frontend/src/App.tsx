@@ -996,7 +996,8 @@ function App() {
   useEffect(() => {
     let active = true;
 
-    async function checkSession() {
+    // Kiểm tra Backend độc lập, không chặn quá trình khôi phục phiên đăng nhập.
+    async function checkBackendHealth() {
       try {
         const health = await fetch(`${API_URL}/api/health`);
         const healthData = health.ok ? await health.json() : null;
@@ -1012,7 +1013,9 @@ function App() {
           setDatabaseOnline(false);
         }
       }
+    }
 
+    async function checkSession() {
       const token = sessionStorage.getItem("evoting_token");
 
       if (!token) {
@@ -1038,7 +1041,6 @@ function App() {
         }
 
         const data = await response.json();
-
         if (active) {
           setUser(data.user);
           setSessionOnline(true);
@@ -1053,7 +1055,8 @@ function App() {
       }
     }
 
-    checkSession();
+    void checkBackendHealth();
+    void checkSession();
 
     return () => {
       active = false;
