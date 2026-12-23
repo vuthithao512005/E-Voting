@@ -2,7 +2,7 @@
 
 > Cập nhật: 23/12/2026  
 > Repository: `vuthithao512005/E-Voting`  
-> Phạm vi: Đối chiếu mã nguồn và tài liệu hiện có trên nhánh kiểm thử của PR #73 (chưa merge vào main). Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
+> Phạm vi: Đối chiếu mã nguồn và tài liệu hiện có trên nhánh main sau khi PR #73 đã được hợp nhất; các kết quả CI sau merge được theo dõi riêng. Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
 
 ## 1. Tổng quan tiến độ
 
@@ -925,3 +925,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Cập nhật checklist `docs/TESTING.md` để ghi rõ điều kiện khóa thao tác trên UI.
 - Không thay đổi nghiệp vụ Backend; không tăng tỷ lệ tiến độ trước khi CI xác nhận.
 - Commit kiểm thử: `c269325e4f4db9583d27ff24020e7b25f3f0e35c`; chờ CI trên commit mới nhất.
+
+
+## 3.85. Hợp nhất kiểm thử E2E và chuẩn bị nghiệm thu demo – 23/12/2026
+
+- PR #73 đã được squash-merge vào `main`, commit `02dd5837cb9bd05433098c6d1beb561918e37eb7`. CI trước merge xác nhận 7/7 job PASS và workflow kiểm tra cú pháp GitHub Actions PASS.
+- Browser E2E mô phỏng thao tác Admin mở cuộc bầu cử bằng dropdown trạng thái, xác nhận PATCH thành công và snapshot cử tri; sau khi đóng, dropdown bị vô hiệu hóa, không thể mở lại.
+- Bổ sung `docs/KICH_BAN_DEMO.md`: hướng dẫn chuẩn bị PostgreSQL, Backend, Frontend; trình diễn Admin/Student; kiểm tra phiếu trùng, biên nhận, kết quả và giới hạn Blockchain.
+- Bổ sung checklist nghiệm thu thủ công Chrome/Edge/Firefox và điện thoại thật trong `docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md`. Đây là danh sách chờ thực hiện, không đánh dấu PASS khi chưa có thiết bị và bằng chứng.
+- Sau merge, CI trên `main` chạy tại workflow #51222681456 và workflow kiểm tra Actions #51222681467. Chỉ cập nhật kết quả cuối sau khi workflow #51222681456 hoàn tất.
+- Các hạng mục không thể tự hoàn tất trong repository: cấu hình secrets và phê duyệt deploy Sepolia, KMS/HSM, Redis/shared limiter, thiết bị thật, staging/production và security review độc lập.
