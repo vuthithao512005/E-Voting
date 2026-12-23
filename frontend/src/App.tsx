@@ -465,29 +465,31 @@ function App() {
     if (!file.name.toLowerCase().endsWith(".xlsx")) return parseImportCsv(await file.text());
     const rows = await parseXlsx(file);
     return kind === "elections" ? rows.map((row,index) => index === 0 ? row : row.map((value,column) =>
-      (column === 2 || column === 3) && /^\d+(\.\d+)?$/.test(value) ? new Date(Date.UTC(1899,11,30)+Number(value)*86400000).toISOString() : value
+      (column === 3 || column === 4) && /^\d+(\.\d+)?$/.test(value) ? new Date(Date.UTC(1899,11,30)+Number(value)*86400000).toISOString() : value
     )) : rows;
   }
 
   function validateBulkRows(kind: ImportKind, rows: string[][]) {
     const errors: string[] = [];
-    const expected = kind === "students" ? 5 : kind === "elections" ? 4 : 3;
+    const expected = kind === "students" ? 5 : kind === "elections" ? 5 : 3;
     const maxRows = kind === "elections" ? 200 : 500;
     if (rows.length > maxRows) errors.push(`File vượt quá giới hạn ${maxRows} dòng.`);
     const seen = new Set<string>();
     rows.forEach((row, index) => {
       const line = index + 2;
       if (row.length !== expected) errors.push(`Dòng ${line}: cần đúng ${expected} cột, hiện có ${row.length}.`);
-      const requiredIndexes = kind === "students" ? [0,1,2,3] : kind === "elections" ? [0,2,3] : [0,1];
+      const requiredIndexes = kind === "students" ? [0,1,2,3] : kind === "elections" ? [0,2,3,4] : [0,1];
       if (requiredIndexes.some(column => !row[column]?.trim())) errors.push(`Dòng ${line}: thiếu trường bắt buộc.`);
       if (kind === "students" && row.length === 5) {
         if (row[2] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row[2])) errors.push(`Dòng ${line}: email không hợp lệ.`);
         if (row[3] && row[3].length < 8) errors.push(`Dòng ${line}: mật khẩu phải có ít nhất 8 ký tự.`);
       }
-      if (kind === "elections" && row.length === 4) {
+      if (kind === "elections" && row.length === 5) {
+        const validTypes = ["Cấp lớp","Đoàn","Hội sinh viên","Cấp trường","Câu lạc bộ","Khác","CLASS","YOUTH_UNION","STUDENT_ASSOCIATION","UNIVERSITY","CLUB","OTHER"];
         const hasTimezone = (value: string) => /(?:Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/i.test(value.trim());
-        const start = new Date(row[2]), end = new Date(row[3]);
-        if (!hasTimezone(row[2]) || !hasTimezone(row[3]) || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) errors.push(`Dòng ${line}: ngày giờ phải đúng ISO 8601 có múi giờ và kết thúc sau bắt đầu.`);
+        const start = new Date(row[3]), end = new Date(row[4]);
+        if (!hasTimezone(row[3]) || !hasTimezone(row[4]) || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) errors.push(`Dòng ${line}: ngày giờ phải đúng ISO 8601 có múi giờ và kết thúc sau bắt đầu.`);
+        if (!validTypes.some(type => type.toLocaleLowerCase("vi-VN") === row[2].trim().toLocaleLowerCase("vi-VN"))) errors.push(`Dòng ${line}: loại cuộc bầu cử không hợp lệ. Chọn Cấp lớp, Đoàn, Hội sinh viên, Cấp trường, Câu lạc bộ hoặc Khác.`);
       }
       if (kind !== "elections" && row.length === expected) {
         const key = row[0].trim();
@@ -509,8 +511,9 @@ function App() {
     const token = sessionStorage.getItem("evoting_token");
     if (!token || bulkErrors.length || !bulkRows.length) return;
     if (kind === "candidates" && !selectedElectionId) { setActionError("Hãy chọn cuộc bầu cử trước khi nhập ứng viên."); return; }
-    const keys = kind === "students" ? ["studentCode","fullName","email","password","classCode"] : kind === "elections" ? ["title","description","startAt","endAt"] : ["candidateCode","fullName","manifesto"];
-    const rows = bulkRows.map(row => Object.fromEntries(keys.map((key,index)=>[key,row[index]])));
+    const keys = kind === "students" ? ["studentCode","fullName","email","password","classCode"] : kind === "elections" ? ["title","description","electionType","startAt","endAt"] : ["candidateCode","fullName","manifesto"];
+    const electionTypes: Record<string,string> = {"Cấp lớp":"CLASS","Đoàn":"YOUTH_UNION","Hội sinh viên":"STUDENT_ASSOCIATION","Cấp trường":"UNIVERSITY","Câu lạc bộ":"CLUB","Khác":"OTHER"};
+    const rows = bulkRows.map(row => Object.fromEntries(keys.map((key,index)=>[key,kind === "elections" && index === 2 ? (electionTypes[row[index]] || row[index]) : row[index]])));
     const endpoint = kind === "students" ? "/api/students/bulk" : kind === "elections" ? "/api/elections/bulk" : `/api/elections/${selectedElectionId}/candidates/bulk`;
     setBulkBusy(true); setActionError(""); setActionMessage("");
     try {
@@ -534,7 +537,7 @@ function App() {
   function downloadBulkTemplate(kind: ImportKind) {
     const templates: Record<ImportKind,{headers:string[];sample:string[];fileName:string}> = {
       students:{headers:["Mã sinh viên","Họ và tên","Email","Mật khẩu","Mã lớp"],sample:["SV001","Nguyễn Văn A","sv001@example.com","Matkhau123","D18CNPM4"],fileName:"mau-nhap-sinh-vien.xlsx"},
-      elections:{headers:["Tên cuộc bầu cử","Mô tả","Thời gian bắt đầu","Thời gian kết thúc"],sample:["Bầu ban cán sự lớp","Bầu ban cán sự học kỳ 2","2026-12-15T08:00:00.000Z","2026-12-16T08:00:00.000Z"],fileName:"mau-nhap-cuoc-bau-cu.xlsx"},
+      elections:{headers:["Tên cuộc bầu cử","Mô tả","Loại cuộc bầu cử","Thời gian bắt đầu","Thời gian kết thúc"],sample:["Bầu ban cán sự lớp","Bầu ban cán sự học kỳ 2","Cấp lớp","2026-12-15T08:00:00.000Z","2026-12-16T08:00:00.000Z"],fileName:"mau-nhap-cuoc-bau-cu.xlsx"},
       candidates:{headers:["Mã ứng viên","Họ và tên ứng viên","Chương trình hành động"],sample:["UV001","Nguyễn Văn A","Phấn đấu vì tập thể"],fileName:"mau-nhap-ung-vien.xlsx"}
     };
     const item=templates[kind];downloadXlsxTemplate(item.headers,item.sample,item.fileName);
@@ -548,10 +551,10 @@ function App() {
       sample: "SV001,Nguyễn Văn A,sv001@example.com,Matkhau123,D18CNPM4",
       limit: "Tối đa 500 sinh viên mỗi lần nhập."
     } : kind === "elections" ? {
-      headers: ["Tên cuộc bầu cử", "Mô tả", "Thời gian bắt đầu", "Thời gian kết thúc"],
-      keys: ["title", "description", "startAt", "endAt"],
-      descriptions: ["Tên hiển thị của cuộc bầu cử.", "Thông tin giới thiệu; có thể để trống.", "Thời điểm bắt đầu, theo định dạng ISO 8601 và có múi giờ.", "Thời điểm kết thúc, theo định dạng ISO 8601 và có múi giờ; phải sau thời gian bắt đầu."],
-      sample: "Bầu ban cán sự lớp,Bầu ban cán sự học kỳ 2,2026-12-15T08:00:00.000Z,2026-12-16T08:00:00.000Z",
+      headers: ["Tên cuộc bầu cử", "Mô tả", "Loại cuộc bầu cử", "Thời gian bắt đầu", "Thời gian kết thúc"],
+      keys: ["title", "description", "electionType", "startAt", "endAt"],
+      descriptions: ["Tên hiển thị của cuộc bầu cử.", "Thông tin giới thiệu; có thể để trống.", "Chọn: Cấp lớp, Đoàn, Hội sinh viên, Cấp trường, Câu lạc bộ hoặc Khác.", "Thời điểm bắt đầu, theo định dạng ISO 8601 và có múi giờ.", "Thời điểm kết thúc, theo định dạng ISO 8601 và có múi giờ; phải sau thời gian bắt đầu."],
+      sample: "Bầu ban cán sự lớp,Bầu ban cán sự học kỳ 2,Cấp lớp,2026-12-15T08:00:00.000Z,2026-12-16T08:00:00.000Z",
       limit: "Tối đa 200 cuộc bầu cử mỗi lần nhập."
     } : {
       headers: ["Mã ứng viên", "Họ và tên ứng viên", "Chương trình hành động"],

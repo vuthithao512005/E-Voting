@@ -110,8 +110,8 @@ try {
   const csvStartAt = new Date(Date.now() - 60_000).toISOString();
   const csvEndAt = new Date(Date.now() + 2 * 60 * 60_000).toISOString();
   const electionCsv = [
-    "Tên cuộc bầu cử,Mô tả,Thời gian bắt đầu,Thời gian kết thúc",
-    importedElectionTitle + ",Kiểm thử nhập cuộc bầu cử qua CSV," + csvStartAt + "," + csvEndAt
+    "Tên cuộc bầu cử,Mô tả,Loại cuộc bầu cử,Thời gian bắt đầu,Thời gian kết thúc",
+    importedElectionTitle + ",Kiểm thử nhập cuộc bầu cử qua CSV,Cấp lớp," + csvStartAt + "," + csvEndAt
   ].join("\n");
   await adminPage.locator(".bulk-import-panel input[type=file]").setInputFiles({
     name: "elections-browser-e2e.csv",
