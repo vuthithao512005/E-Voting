@@ -37,10 +37,24 @@ router.get("/", authenticate, async (req, res) => {
       : undefined,
     include: req.user!.role === "ADMIN"
       ? { candidates: true, _count: { select: { eligibilities: true, ballots: true, participations: true } } }
-      : { candidates: true },
+      : {
+          candidates: true,
+          eligibilities: { where: { studentId: req.user!.id }, select: { id: true } },
+          participations: { where: { studentId: req.user!.id }, select: { id: true } }
+        },
     orderBy: { createdAt: "desc" }
   });
-  res.json({ data: elections });
+
+  if (req.user!.role === "STUDENT") {
+    return res.json({
+      data: elections.map(({ eligibilities, participations, ...election }) => ({
+        ...election,
+        voteStatus: { eligible: eligibilities.length > 0, hasVoted: participations.length > 0 }
+      }))
+    });
+  }
+
+  return res.json({ data: elections });
 });
 
 router.get("/:id", authenticate, async (req, res) => {
