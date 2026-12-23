@@ -121,3 +121,11 @@ Các mục dưới đây cần người vận hành thực hiện trên máy/thi
 - Chặn gửi lặp form tạo cuộc bầu cử; tránh hiển thị đồng thời form thêm lớp và modal sửa lớp.
 - Đã đối chiếu các endpoint chính của Auth, Students, Classes, Elections, Eligibility, Voting, Rules và Audit với route Backend hiện có.
 - **Giới hạn:** đây là rà soát mã nguồn; chưa xác nhận thao tác nhấn trực tiếp trên trình duyệt/thiết bị của người dùng. Không đánh dấu nghiệm thu thủ công là PASS.
+
+
+## Mở rộng smoke test đa trình duyệt trên CI – 23/12/2026
+
+- Script `frontend/tests/e2e-smoke.mjs` hỗ trợ chọn engine qua `PLAYWRIGHT_BROWSER`: Chromium, Firefox hoặc WebKit.
+- Workflow `build.yml` cài cả ba engine và chạy kiểm tra điều hướng Admin/Sinh viên, viewport 390/768/1280px, theme sáng/tối, VI/EN và horizontal overflow trên từng engine.
+- Luồng Browser E2E nghiệp vụ với PostgreSQL và Hardhat vẫn chạy trên Chromium; ba engine bổ sung là smoke test giao diện giả lập API, không thay thế luồng bỏ phiếu tích hợp hoặc kiểm thử thiết bị thật.
+- Chưa ghi nhận trình duyệt hoặc thiết bị vật lý đã nghiệm thu.
