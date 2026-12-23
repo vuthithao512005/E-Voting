@@ -75,6 +75,8 @@ jobs:
           grep -Fq "EXPECTED_CHAIN_ID: \"11155111\"" "$DEPLOY_WORKFLOW"
           grep -Fq "receiptStatus !== 1" "$DEPLOY_WORKFLOW"
           grep -Fq "result.owner.toLowerCase() !== result.deployer.toLowerCase()" "$DEPLOY_WORKFLOW"
+          grep -Fq "verify-audit-registry-deployment.ts" "$DEPLOY_WORKFLOW"
+          grep -Fq "verify-audit-registry-deployment.ts" ".github/workflows/build.yml"
 
   frontend:
     runs-on: ubuntu-latest
