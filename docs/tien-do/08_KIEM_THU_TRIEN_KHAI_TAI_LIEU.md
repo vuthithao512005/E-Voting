@@ -89,3 +89,11 @@
 - Audit Integration: Backend–Hardhat RPC–PostgreSQL PASS.
 - Browser E2E: điều hướng Admin/Sinh viên và luồng bỏ phiếu thật trên PostgreSQL PASS; Chromium được cài đặt trong CI.
 - Tổng kết: 7/7 job PASS trên commit `2ded5cd`. Đây là kiểm thử CI với dịch vụ dùng một lần, chưa phải nghiệm thu testnet/production.
+
+
+## Cập nhật 23/12/2026 — Browser E2E hồ sơ sinh viên và CI 7/7
+
+- Browser E2E Chromium/PostgreSQL bổ sung luồng Student cập nhật họ tên/email, kiểm tra required field, xác nhận API, reload vẫn giữ dữ liệu và khôi phục tài khoản seed sau kiểm thử.
+- CI Build and test verification run #51219555489 PASS 7/7 trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763`: Backend 22/24, Frontend 22/24, Blockchain, Audit Integration và Browser E2E.
+- Workflow actionlint run #51219555466 PASS.
+- Còn nghiệm thu thiết bị vật lý/trình duyệt khác, Sepolia, staging/production và kiểm thử tải/security review độc lập.
