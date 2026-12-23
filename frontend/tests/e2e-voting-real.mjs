@@ -202,14 +202,20 @@ try {
   adminCreatedElectionId = createdElection.id;
   assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
 
-  const openElectionResponse = await adminPage.request.patch(apiUrl + "/api/elections/" + createdElection.id + "/status", {
-    headers: { authorization: "Bearer " + adminToken },
-    data: { status: "OPEN" }
-  });
-  assert.equal(openElectionResponse.status(), 200, "Admin must be able to open the prepared election.");
+  const adminElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  const openElectionResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections/" + createdElection.id + "/status" &&
+    response.request().method() === "PATCH"
+  );
+  await adminElectionRow.getByLabel("Trạng thái").selectOption("OPEN");
+  const openElectionResponse = await openElectionResponsePromise;
+  assert.equal(openElectionResponse.status(), 200, "Admin UI must open the prepared election through the real backend.");
   const openElectionBody = await openElectionResponse.json();
-  assert.equal(openElectionBody.data.election.status, "OPEN", "Status API returns the updated election under data.election.");
+  assert.equal(openElectionBody.data.election.status, "OPEN", "Opening through the Admin UI must update the election status.");
   assert.equal(openElectionBody.data.election.eligibleVoterCountSnapshot, 1, "Opening must return the locked eligible-voter snapshot.");
+  await adminElectionRow.getByLabel("Trạng thái").waitFor();
+  assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "OPEN",
+    "Admin UI must display the persisted OPEN status after the request completes.");
 
   const adminElectionList = await adminPage.request.get(apiUrl + "/api/elections", {
     headers: { authorization: "Bearer " + adminToken }
