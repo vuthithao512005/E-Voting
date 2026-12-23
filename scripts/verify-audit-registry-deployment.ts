@@ -17,7 +17,7 @@ type DeploymentMetadata = {
 const metadataPath = process.env.DEPLOYMENT_METADATA_PATH;
 const expectedChainId = process.env.EXPECTED_CHAIN_ID;
 if (!metadataPath) throw new Error("DEPLOYMENT_METADATA_PATH is required.");
-if (!expectedChainId || !/^\d+$/.test(expectedChainId)) {
+if (!expectedChainId || !/^\d+$/.test(expectedChainId) || BigInt(expectedChainId) <= 0n) {
   throw new Error("EXPECTED_CHAIN_ID must be a positive integer.");
 }
 
