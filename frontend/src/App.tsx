@@ -176,7 +176,6 @@ function App() {
   async function loadElections(token: string) {
     const requestId = ++electionListRequestId.current;
     setElectionLoading(true);
-    setElectionSaving(true);
     try {
       const response = await fetch(`${API_URL}/api/elections`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -245,6 +244,7 @@ function App() {
       return;
     }
 
+    setElectionSaving(true);
     try {
       const response = await fetch(`${API_URL}/api/elections`, {
         method: "POST",
