@@ -120,27 +120,36 @@ function App() {
 
   useEffect(() => { if (user) setProfileForm({ fullName: user.fullName, email: user.email }); }, [user?.id, user?.fullName, user?.email]);
 
-  // Chỉ cập nhật giao diện tại thời điểm một cuộc bầu cử thực sự bắt đầu hoặc kết thúc.
-  // Không dùng polling định kỳ vì sẽ khiến toàn bộ App render lại không cần thiết.
+  // Cập nhật giao diện tại các mốc bắt đầu/kết thúc; mỗi mốc chỉ đồng bộ dữ liệu một lần.
+  const handledElectionBoundaries = useRef(new Set<string>());
+
   useEffect(() => {
     const now = Date.now();
-    const nextBoundary = elections
-      .flatMap((election: any) => [
-        new Date(election.startAt).getTime(),
-        new Date(election.endAt).getTime()
-      ])
-      .filter((time) => Number.isFinite(time) && time > now)
-      .sort((a, b) => a - b)[0];
+    const boundaries = elections.flatMap((election: any) => [
+      { key: `${election.id}:start`, time: new Date(election.startAt).getTime() },
+      { key: `${election.id}:end`, time: new Date(election.endAt).getTime() }
+    ]);
+    const nextBoundary = boundaries
+      .filter(({ key, time }) =>
+        Number.isFinite(time) && time > now && !handledElectionBoundaries.current.has(key)
+      )
+      .sort((a, b) => a.time - b.time)[0];
 
     if (!nextBoundary) return;
     const timer = window.setTimeout(() => {
-      setClockNow(Date.now());
-      // Chỉ đồng bộ dữ liệu một lần khi chạm mốc bắt đầu/kết thúc, không tải lặp theo chu kỳ.
+      const currentTime = Date.now();
+      boundaries
+        .filter(({ time }) => Number.isFinite(time) && time <= currentTime)
+        .forEach(({ key }) => handledElectionBoundaries.current.add(key));
+
+      setClockNow(currentTime);
+      // Backend worker tự mở/đóng theo lịch; tải lại một lần để nhận trạng thái mới.
       const token = sessionStorage.getItem("evoting_token");
       if (user?.role === "STUDENT" && token) void loadElections(token);
-    }, Math.max(0, nextBoundary - now) + 250);
+    }, Math.max(0, nextBoundary.time - now) + 250);
+
     return () => window.clearTimeout(timer);
-  }, [elections, clockNow, user?.role]);
+  }, [elections, user?.role]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
