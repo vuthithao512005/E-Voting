@@ -97,3 +97,8 @@ Sau khi cấu hình, khởi động lại Backend. Worker chỉ hoạt động k
 - CI kiểm tra tĩnh các điều kiện main-only, confirmation, environment và chain ID 11155111; CI không tự gửi giao dịch lên Sepolia.
 - Sau khi deploy, artifact lưu metadata contract, chain ID, địa chỉ, runtime code hash, transaction hash và block number. Không lưu private key hoặc RPC secret vào artifact.
 - Đây là cổng giảm rủi ro thao tác nhầm, không thay thế review mã nguồn, kiểm tra địa chỉ/bytecode trên explorer và quy trình phê duyệt triển khai.
+
+## Kiểm tra chain ID đầu vào
+
+- Script triển khai và script xác minh đều yêu cầu `EXPECTED_CHAIN_ID` là số nguyên dương; giá trị rỗng, sai định dạng hoặc bằng 0 đều bị từ chối trước khi tiếp tục.
+- Việc kiểm tra này bổ sung cho đối chiếu chain ID thực tế từ RPC và metadata, không thay thế xác minh receipt, địa chỉ contract hoặc runtime bytecode.
