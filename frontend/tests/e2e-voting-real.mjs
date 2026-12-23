@@ -367,26 +367,20 @@ try {
   assert.equal(closeBody.data.election.status, "CLOSED",
     "Backend must persist CLOSED instead of returning the previous election status: " + JSON.stringify(closeBody));
 
-  // The UI refresh is asynchronous after the PATCH response. Reload to verify
-  // the persisted status from PostgreSQL rather than reading the stale select value.
-  const dashboardResponsesPromise = Promise.all([
-    adminPage.waitForResponse(response =>
-      response.url() === apiUrl + "/api/elections" && response.request().method() === "GET"
-    ),
-    adminPage.waitForResponse(response =>
-      response.url() === apiUrl + "/api/students" && response.request().method() === "GET"
-    ),
-    adminPage.waitForResponse(response =>
-      response.url() === apiUrl + "/api/classes" && response.request().method() === "GET"
-    )
-  ]);
+  // Reload the Admin page, then assert the rendered state after its dashboard data loads.
+  // Do not read a navigation response body: Chromium may release that resource after reload.
   await adminPage.reload();
-  const [uiElectionListResponse] = await dashboardResponsesPromise;
-  assert.equal(uiElectionListResponse.status(), 200, "Admin UI must reload the election list after closing.");
-  const uiElectionListBody = await uiElectionListResponse.json();
-  const uiClosedElection = uiElectionListBody.data.find(item => item.id === adminCreatedElectionId);
-  assert.equal(uiClosedElection?.status, "CLOSED",
-    "The election list loaded by the Admin UI must contain the persisted CLOSED status.");
+  const closedElectionRow = adminPage.locator("article.election-row")
+    .filter({ hasText: "Browser E2E Admin Created Election" });
+  await closedElectionRow.getByLabel("Trạng thái").waitFor();
+  await adminPage.waitForFunction(() => {
+    const row = Array.from(document.querySelectorAll("article.election-row"))
+      .find(element => element.textContent?.includes("Browser E2E Admin Created Election"));
+    return row?.querySelector('select[aria-label="Trạng thái"]')?.value === "CLOSED";
+  }, null, { timeout: 10000 });
+  assert.equal(await closedElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
+  assert.equal(await closedElectionRow.getByLabel("Trạng thái").isDisabled(), true,
+    "A closed election must not be reopened through the Admin interface.");
 
   const persistedClosedListResponse = await adminPage.request.get(apiUrl + "/api/elections", {
     headers: { authorization: "Bearer " + adminToken }
