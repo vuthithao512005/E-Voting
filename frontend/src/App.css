@@ -1343,6 +1343,8 @@ td small { color: #625b6d !important; }
 .notification-popover-heading small { color:var(--muted); font-size:11px; }
 .notification-popover-heading button { width:30px; height:30px; border:0; border-radius:9px; background:var(--surface-soft,var(--line)); color:var(--ink); font-size:20px; cursor:pointer; }
 .notification-summary { display:flex; align-items:center; justify-content:space-between; padding:12px 18px 8px; color:var(--muted); font-size:9px; font-weight:800; letter-spacing:.1em; }
+.notification-summary button { padding:6px 9px; border:1px solid var(--line); border-radius:8px; background:var(--surface-soft,var(--line)); color:var(--ink); font-size:10px; font-weight:700; cursor:pointer; }
+.notification-summary button:disabled { opacity:.5; cursor:not-allowed; }
 .notification-summary strong { display:grid; min-width:23px; height:23px; place-items:center; border-radius:8px; background:var(--surface-soft,var(--line)); color:var(--ink); font-size:11px; letter-spacing:0; }
 .notification-list { display:grid; gap:8px; padding:8px 12px 14px; }
 .notification-item { display:flex; align-items:flex-start; gap:11px; width:100%; min-width:0; padding:13px 11px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:inherit; text-align:left; cursor:pointer; transition:background .16s ease,border-color .16s ease,transform .16s ease; }

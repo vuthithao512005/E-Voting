@@ -1216,21 +1216,50 @@ function App() {
 
   if (user) {
     const isAdmin = user.role === "ADMIN";
-    const notificationItems = isAdmin ? [] : elections.flatMap((election: any) => {
+    const notificationItems = elections.flatMap((election: any) => {
       const startAt = new Date(election.startAt).getTime();
       const endAt = new Date(election.endAt).getTime();
       const status = voteStatuses[election.id];
       if (election.status === "CLOSED" || endAt <= clockNow) {
-        return [{ id: election.id, title: election.title, message: status?.hasVoted ? "Bạn đã bỏ phiếu. Cuộc bầu cử đã kết thúc." : "Cuộc bầu cử đã kết thúc.", kind: "closed", label: "Đã kết thúc", time: endAt, timeLabel: "Kết thúc lúc " + new Date(endAt).toLocaleString("vi-VN") }];
+        return [{
+          id: election.id, title: election.title,
+          message: isAdmin ? "Cuộc bầu cử đã kết thúc. Có thể kiểm tra kết quả và báo cáo." : status?.hasVoted ? "Bạn đã bỏ phiếu. Cuộc bầu cử đã kết thúc." : "Cuộc bầu cử đã kết thúc.",
+          kind: "closed", label: "Đã kết thúc", priority: 3, time: endAt,
+          timeLabel: "Kết thúc lúc " + new Date(endAt).toLocaleString("vi-VN")
+        }];
       }
       if (election.status === "OPEN" && startAt <= clockNow && endAt > clockNow) {
-        return [{ id: election.id, title: election.title, message: status?.hasVoted ? "Lá phiếu của bạn đã được ghi nhận." : "Cuộc bầu cử đang mở. Hãy tham gia trước khi hết hạn.", kind: status?.hasVoted ? "done" : "open", label: status?.hasVoted ? "Đã tham gia" : "Đang mở", time: endAt, timeLabel: "Hạn cuối " + new Date(endAt).toLocaleString("vi-VN") }];
+        return [{
+          id: election.id, title: election.title,
+          message: isAdmin ? "Cuộc bầu cử đang diễn ra. Theo dõi trạng thái và thời hạn kết thúc." : status?.hasVoted ? "Lá phiếu của bạn đã được ghi nhận." : "Cuộc bầu cử đang mở. Hãy tham gia trước khi hết hạn.",
+          kind: status?.hasVoted && !isAdmin ? "done" : "open",
+          label: status?.hasVoted && !isAdmin ? "Đã tham gia" : "Đang mở",
+          priority: 0, time: endAt,
+          timeLabel: "Hạn cuối " + new Date(endAt).toLocaleString("vi-VN")
+        }];
       }
       if ((election.status === "SCHEDULED" || election.status === "DRAFT") && startAt > clockNow) {
-        return [{ id: election.id, title: election.title, message: "Cuộc bầu cử sắp diễn ra. Bạn có thể xem trước thông tin.", kind: "upcoming", label: "Sắp diễn ra", time: startAt, timeLabel: "Bắt đầu " + new Date(startAt).toLocaleString("vi-VN") }];
+        return [{
+          id: election.id, title: election.title,
+          message: isAdmin ? "Cuộc bầu cử đã được lên lịch và sẽ tự động mở khi đến giờ nếu các điều kiện Rules đạt." : "Cuộc bầu cử sắp diễn ra. Bạn có thể xem trước thông tin.",
+          kind: "upcoming", label: "Sắp diễn ra", priority: 1, time: startAt,
+          timeLabel: "Bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
+        }];
+      }
+      if (isAdmin && election.status === "SCHEDULED" && startAt <= clockNow && endAt > clockNow) {
+        return [{
+          id: election.id, title: election.title,
+          message: "Đã đến thời điểm bắt đầu nhưng cuộc bầu cử vẫn ở trạng thái chờ mở. Kiểm tra điều kiện Rules.",
+          kind: "upcoming", label: "Chờ mở", priority: 2, time: startAt,
+          timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
+        }];
       }
       return [];
-    }).sort((a: any, b: any) => a.time - b.time).slice(0, 10);
+    }).sort((a: any, b: any) => {
+      if (isAdmin && a.priority !== b.priority) return a.priority - b.priority;
+      if (isAdmin && a.kind === "closed" && b.kind === "closed") return b.time - a.time;
+      return a.time - b.time;
+    }).slice(0, 10);
     const unreadNotificationCount = notificationItems.filter((item: any) => !readNotificationKeys.includes(`${item.id}:${item.kind}`)).length;
 
     return (
@@ -1271,14 +1300,18 @@ function App() {
                     <div><strong>Thông báo</strong><small>{isAdmin ? "Quản trị hệ thống" : "Cập nhật cuộc bầu cử"}</small></div>
                     <button type="button" onClick={() => setShowNotifications(false)} aria-label="Đóng">×</button>
                   </div>
-                  {isAdmin ? <div className="notification-empty"><span>⚙</span><strong>Chưa có thông báo quản trị</strong><p>Mục thông báo dành cho quản trị viên chưa được kết nối với sự kiện hệ thống.</p></div> : notificationItems.length === 0 ? <div className="notification-empty"><span>🔔</span><strong>Bạn đã cập nhật đầy đủ</strong><p>Hiện chưa có cập nhật về các cuộc bầu cử bạn được tham gia.</p></div> : <>
+                  {notificationItems.length === 0 ? <div className="notification-empty"><span>🔔</span><strong>Chưa có thông báo mới</strong><p>{isAdmin ? "Các cuộc bầu cử hiện chưa có thay đổi cần theo dõi." : "Hiện chưa có cập nhật về các cuộc bầu cử bạn được tham gia."}</p></div> : <>
+                    <div className="notification-summary">
+                      <span>{unreadNotificationCount > 0 ? `${unreadNotificationCount} thông báo chưa đọc` : "Tất cả thông báo đã được đọc"}</span>
+                      <button type="button" disabled={unreadNotificationCount === 0} onClick={() => { const next = [...new Set([...readNotificationKeys, ...notificationItems.map((item: any) => `${item.id}:${item.kind}`)])]; setReadNotificationKeys(next); localStorage.setItem(`evoting_read_notifications_${user.id}`, JSON.stringify(next)); }}>Đánh dấu đã đọc</button>
+                    </div>
                     <div className="notification-list">{notificationItems.map((item: any) => <button type="button" className={`notification-item notification-item-${item.kind} ${readNotificationKeys.includes(`${item.id}:${item.kind}`) ? "notification-item-read" : "notification-item-unread"}`} key={item.id} onClick={() => { const key = `${item.id}:${item.kind}`; if (!readNotificationKeys.includes(key)) { setReadNotificationKeys(current => { const next = [...new Set([...current, key])]; localStorage.setItem(`evoting_read_notifications_${user.id}`, JSON.stringify(next)); return next; }); } setSelectedElectionId(item.id); setActiveSection("Cuộc bầu cử"); setShowNotifications(false); }}>
                       <span className={`notification-status notification-${item.kind}`}>{item.kind === "open" ? "●" : item.kind === "done" ? "✓" : item.kind === "closed" ? "✓" : "◷"}</span>
                       <span className="notification-item-content"><span className="notification-item-top"><strong>{item.title}</strong><em className={`notification-label notification-label-${item.kind}`}>{item.label}</em></span><small>{item.message}</small><time>{item.timeLabel}</time></span>
                       <span className="notification-chevron" aria-hidden="true">›</span>
                     </button>)}</div>
                   </>}
-                  <p className="notification-footnote">Trạng thái được cập nhật tại thời điểm cuộc bầu cử bắt đầu hoặc kết thúc.</p>
+                  <p className="notification-footnote">{isAdmin ? "Thông báo được tổng hợp từ trạng thái và lịch của các cuộc bầu cử." : "Trạng thái được cập nhật tại thời điểm cuộc bầu cử bắt đầu hoặc kết thúc."}</p>
                 </div>}
               </div>
             </header>
