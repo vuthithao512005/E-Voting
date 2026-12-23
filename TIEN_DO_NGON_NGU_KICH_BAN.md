@@ -36,6 +36,7 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 - Sinh viên xem cuộc bầu cử đủ điều kiện và gửi phiếu.
 - API lịch sử tham gia `/api/elections/my/participations` chỉ cho vai trò `STUDENT`, trả mã biên nhận/thời điểm/tên cuộc bầu cử từ `VoteParticipation`, không truy vấn hoặc tiết lộ ứng viên trong `Ballot`.
 - Admin xem kết quả tổng hợp sau khi cuộc bầu cử đóng.
+- Worker lịch bầu cử tự động kiểm tra mỗi 15 giây: mở cuộc bầu cử đã đến giờ khi Rules đạt, giữ trạng thái SCHEDULED khi Rules không đạt hoặc chưa đến giờ, đóng cuộc bầu cử hết hạn và không mở muộn cuộc bầu cử đã quá hạn kết thúc.
 - Kiểm tra quyền tham gia và trạng thái cuộc bầu cử trước khi nhận phiếu.
 
 ### Toàn vẹn dữ liệu bỏ phiếu
@@ -46,6 +47,14 @@ Mỗi dòng trong bảng tiến độ có liên kết đến tài liệu nhiệm
 - Kiểm tra số lượt tham gia và số lá phiếu trước khi công bố kết quả.
 
 > Thiết kế tách bảng giúp giảm liên kết trực tiếp giữa danh tính và lựa chọn trong mô hình dữ liệu ứng dụng; không nên tuyên bố ẩn danh tuyệt đối nếu chưa có đánh giá bảo mật độc lập đối với database, log, quyền truy cập và vận hành.
+
+### Lịch bầu cử tự động và kiểm thử tích hợp (PR #100–#103)
+- PR #100: kiểm thử worker tự đóng cuộc bầu cử OPEN hết hạn và đóng cuộc bầu cử SCHEDULED đã quá cả thời điểm bắt đầu/kết thúc mà không mở muộn.
+- PR #101: kiểm thử tự động mở cuộc bầu cử đến giờ khi Rules đạt; xác nhận khóa Rules, lưu một snapshot bất biến và ghi RuleExecution; trường hợp Rules không đạt phải giữ SCHEDULED và gỡ snapshot tạm.
+- PR #102: kiểm thử cuộc bầu cử chưa đến giờ bắt đầu vẫn giữ trạng thái SCHEDULED sau khi worker chạy.
+- PR #103: kiểm thử worker chạy lặp sau khi mở không làm đổi trạng thái, không tạo RuleExecution trùng và không nhân đôi snapshot.
+- Cả bốn PR đã được hợp nhất vào `main`; CI sau merge của PR #100, #101 và #102 đã xác nhận thành công 7/7 job. CI của PR #103 cũng thành công 7/7 job trước khi hợp nhất; cần theo dõi CI sau merge trên commit mới nhất.
+- Các kiểm thử tích hợp PostgreSQL này xác nhận hành vi worker ở cấp cơ sở dữ liệu; không thay thế kiểm thử vận hành trên môi trường triển khai thực tế.
 
 ### Rules Engine
 - Fixed Rules F01–F07 được định nghĩa trong backend.
