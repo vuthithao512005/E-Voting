@@ -104,6 +104,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const { processScheduledElections } = await import("../src/modules/system/election-schedule.worker.js");
     await processScheduledElections();
 
+    const futureElectionAfterTick = await prisma.election.findUniqueOrThrow({
+      where: { id: futureScheduledElection.id }
+    });
+    assert.equal(futureElectionAfterTick.status, "SCHEDULED",
+      "A future scheduled election must not open before its start time.");
+
     const [closedScheduledElection, closedOpenElection] = await Promise.all([
       prisma.election.findUniqueOrThrow({ where: { id: overdueScheduledElection.id } }),
       prisma.election.findUniqueOrThrow({ where: { id: overdueOpenElection.id } })
