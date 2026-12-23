@@ -349,6 +349,8 @@ try {
   assert.equal(closeBody.data.election.status, "CLOSED");
   await adminElectionRow.getByLabel("Trạng thái").waitFor();
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
+  assert.equal(await adminElectionRow.getByLabel("Trạng thái").isDisabled(), true,
+    "A closed election must not be reopened through the Admin interface.");
 
   await adminPage.locator("button.side-link").filter({ hasText: "Báo cáo" }).click();
   const resultElectionSelect = adminPage.getByLabel("Chọn cuộc bầu cử đã kết thúc");
