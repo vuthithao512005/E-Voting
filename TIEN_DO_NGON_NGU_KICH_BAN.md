@@ -935,3 +935,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Bổ sung checklist nghiệm thu thủ công Chrome/Edge/Firefox và điện thoại thật trong `docs/tien-do/08_KIEM_THU_TRIEN_KHAI_TAI_LIEU.md`. Đây là danh sách chờ thực hiện, không đánh dấu PASS khi chưa có thiết bị và bằng chứng.
 - Sau merge, CI trên `main` chạy tại workflow #51222681456 và workflow kiểm tra Actions #51222681467. Chỉ cập nhật kết quả cuối sau khi workflow #51222681456 hoàn tất.
 - Các hạng mục không thể tự hoàn tất trong repository: cấu hình secrets và phê duyệt deploy Sepolia, KMS/HSM, Redis/shared limiter, thiết bị thật, staging/production và security review độc lập.
+
+
+## 3.87. Mở rộng smoke test giao diện trên ba trình duyệt – 23/12/2026
+
+- Tách cấu hình smoke test để chạy Chromium, Firefox và WebKit bằng biến `PLAYWRIGHT_BROWSER`.
+- Cập nhật workflow CI trên nền `main` mới nhất; mỗi engine chạy các kịch bản Admin/Sinh viên ở ba kích thước màn hình, đổi theme và ngôn ngữ, kiểm tra tràn ngang.
+- Giữ nguyên Browser E2E bỏ phiếu thật với PostgreSQL/Hardhat trên Chromium.
+- Chỉ đánh dấu hoàn thành sau khi toàn bộ CI trên nhánh cập nhật đạt PASS.
