@@ -29,4 +29,7 @@
 - Sửa độ tương phản của bảng thông báo sinh viên: thẻ thông báo dùng nền trắng ở giao diện sáng, chữ tiêu đề tối rõ, nội dung và thời gian có màu xám đậm dễ đọc; không còn phụ thuộc màu nền tím từ các quy tắc CSS dùng chung.
 - Tăng nhẹ chiều rộng bảng, khoảng đệm, cỡ chữ và khoảng cách giữa các thẻ; giữ nhãn trạng thái theo màu riêng.
 - Bổ sung quy tắc tương ứng cho giao diện tối và màn hình điện thoại; giữ nguyên chức năng bấm thông báo, số lượng thông báo và chu kỳ tự cập nhật 15 giây.
-- **Trạng thái:** đã cập nhật CSS trên nhánh sửa lỗi; cần CI và kiểm tra trực quan trên trình duyệt trước khi nghiệm thu.
+- Hoàn thiện danh sách thông báo cho Admin: lấy trạng thái thực tế từ danh sách cuộc bầu cử, hiển thị các cuộc bầu cử đang diễn ra, sắp diễn ra, chờ mở và đã kết thúc; ưu tiên nội dung cần chú ý.
+- Bổ sung thao tác đánh dấu tất cả thông báo đang hiển thị là đã đọc; trạng thái đã đọc được lưu riêng theo tài khoản trên trình duyệt.
+- Browser E2E kiểm tra Admin nhìn thấy thông báo của cuộc bầu cử vừa mở và thao tác đánh dấu đã đọc hoạt động.
+- **Trạng thái:** PR #105 đã hợp nhất vào `main`; CI trước khi hợp nhất đạt 7/7 job, workflow kiểm tra khởi động thành công. Cần kiểm tra trực quan trên thiết bị thực tế trước khi nghiệm thu UI.
