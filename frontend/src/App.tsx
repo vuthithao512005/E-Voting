@@ -1566,7 +1566,7 @@ function App() {
               </section>}
 
               {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card voting-workspace">
-                <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div><button type="button" className="refresh-button" onClick={() => { const token = sessionStorage.getItem("evoting_token"); if (token) { void loadElections(token); void loadMyVoteHistory(token); } }} disabled={electionLoading || voteHistoryLoading}>{electionLoading || voteHistoryLoading ? "Đang cập nhật..." : "↻ Làm mới trạng thái"}</button></div>
+                <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div><button type="button" className="refresh-button" onClick={() => { const token = sessionStorage.getItem("evoting_token"); if (token) void loadElections(token); }} disabled={electionLoading}>{electionLoading ? "Đang cập nhật..." : "↻ Làm mới trạng thái"}</button></div>
                 {elections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào.</div> : <div className="voting-election-list">
                   {elections.map((election: any) => {
                     const status = voteStatuses[election.id];
