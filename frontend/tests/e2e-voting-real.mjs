@@ -208,6 +208,16 @@ try {
   adminCreatedElectionId = createdElection.id;
   assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
 
+  await adminPage.getByRole("button", { name: "Thông báo" }).click();
+  const draftNotifications = adminPage.getByRole("dialog", { name: "Thông báo" });
+  assert.equal(
+    await draftNotifications.getByText("Browser E2E Admin Created Election", { exact: true }).count(),
+    0,
+    "DRAFT elections must not appear in Admin notifications."
+  );
+  await draftNotifications.getByRole("button", { name: "Đóng" }).click();
+  console.log("PASS Admin notifications: DRAFT elections are excluded");
+
   const adminElectionRow = adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" });
   const openElectionResponsePromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections/" + createdElection.id + "/status" &&
