@@ -58,7 +58,8 @@ function App() {
   const [electionDescription, setElectionDescription] = useState("");
   const [electionType, setElectionType] = useState("OTHER");
   const [electionTypeFilter, setElectionTypeFilter] = useState("ALL");
-  const [collapsedElectionTypes, setCollapsedElectionTypes] = useState<string[]>([]);
+  const [electionPage, setElectionPage] = useState(1);
+  const [selectedElectionIds, setSelectedElectionIds] = useState<string[]>([]);
   const [electionInfoSaving, setElectionInfoSaving] = useState(false);
   const [electionInfoSaved, setElectionInfoSaved] = useState(false);
   const [electionStart, setElectionStart] = useState("");
@@ -443,6 +444,31 @@ function App() {
     }
   }
 
+
+  async function bulkDeleteElections() {
+    const rows = elections.filter((item:any) => selectedElectionIds.includes(item.id));
+    if (!rows.length || !window.confirm("Bạn có chắc chắn muốn xóa " + rows.length + " cuộc bầu cử đã chọn?")) return;
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) return;
+    setActionMessage("");
+    setActionError("");
+    let deleted = 0;
+    const errors:string[] = [];
+    for (const item of rows) {
+      try {
+        const response = await fetch(API_URL + "/api/elections/" + item.id, { method:"DELETE", headers:{ Authorization:"Bearer " + token } });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Không thể xóa");
+        deleted++;
+      } catch (error) {
+        errors.push(item.title + ": " + (error instanceof Error ? error.message : "Lỗi"));
+      }
+    }
+    setSelectedElectionIds([]);
+    setActionMessage("Đã xóa " + deleted + "/" + rows.length + " cuộc bầu cử.");
+    if (errors.length) setActionError(errors.join(" | "));
+    await loadElections(token);
+  }
 
   async function loadStudents() {
     const token = sessionStorage.getItem("evoting_token");
@@ -1454,30 +1480,44 @@ function App() {
                   {[{value:"ALL",label:"Tất cả"},{value:"CLASS",label:"Cấp lớp"},{value:"YOUTH_UNION",label:"Đoàn"},{value:"STUDENT_ASSOCIATION",label:"Hội sinh viên"},{value:"UNIVERSITY",label:"Cấp trường"},{value:"CLUB",label:"Câu lạc bộ"},{value:"OTHER",label:"Khác"}].map(option=><button type="button" key={option.value} className={`election-type-filter ${electionTypeFilter===option.value?"active":""}`} aria-pressed={electionTypeFilter===option.value} onClick={()=>setElectionTypeFilter(option.value)}>{option.label}</button>)}
                 </div>
                 {electionLoading?<div className="empty-state">Đang tải dữ liệu...</div>:elections.length===0?<div className="empty-state">Chưa có cuộc bầu cử nào được tạo.</div>:(()=>{
-                  const filtered=elections.filter(item=>(electionStatusFilter==="ALL"||item.status===electionStatusFilter)&&(electionTypeFilter==="ALL"||(item.electionType||"OTHER")===electionTypeFilter)&&`${item.title} ${item.description||""}`.toLowerCase().includes(electionSearch.trim().toLowerCase()));
-                  const typeGroups=[{type:"CLASS",label:"Bầu cử cấp lớp",icon:"▦"},{type:"YOUTH_UNION",label:"Bầu cử Đoàn",icon:"✦"},{type:"STUDENT_ASSOCIATION",label:"Bầu cử Hội sinh viên",icon:"♙"},{type:"UNIVERSITY",label:"Bầu cử cấp trường",icon:"⌂"},{type:"CLUB",label:"Bầu cử câu lạc bộ",icon:"◈"},{type:"OTHER",label:"Các cuộc bầu cử khác",icon:"◉"}];
-                  const groups=typeGroups.map(group=>({...group,items:filtered.filter(item=>(item.electionType||"OTHER")===group.type)})).filter(group=>group.items.length>0);
+                  const filtered=elections.filter(item=>(electionStatusFilter==="ALL"||item.status===electionStatusFilter)&&(electionTypeFilter==="ALL"||(item.electionType||"OTHER")===electionTypeFilter)&&(item.title+" "+(item.description||"")).toLowerCase().includes(electionSearch.trim().toLowerCase()));
+                  const pageSize=10;
+                  const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+                  const currentPage=Math.min(electionPage,totalPages);
+                  const pageItems=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);
+                  const allPageSelected=pageItems.length>0&&pageItems.every((item:any)=>selectedElectionIds.includes(item.id));
+                  const togglePageSelection=(checked:boolean)=>{
+                    setSelectedElectionIds(current=>checked
+                      ?Array.from(new Set([...current,...pageItems.map((item:any)=>item.id)]))
+                      :current.filter(id=>!pageItems.some((item:any)=>item.id===id)));
+                  };
                   if(!filtered.length)return <div className="empty-state">Không có cuộc bầu cử phù hợp với bộ lọc hiện tại.</div>;
-                  return <div className="election-type-groups">{groups.map(group=>{
-                    const collapsed=collapsedElectionTypes.includes(group.type);
-                    return <section className={`election-type-group ${collapsed?"collapsed":""}`} key={group.type}>
-                      <button type="button" className="election-type-group-heading" aria-expanded={!collapsed} onClick={()=>setCollapsedElectionTypes(current=>collapsed?current.filter(type=>type!==group.type):[...current,group.type])}>
-                        <span className="election-type-group-icon">{group.icon}</span><span className="election-type-group-name">{group.label}</span><span className="election-type-group-count">{group.items.length} cuộc bầu cử</span><span className="election-type-group-chevron">⌄</span>
-                      </button>
-                      {!collapsed&&<div className="election-directory-grid">{group.items.map(item=>{
+                  return <div className="election-table-section">
+                    {isAdmin&&selectedElectionIds.length>0&&<div className="election-table-bulkbar"><span>Đã chọn {selectedElectionIds.length} cuộc bầu cử</span><button type="button" className="danger-action" onClick={bulkDeleteElections}>Xóa mục đã chọn</button><button type="button" className="secondary-button" onClick={()=>setSelectedElectionIds([])}>Bỏ chọn</button></div>}
+                    <div className="election-table-scroll"><table className="election-management-table">
+                      <thead><tr>
+                        {isAdmin&&<th className="election-table-check"><input type="checkbox" aria-label="Chọn tất cả cuộc bầu cử trên trang" checked={allPageSelected} onChange={event=>togglePageSelection(event.target.checked)}/></th>}
+                        <th>Cuộc bầu cử</th><th>Loại</th><th>Thời gian</th><th>Ứng viên</th>{isAdmin&&<th>Cử tri / Đã tham gia</th>}<th>Trạng thái</th><th>Thao tác</th>
+                      </tr></thead>
+                      <tbody>{pageItems.map((item:any)=>{
                         const hasVotes=(item._count?.ballots||0)>0||(item._count?.participations||0)>0;
                         const locked=item.status==="OPEN"||item.status==="CLOSED"||hasVotes;
                         const label=({DRAFT:"Bản nháp",SCHEDULED:"Sắp diễn ra",OPEN:"Đang diễn ra",CLOSED:"Đã kết thúc"} as Record<string,string>)[item.status]||item.status;
-                        return <article className="election-admin-card" key={item.id}>
-                          <div className="election-admin-card-top"><span className="election-admin-icon">◉</span><span className="status-pill">{({CLASS:"Cấp lớp",YOUTH_UNION:"Đoàn",STUDENT_ASSOCIATION:"Hội sinh viên",UNIVERSITY:"Cấp trường",CLUB:"Câu lạc bộ",OTHER:"Khác"} as Record<string,string>)[item.electionType||"OTHER"]}</span><span className={`status-pill ${String(item.status).toLowerCase()}`}>{label}</span></div>
-                          <h3>{item.title}</h3><p className="election-admin-description">{item.description||"Chưa có mô tả cho cuộc bầu cử này."}</p>
-                          <div className="election-admin-dates"><span>◷</span><div><small>BẮT ĐẦU</small><strong>{new Date(item.startAt).toLocaleString("vi-VN")}</strong></div><span>→</span><div><small>KẾT THÚC</small><strong>{new Date(item.endAt).toLocaleString("vi-VN")}</strong></div></div>
-                          <div className="election-admin-stats"><div><strong>{item.candidates?.length||0}</strong><span>Ứng viên</span></div>{isAdmin&&<><div><strong>{item._count?.eligibilities||0}</strong><span>Cử tri</span></div><div><strong>{item._count?.participations||0}</strong><span>Đã tham gia</span></div></>}</div>
-                          <div className="election-admin-actions"><button type="button" className="primary-button" onClick={()=>openElectionManagement(item)}>{isAdmin?"Quản lý cuộc bầu cử":"Xem chi tiết"} <span>→</span></button>{isAdmin&&<div className="election-admin-secondary-actions"><select aria-label={`Trạng thái ${item.title}`} value={item.status} disabled={item.status==="CLOSED"||(hasVotes&&item.status!=="OPEN")} onChange={e=>updateElectionStatus(item.id,e.target.value)}>{item.status==="OPEN"?<><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></>:<><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Đã lên lịch</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></>}</select><button type="button" className="danger-action" disabled={locked} onClick={()=>deleteElection(item.id)}>Xóa</button></div>}</div>
-                        </article>;
-                      })}</div>}
-                    </section>;
-                  })}</div>;
+                        const typeLabel=({CLASS:"Cấp lớp",YOUTH_UNION:"Đoàn",STUDENT_ASSOCIATION:"Hội sinh viên",UNIVERSITY:"Cấp trường",CLUB:"Câu lạc bộ",OTHER:"Khác"} as Record<string,string>)[item.electionType||"OTHER"];
+                        return <tr key={item.id}>
+                          {isAdmin&&<td className="election-table-check"><input type="checkbox" aria-label={"Chọn "+item.title} checked={selectedElectionIds.includes(item.id)} onChange={event=>setSelectedElectionIds(current=>event.target.checked?[...current,item.id]:current.filter(id=>id!==item.id))}/></td>}
+                          <td className="election-table-title"><strong>{item.title}</strong><span>{item.description||"Chưa có mô tả."}</span></td>
+                          <td><span className="election-table-type">{typeLabel}</span></td>
+                          <td className="election-table-dates"><span><small>Bắt đầu</small>{new Date(item.startAt).toLocaleString("vi-VN")}</span><span><small>Kết thúc</small>{new Date(item.endAt).toLocaleString("vi-VN")}</span></td>
+                          <td><strong>{item.candidates?.length||0}</strong></td>
+                          {isAdmin&&<td className="election-table-counts"><strong>{item._count?.eligibilities||0}</strong><span> / {item._count?.participations||0}</span></td>}
+                          <td><span className={"status-pill "+String(item.status).toLowerCase()}>{label}</span></td>
+                          <td><div className="election-table-actions"><button type="button" className="primary-button" onClick={()=>openElectionManagement(item)}>{isAdmin?"Quản lý":"Chi tiết"}</button>{isAdmin&&<><select aria-label={"Trạng thái "+item.title} value={item.status} disabled={item.status==="CLOSED"||(hasVotes&&item.status!=="OPEN")} onChange={event=>updateElectionStatus(item.id,event.target.value)}>{item.status==="OPEN"?<><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></>:<><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Đã lên lịch</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></>}</select><button type="button" className="danger-action" disabled={locked} onClick={()=>deleteElection(item.id)}>Xóa</button></>}</div></td>
+                        </tr>;
+                      })}</tbody>
+                    </table></div>
+                    <div className="election-table-pagination"><span>Hiển thị {(currentPage-1)*pageSize+1}–{Math.min(currentPage*pageSize,filtered.length)} / {filtered.length} cuộc bầu cử</span><div><button type="button" className="secondary-button" disabled={currentPage===1} onClick={()=>setElectionPage(page=>Math.max(1,page-1))}>Trước</button><span>Trang {currentPage}/{totalPages}</span><button type="button" className="secondary-button" disabled={currentPage===totalPages} onClick={()=>setElectionPage(page=>Math.min(totalPages,page+1))}>Sau</button></div></div>
+                  </div>;
                 })()}
 
                 
