@@ -232,7 +232,14 @@ function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được danh sách cuộc bầu cử.");
       if (requestId === electionListRequestId.current) {
-        setElections(data.data || []);
+        const rows = Array.isArray(data.data) ? data.data : [];
+        if (user?.role === "STUDENT") {
+          setVoteStatuses(Object.fromEntries(rows.map((election: any) => [
+            election.id,
+            election.voteStatus || { eligible: false, hasVoted: false }
+          ])));
+        }
+        setElections(rows);
         electionListLoaded.current = true;
       }
     } catch (err) {
@@ -955,29 +962,6 @@ function App() {
     void loadElections(token);
     // Không tải lại danh sách bầu cử theo chu kỳ; trạng thái hiển thị tự cập nhật tại mốc bắt đầu/kết thúc.
   }, [user?.id]);
-
-  useEffect(() => {
-    if (user?.role !== "STUDENT" || elections.length === 0) return;
-    const token = sessionStorage.getItem("evoting_token");
-    if (!token) return;
-    let active = true;
-    Promise.all(elections.map(async (election) => {
-      try {
-        const response = await fetch(`${API_URL}/api/elections/${election.id}/eligibility/me`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) return null;
-        const data = await response.json();
-        return [election.id, { eligible: Boolean(data.eligible), hasVoted: Boolean(data.hasVoted) }] as const;
-      } catch {
-        return null;
-      }
-    })).then((results) => {
-      if (!active) return;
-      setVoteStatuses(Object.fromEntries(results.filter((item): item is NonNullable<typeof item> => item !== null)));
-    });
-    return () => { active = false; };
-  }, [user?.id, user?.role, elections]);
 
   useEffect(() => {
     if (user?.role !== "STUDENT") return;
