@@ -346,6 +346,7 @@ export default function RulesManagement({ token, elections }: Props) {
       if (report.summary.failed > 0) setError(`Đã nhập ${report.summary.imported} luật, có ${report.summary.failed} dòng thất bại. Xem chi tiết bên dưới.`);
       else setMessage(`Nhập thành công ${report.summary.imported} luật.`);
       setImportRows([]); setImportFileName("");
+      if (importFileRef.current) importFileRef.current.value = "";
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể nhập danh sách luật.");
