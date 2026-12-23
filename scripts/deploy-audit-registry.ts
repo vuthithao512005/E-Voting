@@ -5,7 +5,7 @@ const chain = await ethers.provider.getNetwork();
 const expectedChainId = process.env.EXPECTED_CHAIN_ID;
 
 if (expectedChainId) {
-  if (!/^\d+$/.test(expectedChainId)) {
+  if (!/^\d+$/.test(expectedChainId) || BigInt(expectedChainId) <= 0n) {
     throw new Error("EXPECTED_CHAIN_ID must be a positive integer.");
   }
   if (chain.chainId !== BigInt(expectedChainId)) {
