@@ -135,4 +135,26 @@ describe("ElectionAuditRegistry", function () {
       registry.publishCommitment(ethers.id("election"), ethers.id("snapshot"))
     ).to.be.revertedWithCustomError(registry, "Unauthorized");
   });
+  it("allows only the current owner to nominate a replacement and invalidates an older pending nominee", async function () {
+    const { registry, owner, other } = await deployRegistry();
+    const [replacement] = (await ethers.getSigners()).slice(2);
+
+    await expect(
+      registry.connect(other).transferOwnership(replacement.address)
+    ).to.be.revertedWithCustomError(registry, "Unauthorized");
+
+    await registry.transferOwnership(other.address);
+    await registry.transferOwnership(replacement.address);
+
+    expect(await registry.pendingOwner()).to.equal(replacement.address);
+    await expect(
+      registry.connect(other).acceptOwnership()
+    ).to.be.revertedWithCustomError(registry, "NotPendingOwner");
+
+    await registry.connect(replacement).acceptOwnership();
+    expect(await registry.owner()).to.equal(replacement.address);
+    expect(await registry.pendingOwner()).to.equal(ethers.ZeroAddress);
+    expect(owner.address).not.to.equal(replacement.address);
+  });
+
 });
