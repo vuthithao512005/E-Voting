@@ -2,7 +2,7 @@ name: Build and test verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, test/real-browser-voting-flow]
   pull_request:
     branches: [main]
 
