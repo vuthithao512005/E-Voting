@@ -371,7 +371,18 @@ try {
   // the persisted status from PostgreSQL rather than reading the stale select value.
   await adminPage.reload();
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
-  const closedElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  const persistedClosedListResponse = await adminPage.request.get(apiUrl + "/api/elections", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(persistedClosedListResponse.status(), 200);
+  const persistedClosedList = await persistedClosedListResponse.json();
+  const persistedClosedElection = persistedClosedList.data.find(item => item.id === adminCreatedElectionId);
+  assert.equal(persistedClosedElection?.status, "CLOSED",
+    "A fresh API read must return the committed CLOSED status: " + JSON.stringify(persistedClosedElection));
+
+  const closedElectionRow = adminPage.locator("article.election-row")
+    .filter({ hasText: "Browser E2E Admin Created Election" });
+  assert.equal(await closedElectionRow.count(), 1, "The Admin list must contain exactly one matching election row.");
   await closedElectionRow.getByLabel("Trạng thái").waitFor();
   assert.equal(await closedElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").isDisabled(), true,
