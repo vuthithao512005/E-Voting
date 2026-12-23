@@ -92,7 +92,7 @@ function App() {
   const [voteHistory, setVoteHistory] = useState<any[]>([]);
   const [voteHistoryLoading, setVoteHistoryLoading] = useState(false);
   const [voteHistoryError, setVoteHistoryError] = useState("");
-  const voteHistoryLoaded = useRef(false);
+  const voteHistoryLoadedForUser = useRef("");
   const [selectedVoteElectionId, setSelectedVoteElectionId] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
   const [voteSubmitting, setVoteSubmitting] = useState(false);
@@ -264,7 +264,7 @@ function App() {
       if (!response.ok) throw new Error(data.message || "Không tải được lịch sử bỏ phiếu.");
       if (requestId === voteHistoryRequestId.current) {
         setVoteHistory(Array.isArray(data.data) ? data.data : []);
-        voteHistoryLoaded.current = true;
+        voteHistoryLoadedForUser.current = user?.id || "";
       }
     } catch (err) {
       if (requestId === voteHistoryRequestId.current) {
@@ -966,7 +966,7 @@ function App() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (user?.role !== "STUDENT" || activeSection !== "Lịch sử bỏ phiếu" || voteHistoryLoaded.current) return;
+    if (user?.role !== "STUDENT" || activeSection !== "Lịch sử bỏ phiếu" || voteHistoryLoadedForUser.current === user?.id) return;
     const token = sessionStorage.getItem("evoting_token");
     if (token) void loadMyVoteHistory(token);
   }, [user?.id, user?.role, activeSection]);
