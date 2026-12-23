@@ -23,7 +23,7 @@ export function notFound(req: Request, res: Response) {
 
 export function errorHandler(
   error: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction
 ) {
@@ -64,7 +64,24 @@ export function errorHandler(
     return res.status(409).json({ message: "Du lieu lien ket khong hop le." });
   }
 
-  console.error("Unhandled API error.");
+  const errorDetails = error instanceof Error
+    ? {
+        name: error.name,
+        message: error.message,
+        stack: error.stack
+      }
+    : { value: String(error) };
+  const requestId = typeof req.header === "function"
+    ? req.header("x-request-id") || undefined
+    : undefined;
+
+  // Ghi log ở phía máy chủ để có thể truy vết lỗi 500 mà không trả chi tiết nội bộ cho trình duyệt.
+  console.error("[API_ERROR]", {
+    requestId,
+    method: req.method,
+    path: req.path,
+    ...errorDetails
+  });
   const detail = error instanceof Error ? error.message : "Loi may chu.";
   return res.status(500).json({
     message: "Da xay ra loi may chu.",
