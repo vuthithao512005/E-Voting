@@ -220,6 +220,17 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(failVersionCount, 0, "A failed scheduled opening must remove the temporary rules snapshot.");
     assert.equal(failExecution?.passed, false, "The failed scheduled opening rule execution must be recorded.");
 
+    // A subsequent worker tick must not reopen the election or duplicate its immutable snapshot/execution.
+    await processScheduledElections();
+    const [repeatedPassElection, repeatedPassExecutionCount, repeatedPassVersionCount] = await Promise.all([
+      prisma.election.findUniqueOrThrow({ where: { id: scheduledPassElection.id } }),
+      prisma.ruleExecution.count({ where: { electionId: scheduledPassElection.id, phase: "BEFORE_ELECTION_OPEN" } }),
+      prisma.ruleVersion.count({ where: { ruleSet: { electionId: scheduledPassElection.id } } })
+    ]);
+    assert.equal(repeatedPassElection.status, "OPEN");
+    assert.equal(repeatedPassExecutionCount, 1, "Repeated worker ticks must not duplicate rule execution after opening.");
+    assert.equal(repeatedPassVersionCount, 1, "Repeated worker ticks must preserve one immutable rules snapshot.");
+
     const candidate = await prisma.candidate.create({
       data: {
         electionId: electionA.id,
