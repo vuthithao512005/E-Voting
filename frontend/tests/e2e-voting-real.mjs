@@ -370,7 +370,17 @@ try {
   // The UI refresh is asynchronous after the PATCH response. Reload to verify
   // the persisted status from PostgreSQL rather than reading the stale select value.
   await adminPage.reload();
+  const uiElectionListResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections" && response.request().method() === "GET"
+  );
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
+  const uiElectionListResponse = await uiElectionListResponsePromise;
+  assert.equal(uiElectionListResponse.status(), 200, "Admin UI must reload the election list after closing.");
+  const uiElectionListBody = await uiElectionListResponse.json();
+  const uiClosedElection = uiElectionListBody.data.find(item => item.id === adminCreatedElectionId);
+  assert.equal(uiClosedElection?.status, "CLOSED",
+    "The election list loaded by the Admin UI must contain the persisted CLOSED status.");
+
   const persistedClosedListResponse = await adminPage.request.get(apiUrl + "/api/elections", {
     headers: { authorization: "Bearer " + adminToken }
   });
