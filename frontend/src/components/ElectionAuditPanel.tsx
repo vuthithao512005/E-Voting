@@ -29,15 +29,15 @@ type AuditVerification = {
   blockNumber: string | null;
   blockHash: string | null;
 };
-type Props = { token: string; electionId: string; electionTitle: string; englishMode?: boolean };
+type Props = { token: string; electionId: string; electionTitle: string };
 
-const statusLabels: Record<AuditStatus, { vi: string; en: string }> = {
-  PENDING: { vi: "Đang chờ xác nhận", en: "Pending confirmation" },
-  CONFIRMED: { vi: "Đã xác nhận trên Blockchain", en: "Confirmed on blockchain" },
-  FAILED: { vi: "Giao dịch cần kiểm tra", en: "Transaction needs review" }
+const statusLabels: Record<AuditStatus, string> = {
+  PENDING: "Đang chờ xác nhận",
+  CONFIRMED: "Đã xác nhận trên Blockchain",
+  FAILED: "Giao dịch cần kiểm tra"
 };
 
-export default function ElectionAuditPanel({ token, electionId, electionTitle, englishMode = false }: Props) {
+export default function ElectionAuditPanel({ token, electionId, electionTitle }: Props) {
   const [anchor, setAnchor] = useState<AuditAnchor | null>(null);
   const refreshRequestId = useRef(0);
   const currentElectionId = useRef(electionId);
@@ -46,7 +46,6 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [verification, setVerification] = useState<AuditVerification | null>(null);
-  const t = (vi: string, en: string) => englishMode ? en : vi;
 
   const refresh = useCallback(async () => {
     if (!token || !electionId) return;
@@ -75,21 +74,18 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
     }
   }, [token, electionId]);
 
-  useEffect(() => {
+  useEffec() => {
     currentElectionId.current = electionId;
     refreshRequestId.current += 1;
     setAnchor(null);
     setVerification(null);
     setMessage("");
     void refresh();
-  }, [refresh, electionId]);
+  };
 
   async function runAction(action: "anchor" | "reconcile" | "verify") {
     if (!token || !electionId) return;
-    if (action === "anchor" && !window.confirm(t(
-      "Thao tác này sẽ gửi commitment lên Blockchain và không thể xóa giao dịch đã xác nhận. Bạn có muốn tiếp tục?",
-      "This submits a commitment to the blockchain. A confirmed transaction cannot be deleted. Continue?"
-    ))) return;
+    if (action === "anchor" && !window.confirm("Thao tác này sẽ gửi commitment lên Blockchain và không thể xóa giao dịch đã xác nhận. Bạn có muốn tiếp tục?")) return;
     setBusy(action);
     setError("");
     setMessage("");
@@ -103,7 +99,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
       const data = await response.json().catch(() => ({}));
       if (!response.ok && action === "verify" && data.data && data.data.verified === false) {
         setVerification(data.data as AuditVerification);
-        setMessage(data.message || t("Dữ liệu xác minh không khớp.", "Verification data does not match."));
+        setMessage(data.message || "Dữ liệu xác minh không khớp.");
         return;
       }
       if (!response.ok && !(action === "reconcile" && data.data?.status === "FAILED")) {
@@ -112,11 +108,11 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
       if (action === "verify") {
         setVerification(data.data as AuditVerification);
         setMessage(data.data?.verified
-          ? t("Commitment hợp lệ và đã được xác nhận trên Blockchain.", "The commitment is valid and confirmed on blockchain.")
-          : t("Đã hoàn tất đối chiếu. Hãy kiểm tra trạng thái off-chain và on-chain bên dưới.", "Verification completed. Review the off-chain and on-chain checks below."));
+          ? "Commitment hợp lệ và đã được xác nhận trên Blockchain."
+          : "Đã hoàn tất đối chiếu. Hãy kiểm tra trạng thái off-chain và on-chain bên dưới.");
       } else {
         setVerification(null);
-        setMessage(data.message || t("Đã cập nhật trạng thái kiểm toán.", "Audit status updated."));
+        setMessage(data.message || "Đã cập nhật trạng thái kiểm toán.");
         await refresh();
       }
     } catch (err) {
@@ -128,13 +124,13 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
   }
 
   const status = anchor?.status;
-  const statusLabel = status ? statusLabels[status][englishMode ? "en" : "vi"] : "";
+  const statusLabel = status ? statusLabels[status] : "";
 
   return <section className="panel-card election-audit-panel">
     <div className="panel-heading">
       <div>
-        <h3>{t("Kiểm toán Blockchain", "Blockchain audit")}</h3>
-        <p>{t("Neo mã xác thực kết quả đã chốt và đối chiếu với dữ liệu trên Blockchain.", "Anchor the finalized result commitment and compare it with blockchain data.")}</p>
+        <h3>{"Kiểm toán Blockchain"}</h3>
+        <p>{"Neo mã xác thực kết quả đã chốt và đối chiếu với dữ liệu trên Blockchain."}</p>
       </div>
       {status && <span className={"audit-status-pill audit-status-" + status.toLowerCase()}>{statusLabel}</span>}
     </div>
@@ -142,52 +138,52 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle, e
     {message && <div className="alert-success audit-alert">{message}</div>}
     {error && <div className="alert-error audit-alert">{error}</div>}
 
-    {loading ? <div className="empty-state">{t("Đang tải trạng thái kiểm toán...", "Loading audit status...")}</div> : !anchor ? <>
-      <p className="audit-empty-copy">{t("Chưa có commitment nào được neo cho cuộc bầu cử này.", "No commitment has been anchored for this election yet.")}</p>
+    {loading ? <div className="empty-state">{"Đang tải trạng thái kiểm toán..."}</div> : !anchor ? <>
+      <p className="audit-empty-copy">{"Chưa có commitment nào được neo cho cuộc bầu cử này."}</p>
       <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
-        {busy === "anchor" ? t("Đang gửi giao dịch...", "Submitting transaction...") : t("Tạo và neo commitment", "Create and anchor commitment")}
+        {busy === "anchor" ? "Đang gửi giao dịch..." : "Tạo và neo commitment"}
       </button>
     </> : <>
       <div className="audit-metadata-grid">
-        <div><span>{t("Mã tham chiếu", "Election reference")}</span><code>{anchor.electionRef}</code></div>
+        <div><span>{"Mã tham chiếu"}</span><code>{anchor.electionRef}</code></div>
         <div><span>Commitment</span><code>{anchor.commitment}</code></div>
         <div><span>Chain ID</span><strong>{anchor.chainId}</strong></div>
-        <div><span>{t("Địa chỉ Smart Contract", "Smart contract address")}</span><code>{anchor.contractAddress}</code></div>
-        <div><span>{t("Hash mã chạy contract", "Runtime contract code hash")}</span><code>{anchor.contractCodeHash}</code></div>
+        <div><span>{"Địa chỉ Smart Contract"}</span><code>{anchor.contractAddress}</code></div>
+        <div><span>{"Hash mã chạy contract"}</span><code>{anchor.contractCodeHash}</code></div>
         <div><span>Transaction hash</span><code>{anchor.transactionHash || "—"}</code></div>
         <div><span>Block number</span><strong>{anchor.blockNumber || "—"}</strong></div>
         <div><span>Block hash</span><code>{anchor.blockHash || "—"}</code></div>
-        <div><span>{t("Thời điểm xác nhận", "Confirmed at")}</span><strong>{anchor.confirmedAt ? new Date(anchor.confirmedAt).toLocaleString(englishMode ? "en-US" : "vi-VN") : "—"}</strong></div>
+        <div><span>{"Thời điểm xác nhận"}</span><strong>{anchor.confirmedAt ? new Date(anchor.confirmedAt).toLocaleString("vi-VN") : "—"}</strong></div>
       </div>
       <div className="audit-actions">
         {(status === "FAILED" || (status === "PENDING" && !anchor.transactionHash)) && <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
-          {busy === "anchor" ? t("Đang gửi...", "Submitting...") : status === "FAILED" ? t("Thử neo lại", "Retry anchoring") : t("Gửi commitment", "Submit commitment")}
+          {busy === "anchor" ? "Đang gửi..." : status === "FAILED" ? "Thử neo lại" : "Gửi commitment"}
         </button>}
         {status === "PENDING" && anchor.transactionHash && <button type="button" className="secondary-button" disabled={busy !== null} onClick={() => void runAction("reconcile")}>
-          {busy === "reconcile" ? t("Đang đối soát...", "Reconciling...") : t("Đối soát giao dịch", "Reconcile transaction")}
+          {busy === "reconcile" ? "Đang đối soát..." : "Đối soát giao dịch"}
         </button>}
         <button type="button" className="secondary-button" disabled={busy !== null} onClick={() => void runAction("verify")}>
-          {busy === "verify" ? t("Đang xác minh...", "Verifying...") : t("Xác minh commitment", "Verify commitment")}
+          {busy === "verify" ? "Đang xác minh..." : "Xác minh commitment"}
         </button>
-        <button type="button" className="secondary-button" disabled={busy !== null || loading} onClick={() => void refresh()}>{t("Làm mới", "Refresh")}</button>
+        <button type="button" className="secondary-button" disabled={busy !== null || loading} onClick={() => void refresh()}>{"Làm mới"}</button>
       </div>
       {verification && <div className="audit-verification-result">
-        <strong>{t("Kết quả đối chiếu", "Verification result")}</strong>
+        <strong>{"Kết quả đối chiếu"}</strong>
         <div className="audit-check-row">
-          <span>{t("Snapshot + salt khớp commitment đã lưu", "Snapshot + salt match stored commitment")}</span>
-          <b className={verification.offChainValid ? "audit-check-pass" : "audit-check-fail"}>{verification.offChainValid ? t("Đạt", "Pass") : t("Không đạt", "Fail")}</b>
+          <span>{"Snapshot + salt khớp commitment đã lưu"}</span>
+          <b className={verification.offChainValid ? "audit-check-pass" : "audit-check-fail"}>{verification.offChainValid ? "Đạt" : "Không đạt"}</b>
         </div>
         <div className="audit-check-row">
-          <span>{t("Commitment trên Blockchain khớp", "On-chain commitment matches")}</span>
-          <b className={verification.onChainMatches ? "audit-check-pass" : "audit-check-fail"}>{verification.onChainMatches ? t("Đạt", "Pass") : t("Không đạt", "Fail")}</b>
+          <span>{"Commitment trên Blockchain khớp"}</span>
+          <b className={verification.onChainMatches ? "audit-check-pass" : "audit-check-fail"}>{verification.onChainMatches ? "Đạt" : "Không đạt"}</b>
         </div>
         <div className="audit-check-row">
-          <span>{t("Đã xác nhận đủ điều kiện", "Confirmation status")}</span>
-          <b className={verification.verified ? "audit-check-pass" : "audit-check-fail"}>{verification.verified ? t("Đã xác minh", "Verified") : t("Chưa xác minh", "Not verified")}</b>
+          <span>{"Đã xác nhận đủ điều kiện"}</span>
+          <b className={verification.verified ? "audit-check-pass" : "audit-check-fail"}>{verification.verified ? "Đã xác minh" : "Chưa xác minh"}</b>
         </div>
-        <small>{t("Snapshot và salt không được hiển thị trên giao diện. Kết quả này chỉ xác nhận tính nhất quán của commitment, không chứng minh toàn bộ quá trình kiểm phiếu chính xác hoặc ẩn danh.", "The snapshot and salt are not displayed. This check confirms commitment consistency; it does not prove the entire tally process is correct or anonymous.")}</small>
+        <small>{"Snapshot và salt không được hiển thị trên giao diện. Kết quả này chỉ xác nhận tính nhất quán của commitment, không chứng minh toàn bộ quá trình kiểm phiếu chính xác hoặc ẩn danh."}</small>
       </div>}
     </>}
-    <p className="muted-note audit-privacy-note">{t("Không lưu lá phiếu, mã sinh viên hoặc lựa chọn từng cử tri lên Blockchain. Không hiển thị salt hoặc dữ liệu giải mã trong giao diện.", "Individual ballots, student IDs and voter choices are not written to the blockchain. Salt and decrypted verification data are never shown in this interface.")}</p>
+    <p className="muted-note audit-privacy-note">{"Không lưu lá phiếu, mã sinh viên hoặc lựa chọn từng cử tri lên Blockchain. Không hiển thị salt hoặc dữ liệu giải mã trong giao diện."}</p>
   </section>;
 }
