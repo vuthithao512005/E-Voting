@@ -214,7 +214,7 @@ Backend áp dụng các HTTP security headers cho API JSON: `X-Content-Type-Opti
 - Sao lưu PostgreSQL định kỳ trước khi triển khai hoặc nâng cấp schema.
 
 
-## 12. Module Rules – Hybrid Rule Engine
+## 14. Module Rules – Hybrid Rule Engine
 
 Module Rules được tích hợp trong Backend TypeScript hiện tại, không tạo một dự án Node.js riêng.
 
@@ -269,7 +269,7 @@ Tất cả API Rules yêu cầu đăng nhập Admin.
 **Phạm vi Blockchain:** `contracts/EVoting.sol` là prototype bỏ phiếu on-chain độc lập, chưa tích hợp với luồng bỏ phiếu Backend và chưa triển khai Sepolia. `ElectionAuditRegistry` là contract kiểm toán riêng đã được Backend tích hợp qua ethers.js adapter, API publish/verify và worker đối soát; CI hiện chỉ xác nhận trên Hardhat local chain, chưa chứng minh triển khai testnet/production. Module Rules được thực thi ở Backend/PostgreSQL, không phải trong Smart Contract.
 
 
-## 13. Nhật ký hệ thống và sao lưu PostgreSQL
+## 15. Nhật ký hệ thống và sao lưu PostgreSQL
 
 ### Nhật ký request
 Backend tự ghi request sau khi phản hồi vào `backend/logs/` dưới dạng JSON Lines. File được chia theo ngày và chuyển sang file tiếp theo khi đạt 5 MB. Nhật ký lưu phương thức, đường dẫn không có query string, mã request, HTTP status và thời gian xử lý; không ghi token, mật khẩu hoặc nội dung request. Không commit log phát sinh lên GitHub.
@@ -309,7 +309,7 @@ Script đọc `backend/logs/requests-*.log`, bỏ qua dòng JSONL lỗi định 
 
 Khôi phục thử trên một database kiểm thử đã tạo sẵn bằng `pg_restore --clean --if-exists --no-owner --no-privileges --dbname=<TEST_DATABASE_URL> <FILE_BACKUP>`. Không chạy lệnh này trên database đang sử dụng vì tùy chọn `--clean` xóa các object đích trước khi khôi phục.
 
-## 14. Smart Contract prototype (Hardhat)
+## 16. Smart Contract prototype (Hardhat)
 
 Repository hiện có prototype `contracts/EVoting.sol` để minh họa luồng bầu cử on-chain: owner tạo election, thêm ứng viên, cấp quyền cho địa chỉ ví, mở/đóng election, voter đủ điều kiện bỏ một phiếu và chỉ đọc kết quả tổng hợp sau khi đóng.
 
