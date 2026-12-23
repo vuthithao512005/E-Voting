@@ -66,6 +66,18 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     });
     createdElectionIds.push(electionB.id);
 
+    // A future scheduled election must remain scheduled until its start time arrives.
+    const futureScheduledElection = await prisma.election.create({
+      data: {
+        title: `Future Scheduled Election ${suffix}`,
+        startAt: new Date(Date.now() + 60_000),
+        endAt: new Date(Date.now() + 60 * 60_000),
+        status: "SCHEDULED",
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(futureScheduledElection.id);
+
     // Verify the real schedule worker closes overdue elections and never opens an expired scheduled election.
     const overdueScheduledElection = await prisma.election.create({
       data: {
@@ -91,6 +103,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
 
     const { processScheduledElections } = await import("../src/modules/system/election-schedule.worker.js");
     await processScheduledElections();
+
+    const futureElectionAfterTick = await prisma.election.findUniqueOrThrow({
+      where: { id: futureScheduledElection.id }
+    });
+    assert.equal(futureElectionAfterTick.status, "SCHEDULED",
+      "A future scheduled election must not open before its start time.");
 
     const [closedScheduledElection, closedOpenElection] = await Promise.all([
       prisma.election.findUniqueOrThrow({ where: { id: overdueScheduledElection.id } }),
