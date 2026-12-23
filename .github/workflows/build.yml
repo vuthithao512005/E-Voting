@@ -38,6 +38,11 @@ jobs:
             if (!/^0x[a-fA-F0-9]{64}$/.test(result.transactionHash || "")) throw new Error("Invalid transaction hash.");
             if (result.receiptStatus !== 1 || !Number.isSafeInteger(result.blockNumber)) throw new Error("Invalid deployment receipt.");
           ' "$RUNNER_TEMP/audit-registry-local.json"
+      - name: Independently verify local audit deployment against RPC
+        env:
+          DEPLOYMENT_METADATA_PATH: ${{ runner.temp }}/audit-registry-local.json
+          EXPECTED_CHAIN_ID: "31337"
+        run: npx hardhat run scripts/verify-audit-registry-deployment.ts --network hardhatMainnet
       - name: Verify audit deployment rejects an unexpected chain ID before sending a transaction
         shell: bash
         run: |
