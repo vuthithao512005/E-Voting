@@ -336,21 +336,61 @@ try {
 
   console.log("PASS real browser voting flow: login, ballot submission, receipt, history, duplicate-vote rejection, reload preserves Student page");
 
+  // Refresh the Admin view after the independent Student session has completed voting.
+  // This verifies the persisted OPEN state before the irreversible close operation.
+  await adminPage.reload();
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
+  const beforeCloseResponse = await adminPage.request.get(apiUrl + "/api/elections", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(beforeCloseResponse.status(), 200, "Admin must be able to reload the election state before closing.");
+  const beforeCloseBody = await beforeCloseResponse.json();
+  const beforeCloseElection = beforeCloseBody.data.find(item => item.id === adminCreatedElectionId);
+  assert.equal(beforeCloseElection?.status, "OPEN",
+    "The election must remain OPEN after the Student has submitted a ballot.");
+
   const adminElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "OPEN",
+    "The refreshed Admin interface must show the persisted OPEN status before closing.");
   const closeResponsePromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections/" + adminCreatedElectionId + "/status" &&
     response.request().method() === "PATCH"
   );
+  adminPage.once("dialog", dialog => dialog.accept());
   await adminElectionRow.getByLabel("Trạng thái").selectOption("CLOSED");
   const closeResponse = await closeResponsePromise;
+  const closeRequestBody = closeResponse.request().postDataJSON();
+  assert.deepEqual(closeRequestBody, { status: "CLOSED" },
+    "Admin UI must submit the requested CLOSED status to the real backend.");
   assert.equal(closeResponse.status(), 200, "Admin UI must close the election after voting.");
   const closeBody = await closeResponse.json();
-  assert.equal(closeBody.data.election.status, "CLOSED");
-  await adminElectionRow.getByLabel("Trạng thái").waitFor();
-  assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
-  assert.equal(await adminElectionRow.getByLabel("Trạng thái").isDisabled(), true,
+  assert.equal(closeBody.data.election.status, "CLOSED",
+    "Backend must persist CLOSED instead of returning the previous election status: " + JSON.stringify(closeBody));
+
+  // Reload the Admin page, then assert the rendered state after its dashboard data loads.
+  // Do not read a navigation response body: Chromium may release that resource after reload.
+  await adminPage.reload();
+  const closedElectionRow = adminPage.locator("article.election-row")
+    .filter({ hasText: "Browser E2E Admin Created Election" });
+  await closedElectionRow.getByLabel("Trạng thái").waitFor();
+  await adminPage.waitForFunction(() => {
+    const row = Array.from(document.querySelectorAll("article.election-row"))
+      .find(element => element.textContent?.includes("Browser E2E Admin Created Election"));
+    return row?.querySelector('select[aria-label="Trạng thái"]')?.value === "CLOSED";
+  }, null, { timeout: 10000 });
+  assert.equal(await closedElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
+  assert.equal(await closedElectionRow.getByLabel("Trạng thái").isDisabled(), true,
     "A closed election must not be reopened through the Admin interface.");
+
+  const persistedClosedListResponse = await adminPage.request.get(apiUrl + "/api/elections", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(persistedClosedListResponse.status(), 200);
+  const persistedClosedList = await persistedClosedListResponse.json();
+  const persistedClosedElection = persistedClosedList.data.find(item => item.id === adminCreatedElectionId);
+  assert.equal(persistedClosedElection?.status, "CLOSED",
+    "A fresh API read must return the committed CLOSED status: " + JSON.stringify(persistedClosedElection));
+
 
   await adminPage.locator("button.side-link").filter({ hasText: "Báo cáo" }).click();
   const resultElectionSelect = adminPage.getByLabel("Chọn cuộc bầu cử đã kết thúc");
