@@ -218,8 +218,8 @@ try {
   await draftNotifications.getByRole("button", { name: "Đóng" }).click();
   console.log("PASS Admin notifications: DRAFT elections are excluded");
 
-  const adminElectionRow = adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" });
-  await adminElectionRow.getByRole("button", { name: /Quản lý cuộc bầu cử/ }).click();
+  const adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" });
+  await adminElectionRow.getByRole("button", { name: "Quản lý", exact: true }).click();
   const electionManagementDialog = adminPage.getByRole("dialog", { name: "Quản lý cuộc bầu cử" });
   await electionManagementDialog.waitFor({ state: "visible" });
   await electionManagementDialog.getByLabel("Loại cuộc bầu cử").selectOption("YOUTH_UNION");
@@ -235,7 +235,7 @@ try {
   await electionManagementDialog.getByRole("status").getByText("Đã cập nhật thông tin và phân loại cuộc bầu cử thành công.").waitFor();
   await electionManagementDialog.locator(".election-management-footer").getByRole("button", { name: "Đóng" }).click();
   await adminPage.getByRole("button", { name: "Đoàn", exact: true }).click();
-  await adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" }).waitFor();
+  await adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" }).waitFor();
   await adminPage.getByRole("button", { name: "Tất cả", exact: true }).click();
   console.log("PASS Admin election classification: category update persists, success feedback appears and grouped filters refresh");
 
@@ -428,7 +428,7 @@ try {
   assert.equal(beforeCloseElection?.status, "OPEN",
     "The election must remain OPEN after the Student has submitted a ballot.");
 
-  const adminElectionRow = adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" });
+  const adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" });
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "OPEN",
     "The refreshed Admin interface must show the persisted OPEN status before closing.");
   const closeResponsePromise = adminPage.waitForResponse(response =>
@@ -449,11 +449,11 @@ try {
   // Reload the Admin page, then assert the rendered state after its dashboard data loads.
   // Do not read a navigation response body: Chromium may release that resource after reload.
   await adminPage.reload();
-  const closedElectionRow = adminPage.locator("article.election-admin-card")
+  const closedElectionRow = adminPage.locator(".election-management-table tbody tr")
     .filter({ hasText: "Browser E2E Admin Created Election" });
   await closedElectionRow.getByLabel("Trạng thái").waitFor();
   await adminPage.waitForFunction(() => {
-    const row = Array.from(document.querySelectorAll("article.election-admin-card"))
+    const row = Array.from(document.querySelectorAll(".election-management-table tbody tr"))
       .find(element => element.textContent?.includes("Browser E2E Admin Created Election"));
     return row?.querySelector('select[aria-label^="Trạng thái"]')?.value === "CLOSED";
   }, null, { timeout: 10000 });
