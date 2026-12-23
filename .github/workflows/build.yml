@@ -378,10 +378,10 @@ jobs:
           done
           cat /tmp/evoting-backend.log
           exit 1
-      - name: Install Playwright for browser smoke tests
+      - name: Install Playwright for cross-browser smoke tests
         run: npm install --no-save --no-package-lock playwright@1.56.1
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Start Vite
         env:
           VITE_API_URL: http://127.0.0.1:3000
@@ -394,7 +394,17 @@ jobs:
           done
           cat /tmp/evoting-vite.log
           exit 1
-      - name: Run Admin and Student browser navigation smoke tests
+      - name: Run Admin and Student smoke tests in Chromium
+        env:
+          PLAYWRIGHT_BROWSER: chromium
+        run: node tests/e2e-smoke.mjs
+      - name: Run Admin and Student smoke tests in Firefox
+        env:
+          PLAYWRIGHT_BROWSER: firefox
+        run: node tests/e2e-smoke.mjs
+      - name: Run Admin and Student smoke tests in WebKit
+        env:
+          PLAYWRIGHT_BROWSER: webkit
         run: node tests/e2e-smoke.mjs
       - name: Run real browser voting flow against PostgreSQL
         run: node tests/e2e-voting-real.mjs
