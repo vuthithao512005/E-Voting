@@ -601,3 +601,8 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 5. Khôi phục hồ sơ seed sau kiểm thử để không để lại dữ liệu tạm.
 
 Kết quả: Browser E2E PASS trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763`. Bằng chứng này không thay thế nghiệm thu thủ công trên thiết bị vật lý hoặc trình duyệt ngoài Chromium.
+
+
+## Kiểm thử đóng Backend an toàn
+
+Bộ kiểm thử `backend/tests/graceful-shutdown.test.ts` xác minh: worker nền được dừng đúng một lần; nhiều tín hiệu dừng không tạo nhiều quy trình đóng; HTTP server ngừng nhận kết nối mới và đóng kết nối nhàn rỗi; PostgreSQL được ngắt đúng một lần; lỗi đóng server/ngắt database được báo thất bại; kết nối còn treo bị đóng cưỡng bức khi hết thời hạn. Backend chờ tối đa 10 giây trước khi đóng các kết nối HTTP còn lại.
