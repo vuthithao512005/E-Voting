@@ -1,3 +1,11 @@
+## [Unreleased] – Rà soát và sửa thao tác giao diện
+- Đối chiếu 106 phần tử nút trong giao diện chính và các module Lớp học, Rules, Kiểm toán Blockchain, Biên nhận với handler và API tương ứng; các nút thao tác đều có xử lý trực tiếp hoặc là nút gửi form.
+- Khóa biểu mẫu thêm/sửa ứng viên khi cuộc bầu cử đã mở; đồng bộ thông báo khóa với quy tắc Backend.
+- Chỉ cho phép chuyển sang trạng thái Đã đóng từ cuộc bầu cử đang mở; thêm xác nhận vì thao tác đóng không thể đảo ngược.
+- Ngăn gửi lặp biểu mẫu tạo cuộc bầu cử trong lúc đang xử lý.
+- Khi sửa lớp, chỉ hiển thị một biểu mẫu modal; đóng modal chỉnh sửa nếu lớp đang sửa bị xóa.
+- Đây là rà soát mã nguồn và đối chiếu API, không thay thế thao tác nhấn thử trên trình duyệt thật.
+
 ## [Unreleased] – Chuẩn hóa tài liệu tiến độ Ngôn ngữ kịch bản
 - Bổ sung cột liên kết chi tiết cho cả 8 giai đoạn trong bảng tiến độ chính.
 - Tách tài liệu nhiệm vụ theo từng mảng tại `docs/tien-do/`; giai đoạn 8 liên kết riêng phần kiểm thử/triển khai và giao diện quản trị.
