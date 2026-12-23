@@ -135,6 +135,7 @@ router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
   const bulkElectionSchema = z.object({
     title: z.string().trim().min(3).max(200),
     description: z.string().trim().max(5000).optional(),
+    electionType: z.enum(["CLASS", "YOUTH_UNION", "STUDENT_ASSOCIATION", "UNIVERSITY", "CLUB", "OTHER"]).optional().default("OTHER"),
     startAt: z.string().datetime({ offset: true }),
     endAt: z.string().datetime({ offset: true })
   });
@@ -148,7 +149,7 @@ router.post("/bulk", authenticate, requireAdmin, async (req, res) => {
     const startAt = new Date(parsed.data.startAt), endAt = new Date(parsed.data.endAt);
     if (!Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt) { errors.push({ row: index + 2, message: "Thoi gian phai dung ISO 8601 co mui gio va ket thuc sau bat dau." }); continue; }
     try {
-      const election = await prisma.election.create({ data: { title: parsed.data.title.trim(), description: parsed.data.description?.trim() || null, startAt, endAt, createdById: req.user!.id }, select: { id: true, title: true } });
+      const election = await prisma.election.create({ data: { title: parsed.data.title.trim(), description: parsed.data.description?.trim() || null, electionType: parsed.data.electionType, startAt, endAt, createdById: req.user!.id }, select: { id: true, title: true } });
       created.push(election);
     } catch { errors.push({ row: index + 2, message: "Khong the tao cuoc bau cu tu dong nay." }); }
   }
