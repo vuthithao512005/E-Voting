@@ -43,3 +43,12 @@ Hướng dẫn cũ hiển thị tên trường kỹ thuật như `title`, `descr
 ### Kiểm thử
 - Đã merge PR #3 và xác nhận CI build frontend/backend thành công tại commit `831299b`.
 - GitHub Actions run #52 tại commit `5e03c26` đã thành công: frontend build, Prisma Client generate và backend build đều đạt. Chưa thực hiện kiểm thử runtime với cơ sở dữ liệu thật.
+
+## 23/12/2026 – Thiết kế lại trang quản lý cuộc bầu cử
+
+- Chuyển danh sách cuộc bầu cử sang dạng thẻ, làm rõ trạng thái, thời gian, số ứng viên, số cử tri và lượt tham gia.
+- Tập trung chỉnh sửa thông tin cuộc bầu cử, thêm ứng viên và cấp quyền cử tri trong cửa sổ quản lý của từng cuộc bầu cử.
+- Cho phép tìm kiếm, lọc theo lớp và tích chọn nhiều sinh viên để thêm ứng viên hoặc cấp quyền bỏ phiếu.
+- Bổ sung API cập nhật tên, mô tả và thời gian; chỉ cho phép cập nhật khi cuộc bầu cử chưa mở và chưa phát sinh lượt bỏ phiếu.
+- Giữ nguyên màn hình chi tiết và thao tác đi đến lá phiếu dành cho sinh viên.
+- Không thay đổi cơ sở dữ liệu, không phát sinh migration.

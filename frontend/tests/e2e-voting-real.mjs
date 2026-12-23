@@ -202,7 +202,7 @@ try {
   adminCreatedElectionId = createdElection.id;
   assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
 
-  const adminElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  const adminElectionRow = adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" });
   const openElectionResponsePromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections/" + createdElection.id + "/status" &&
     response.request().method() === "PATCH"
@@ -349,7 +349,7 @@ try {
   assert.equal(beforeCloseElection?.status, "OPEN",
     "The election must remain OPEN after the Student has submitted a ballot.");
 
-  const adminElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  const adminElectionRow = adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" });
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "OPEN",
     "The refreshed Admin interface must show the persisted OPEN status before closing.");
   const closeResponsePromise = adminPage.waitForResponse(response =>
@@ -370,13 +370,13 @@ try {
   // Reload the Admin page, then assert the rendered state after its dashboard data loads.
   // Do not read a navigation response body: Chromium may release that resource after reload.
   await adminPage.reload();
-  const closedElectionRow = adminPage.locator("article.election-row")
+  const closedElectionRow = adminPage.locator("article.election-admin-card")
     .filter({ hasText: "Browser E2E Admin Created Election" });
   await closedElectionRow.getByLabel("Trạng thái").waitFor();
   await adminPage.waitForFunction(() => {
-    const row = Array.from(document.querySelectorAll("article.election-row"))
+    const row = Array.from(document.querySelectorAll("article.election-admin-card"))
       .find(element => element.textContent?.includes("Browser E2E Admin Created Election"));
-    return row?.querySelector('select[aria-label="Trạng thái"]')?.value === "CLOSED";
+    return row?.querySelector('select[aria-label^="Trạng thái"]')?.value === "CLOSED";
   }, null, { timeout: 10000 });
   assert.equal(await closedElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
   assert.equal(await closedElectionRow.getByLabel("Trạng thái").isDisabled(), true,
