@@ -286,6 +286,48 @@ try {
   await page.reload();
   await page.locator(".student-history-panel").getByRole("heading", { name: "Lịch sử bỏ phiếu" }).waitFor({ timeout: 15000 });
   await page.getByText(receipt.receiptId).waitFor({ timeout: 15000 });
+
+  // Verify Student profile edits persist after reload and can be restored.
+  await page.getByRole("button", { name: "Hồ sơ cá nhân" }).click();
+  const profileForm = page.locator("form.student-account-form").nth(0);
+  const originalFullName = await profileForm.getByLabel("Họ và tên").inputValue();
+  const originalEmail = await profileForm.getByLabel("Email").inputValue();
+  const profileSuffix = Date.now().toString(36).toLowerCase();
+  const updatedFullName = "Student E2E Profile " + profileSuffix;
+  const updatedEmail = "student-e2e-" + profileSuffix + "@example.test";
+
+  await profileForm.getByLabel("Họ và tên").fill("");
+  assert.equal(await profileForm.getByLabel("Họ và tên").evaluate(input => input.checkValidity()), false,
+    "Browser validation must reject an empty required profile name.");
+  await profileForm.getByLabel("Họ và tên").fill(updatedFullName);
+  await profileForm.getByLabel("Email").fill(updatedEmail);
+  const updateProfilePromise = page.waitForResponse(response =>
+    response.url() === apiUrl + "/api/auth/me/profile" && response.request().method() === "PATCH"
+  );
+  await profileForm.getByRole("button", { name: "Lưu thay đổi" }).click();
+  const updateProfileResponse = await updateProfilePromise;
+  assert.equal(updateProfileResponse.status(), 200, "Student profile must update through the real API.");
+  const updatedProfile = await updateProfileResponse.json();
+  assert.equal(updatedProfile.user.fullName, updatedFullName);
+  assert.equal(updatedProfile.user.email, updatedEmail);
+  await page.reload();
+  await page.locator(".student-profile-panel").waitFor({ state: "visible", timeout: 15000 });
+  const reloadedProfileForm = page.locator("form.student-account-form").nth(0);
+  assert.equal(await reloadedProfileForm.getByLabel("Họ và tên").inputValue(), updatedFullName,
+    "Updated profile name must survive a browser reload.");
+  assert.equal(await reloadedProfileForm.getByLabel("Email").inputValue(), updatedEmail,
+    "Updated profile email must survive a browser reload.");
+
+  await reloadedProfileForm.getByLabel("Họ và tên").fill(originalFullName);
+  await reloadedProfileForm.getByLabel("Email").fill(originalEmail);
+  const restoreProfilePromise = page.waitForResponse(response =>
+    response.url() === apiUrl + "/api/auth/me/profile" && response.request().method() === "PATCH"
+  );
+  await reloadedProfileForm.getByRole("button", { name: "Lưu thay đổi" }).click();
+  const restoreProfileResponse = await restoreProfilePromise;
+  assert.equal(restoreProfileResponse.status(), 200, "E2E must restore the seeded Student profile after testing.");
+  console.log("PASS real Student profile workflow: required-field validation, API update, reload persistence and cleanup");
+
   console.log("PASS real browser voting flow: login, ballot submission, receipt, history, duplicate-vote rejection, reload preserves Student page");
 
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
