@@ -295,9 +295,10 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 
 - Mở rộng `frontend/tests/e2e-voting-real.mjs` để đăng nhập Admin bằng JWT thật, chờ danh sách sinh viên tải từ Backend, mở biểu mẫu tạo cuộc bầu cử.
 - Điền tên, mô tả, thời gian; chọn một sinh viên làm ứng viên và đồng thời thêm sinh viên vào danh sách cử tri đủ điều kiện.
-- Xác minh Backend trả HTTP 201; dữ liệu trả về có trạng thái DRAFT, đúng ứng viên và đúng số cử tri. Tiếp đó Admin mở cuộc bầu cử qua API thật, kiểm tra trạng thái OPEN và snapshot số cử tri đủ điều kiện đã được khóa.
+- Xác minh Backend trả HTTP 201; dữ liệu trả về có trạng thái DRAFT, đúng ứng viên và đúng số cử tri. Tiếp đó Admin đổi trạng thái sang OPEN trực tiếp trên danh sách cuộc bầu cử bằng giao diện; Browser E2E chờ PATCH thật, kiểm tra HTTP 200, trạng thái hiển thị OPEN và snapshot số cử tri đủ điều kiện đã được khóa.
 - Fixture xóa cuộc bầu cử kiểm thử cũ trước khi tạo lại để test có thể chạy lặp.
 - Đã xác minh trên CI #539: đăng nhập Admin bằng JWT thật; tạo cuộc bầu cử qua UI (HTTP 201); lưu đúng ứng viên và cử tri; mở cuộc bầu cử; API trả trạng thái OPEN cùng snapshot cử tri đã khóa.
+- Bổ sung kiểm thử thao tác mở cuộc bầu cử qua chính dropdown **Trạng thái** trên giao diện Admin, không gọi request trực tiếp từ test để thay thao tác người dùng; xác nhận phản hồi PATCH và giá trị OPEN hiển thị sau cập nhật. Chờ CI commit mới.
 - **Trạng thái:** Đạt CI #539.
 
 
