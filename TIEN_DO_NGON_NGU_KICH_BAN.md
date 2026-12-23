@@ -864,3 +864,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 
 
 - 22/12/2026: Bổ sung chain ID preflight cho deploy Audit Registry và kiểm thử từ chối chain sai trước transaction trên Hardhat. Blockchain job run #51095082479 PASS. Chuẩn bị workflow deploy Sepolia có Environment approval; chưa triển khai testnet thật. Giai đoạn Blockchain tăng 84% → 85%; tổng trung bình 95,625%.
+
+## 3.78. Kiểm tra chain ID dương và xác nhận CI mới nhất – 23/12/2026
+
+- Script triển khai và script xác minh Audit Registry từ chối `EXPECTED_CHAIN_ID` rỗng, sai định dạng hoặc bằng 0; tiếp tục đối chiếu chain ID thực tế từ RPC trước khi xác nhận kết quả.
+- Cập nhật tài liệu triển khai để nêu rõ điều kiện đầu vào và phạm vi bảo vệ; không ghi nhận đây là triển khai Sepolia thật.
+- CI Build and test verification run #51216454071 trên commit `e380386e73557434641141aa6dd0f48b50260e37` hoàn tất **7/7 job PASS**: Backend Node.js 22/24, Frontend Node.js 22/24, Blockchain, Audit Integration và Browser E2E.
+- Workflow kiểm tra khởi động GitHub Actions run #51216454062 cũng PASS.
+- PR #73 ở trạng thái `clean`, có thể merge về mặt kỹ thuật nhưng vẫn chưa merge. Không tăng phần trăm hoàn thành chỉ vì CI chạy lại thành công; chưa có bằng chứng deploy Sepolia, nghiệm thu staging/production hoặc kiểm thử thiết bị thực tế.
