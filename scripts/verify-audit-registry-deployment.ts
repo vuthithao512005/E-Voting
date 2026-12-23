@@ -34,6 +34,7 @@ if (!addressPattern.test(metadata.owner ?? "")) throw new Error("Invalid owner a
 if (metadata.owner!.toLowerCase() !== metadata.deployer!.toLowerCase()) {
   throw new Error("Metadata owner does not match deployer.");
 }
+if (metadata.receiptStatus !== 1) throw new Error("Metadata does not record a successful deployment receipt.");
 if (!hashPattern.test(metadata.transactionHash ?? "")) throw new Error("Invalid transaction hash in metadata.");
 if (!hashPattern.test(metadata.runtimeCodeHash ?? "")) throw new Error("Invalid runtime code hash in metadata.");
 
