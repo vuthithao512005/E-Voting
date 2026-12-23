@@ -92,6 +92,7 @@ function App() {
   const [voteHistory, setVoteHistory] = useState<any[]>([]);
   const [voteHistoryLoading, setVoteHistoryLoading] = useState(false);
   const [voteHistoryError, setVoteHistoryError] = useState("");
+  const voteHistoryLoadedForUser = useRef("");
   const [selectedVoteElectionId, setSelectedVoteElectionId] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
   const [voteSubmitting, setVoteSubmitting] = useState(false);
@@ -232,7 +233,14 @@ function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được danh sách cuộc bầu cử.");
       if (requestId === electionListRequestId.current) {
-        setElections(data.data || []);
+        const rows = Array.isArray(data.data) ? data.data : [];
+        if (user?.role === "STUDENT") {
+          setVoteStatuses(Object.fromEntries(rows.map((election: any) => [
+            election.id,
+            election.voteStatus || { eligible: false, hasVoted: false }
+          ])));
+        }
+        setElections(rows);
         electionListLoaded.current = true;
       }
     } catch (err) {
@@ -256,6 +264,7 @@ function App() {
       if (!response.ok) throw new Error(data.message || "Không tải được lịch sử bỏ phiếu.");
       if (requestId === voteHistoryRequestId.current) {
         setVoteHistory(Array.isArray(data.data) ? data.data : []);
+        voteHistoryLoadedForUser.current = user?.id || "";
       }
     } catch (err) {
       if (requestId === voteHistoryRequestId.current) {
@@ -957,33 +966,10 @@ function App() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (user?.role !== "STUDENT" || elections.length === 0) return;
-    const token = sessionStorage.getItem("evoting_token");
-    if (!token) return;
-    let active = true;
-    Promise.all(elections.map(async (election) => {
-      try {
-        const response = await fetch(`${API_URL}/api/elections/${election.id}/eligibility/me`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) return null;
-        const data = await response.json();
-        return [election.id, { eligible: Boolean(data.eligible), hasVoted: Boolean(data.hasVoted) }] as const;
-      } catch {
-        return null;
-      }
-    })).then((results) => {
-      if (!active) return;
-      setVoteStatuses(Object.fromEntries(results.filter((item): item is NonNullable<typeof item> => item !== null)));
-    });
-    return () => { active = false; };
-  }, [user?.id, user?.role, elections]);
-
-  useEffect(() => {
-    if (user?.role !== "STUDENT") return;
+    if (user?.role !== "STUDENT" || activeSection !== "Lịch sử bỏ phiếu" || voteHistoryLoadedForUser.current === user?.id) return;
     const token = sessionStorage.getItem("evoting_token");
     if (token) void loadMyVoteHistory(token);
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, activeSection]);
 
   useEffect(() => {
     if (!user) return;
@@ -1580,7 +1566,7 @@ function App() {
               </section>}
 
               {activeSection === "Lá phiếu" && !isAdmin && <section className="panel-card voting-workspace">
-                <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div><button type="button" className="refresh-button" onClick={() => { const token = sessionStorage.getItem("evoting_token"); if (token) { void loadElections(token); void loadMyVoteHistory(token); } }} disabled={electionLoading || voteHistoryLoading}>{electionLoading || voteHistoryLoading ? "Đang cập nhật..." : "↻ Làm mới trạng thái"}</button></div>
+                <div className="panel-heading"><div><h3>Lá phiếu của tôi</h3><p>Chọn cuộc bầu cử đủ điều kiện và một ứng viên. Mỗi sinh viên chỉ được bỏ một phiếu trong mỗi cuộc bầu cử.</p></div><button type="button" className="refresh-button" onClick={() => { const token = sessionStorage.getItem("evoting_token"); if (token) void loadElections(token); }} disabled={electionLoading}>{electionLoading ? "Đang cập nhật..." : "↻ Làm mới trạng thái"}</button></div>
                 {elections.length === 0 ? <div className="empty-state">Hiện chưa có cuộc bầu cử nào.</div> : <div className="voting-election-list">
                   {elections.map((election: any) => {
                     const status = voteStatuses[election.id];
