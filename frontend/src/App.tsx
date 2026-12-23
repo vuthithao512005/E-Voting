@@ -1217,6 +1217,9 @@ function App() {
   if (user) {
     const isAdmin = user.role === "ADMIN";
     const notificationItems = elections.flatMap((election: any) => {
+      // Bản nháp chưa được lên lịch nên không tạo thông báo cho Admin hoặc sinh viên.
+      if (election.status === "DRAFT") return [];
+
       const startAt = new Date(election.startAt).getTime();
       const endAt = new Date(election.endAt).getTime();
       const status = voteStatuses[election.id];
