@@ -58,7 +58,6 @@ function App() {
   const [electionDescription, setElectionDescription] = useState("");
   const [electionType, setElectionType] = useState("OTHER");
   const [electionTypeFilter, setElectionTypeFilter] = useState("ALL");
-  const [collapsedElectionTypes, setCollapsedElectionTypes] = useState<string[]>([]);
   const [electionPage, setElectionPage] = useState(1);
   const [selectedElectionIds, setSelectedElectionIds] = useState<string[]>([]);
   const [electionInfoSaving, setElectionInfoSaving] = useState(false);
