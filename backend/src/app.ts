@@ -12,6 +12,8 @@ import { errorHandler, notFound } from "./middleware/error.middleware.js";
 import { prisma } from "./config/database.js";
 
 const app = express();
+// Chỉ tin cậy đúng số proxy do người vận hành cấu hình; mặc định không tin proxy.
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
 app.use(securityHeaders);
 app.use(cors({ origin: env.CORS_ORIGIN.split(",").map(value => value.trim()) }));
 app.use(express.json({ limit: "1mb" }));
