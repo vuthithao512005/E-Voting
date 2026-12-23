@@ -359,9 +359,13 @@ try {
   adminPage.once("dialog", dialog => dialog.accept());
   await adminElectionRow.getByLabel("Trạng thái").selectOption("CLOSED");
   const closeResponse = await closeResponsePromise;
+  const closeRequestBody = closeResponse.request().postDataJSON();
+  assert.deepEqual(closeRequestBody, { status: "CLOSED" },
+    "Admin UI must submit the requested CLOSED status to the real backend.");
   assert.equal(closeResponse.status(), 200, "Admin UI must close the election after voting.");
   const closeBody = await closeResponse.json();
-  assert.equal(closeBody.data.election.status, "CLOSED");
+  assert.equal(closeBody.data.election.status, "CLOSED",
+    "Backend must persist CLOSED instead of returning the previous election status: " + JSON.stringify(closeBody));
   await adminElectionRow.getByLabel("Trạng thái").waitFor();
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").isDisabled(), true,
