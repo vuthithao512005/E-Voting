@@ -111,3 +111,13 @@ Các mục dưới đây cần người vận hành thực hiện trên máy/thi
 - [ ] Ghi lại model thiết bị, hệ điều hành, phiên bản trình duyệt, commit, kết quả PASS/FAIL và ảnh/video bằng chứng.
 
 **Kịch bản demo:** xem [docs/KICH_BAN_DEMO.md](../KICH_BAN_DEMO.md). Chỉ đánh dấu các mục trên hoàn thành sau khi đã chạy và lưu bằng chứng thực tế.
+
+
+## Cập nhật 23/12/2026 – Rà soát nút và thao tác giao diện
+
+- Rà soát tĩnh 106 phần tử nút trong `App.tsx`, `ClassesManagement.tsx`, `RulesManagement.tsx`, `ElectionAuditPanel.tsx` và `VoteReceipt.tsx`; đối chiếu handler, form submit, API endpoint và middleware phân quyền tương ứng.
+- Sửa trạng thái khóa thêm/sửa ứng viên để nhất quán với Backend khi cuộc bầu cử đã mở hoặc đã đóng.
+- Loại bỏ lựa chọn chuyển thẳng từ Bản nháp/Sắp diễn ra sang Đã đóng; yêu cầu xác nhận trước khi đóng cuộc bầu cử đang mở.
+- Chặn gửi lặp form tạo cuộc bầu cử; tránh hiển thị đồng thời form thêm lớp và modal sửa lớp.
+- Đã đối chiếu các endpoint chính của Auth, Students, Classes, Elections, Eligibility, Voting, Rules và Audit với route Backend hiện có.
+- **Giới hạn:** đây là rà soát mã nguồn; chưa xác nhận thao tác nhấn trực tiếp trên trình duyệt/thiết bị của người dùng. Không đánh dấu nghiệm thu thủ công là PASS.
