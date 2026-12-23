@@ -918,3 +918,10 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Cập nhật `docs/TESTING.md` để phân biệt thao tác UI với kiểm tra API trực tiếp.
 - Đây là tăng độ trung thực của kiểm thử E2E, không thay đổi nghiệp vụ Backend và không tự tăng tỷ lệ hoàn thành.
 - Commit kiểm thử: `452acb94079eed2b53b843cf5b8a0e029e9bdc9a`; CI trên commit này cần hoàn tất trước khi xác nhận PASS.
+
+## 3.84. Kiểm tra khóa trạng thái cuộc bầu cử đã đóng – 23/12/2026
+
+- Mở rộng Browser E2E sau khi Admin đóng cuộc bầu cử: xác nhận dropdown **Trạng thái** hiển thị CLOSED và bị disabled, không thể mở lại từ giao diện.
+- Cập nhật checklist `docs/TESTING.md` để ghi rõ điều kiện khóa thao tác trên UI.
+- Không thay đổi nghiệp vụ Backend; không tăng tỷ lệ tiến độ trước khi CI xác nhận.
+- Commit kiểm thử: `c269325e4f4db9583d27ff24020e7b25f3f0e35c`; chờ CI trên commit mới nhất.
