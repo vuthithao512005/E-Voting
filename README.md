@@ -69,12 +69,13 @@ E-Voting/
 
 ## 6. Cấu hình Backend
 
-Tạo file `backend/.env` dựa trên cấu hình môi trường của dự án:
+Sao chép `backend/.env.example` thành `backend/.env`, sau đó điền các giá trị bí mật và cấu hình môi trường. Ví dụ tối thiểu:
 
 ```env
 PORT=3000
 CORS_ORIGIN=http://localhost:5173
-DATABASE_URL=postgresql://postgres:<PASSWORD>@localhost:5435/<DATABASE>?schema=public
+DATABASE_URL=postgresql://evoting_user:<PASSWORD>@localhost:5434/evoting_db?schema=public
+TRUST_PROXY_HOPS=0
 JWT_SECRET=<SECRET_AT_LEAST_32_CHARACTERS>
 JWT_EXPIRES_IN=8h
 
@@ -84,7 +85,7 @@ ADMIN_EMAIL=<ADMIN_EMAIL>
 ADMIN_PASSWORD=<ADMIN_PASSWORD_AT_LEAST_12_CHARACTERS>
 ```
 
-Thay các giá trị trong dấu `<...>` bằng cấu hình của máy. Trong production, `CORS_ORIGIN` phải là origin HTTPS chính xác (không wildcard, không path); có thể khai báo nhiều origin, phân tách bằng dấu phẩy. Không đưa file `.env`, mật khẩu, JWT secret hoặc thông tin kết nối thật lên GitHub.
+Thay các giá trị trong dấu `<...>` bằng cấu hình của máy. Trong production, `CORS_ORIGIN` phải là origin HTTPS chính xác (không wildcard, không path); có thể khai báo nhiều origin, phân tách bằng dấu phẩy. `TRUST_PROXY_HOPS` mặc định là `0`; chỉ đặt bằng số lớp reverse proxy thực tế khi Backend chỉ nhận lưu lượng từ các proxy do bạn kiểm soát. Không mở cổng Backend trực tiếp ra Internet nếu dựa vào proxy để xác định IP client. Xem [hướng dẫn triển khai](docs/DEPLOYMENT.md). Không đưa file `.env`, mật khẩu, JWT secret hoặc thông tin kết nối thật lên GitHub.
 
 Cài đặt và chạy Backend:
 
@@ -104,6 +105,8 @@ Invoke-RestMethod http://localhost:3000/api/health
 ```
 
 ## 7. Cấu hình Frontend
+
+Nếu Frontend và Backend không cùng origin, tạo `frontend/.env` với `VITE_API_URL` trỏ đến URL HTTPS công khai của API (ví dụ `https://api.example.edu`). Biến `VITE_API_URL` được đóng gói vào mã frontend, không được chứa secret.
 
 Mở cửa sổ PowerShell khác:
 
