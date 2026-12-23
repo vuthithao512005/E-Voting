@@ -130,6 +130,8 @@ Vite mặc định cung cấp giao diện tại `http://localhost:5173`.
 7. Sinh viên đăng nhập, chọn cuộc bầu cử được cấp quyền và gửi phiếu.
 8. Admin đóng cuộc bầu cử và xem kết quả tổng hợp.
 
+Kịch bản chạy thử từng bước, dữ liệu mẫu và nội dung cần ghi hình: [docs/KICH_BAN_DEMO.md](docs/KICH_BAN_DEMO.md).
+
 ## 9. API chính
 
 | Phương thức | Endpoint | Mục đích |
