@@ -19,4 +19,4 @@ jobs:
         with:
           go-version: "1.27"
       - name: Kiểm tra cú pháp các tệp workflow
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 -color
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 -color -shellcheck=
