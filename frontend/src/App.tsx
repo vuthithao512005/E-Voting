@@ -1245,12 +1245,36 @@ function App() {
   if (user) {
     const isAdmin = user.role === "ADMIN";
     const notificationItems = elections.flatMap((election: any) => {
-      // Bản nháp chưa được lên lịch nên không tạo thông báo cho Admin hoặc sinh viên.
-      if (election.status === "DRAFT") return [];
-
+      // Admin chỉ nhận thông báo cho sự kiện hệ thống tự động mở/đóng đúng lịch.
+      // Worker chạy mỗi 15 giây; cửa sổ 5 phút cho phép chịu được độ trễ khởi động.
       const startAt = new Date(election.startAt).getTime();
       const endAt = new Date(election.endAt).getTime();
+      const updatedAt = new Date(election.updatedAt).getTime();
       const status = voteStatuses[election.id];
+
+      if (isAdmin) {
+        const eventWindowMs = 5 * 60 * 1000;
+        if (election.status === "OPEN" && Math.abs(updatedAt - startAt) <= eventWindowMs) {
+          return [{
+            id: election.id, title: election.title,
+            message: "Hệ thống đã tự động mở cuộc bầu cử theo lịch.",
+            kind: "auto-opened", label: "Đã tự động mở", priority: 0, time: updatedAt,
+            timeLabel: "Tự động mở lúc " + new Date(updatedAt).toLocaleString("vi-VN")
+          }];
+        }
+        if (election.status === "CLOSED" && Math.abs(updatedAt - endAt) <= eventWindowMs) {
+          return [{
+            id: election.id, title: election.title,
+            message: "Hệ thống đã tự động đóng cuộc bầu cử theo lịch.",
+            kind: "auto-closed", label: "Đã tự động đóng", priority: 1, time: updatedAt,
+            timeLabel: "Tự động đóng lúc " + new Date(updatedAt).toLocaleString("vi-VN")
+          }];
+        }
+        return [];
+      }
+
+      // Sinh viên không nhận thông báo nhắc lịch; chỉ hiển thị trạng thái cuộc bầu cử đang mở/kết thúc.
+      if (election.status === "DRAFT") return [];
       if (election.status === "CLOSED" || endAt <= clockNow) {
         return [{
           id: election.id, title: election.title,
