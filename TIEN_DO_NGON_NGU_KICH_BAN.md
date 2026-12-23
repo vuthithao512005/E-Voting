@@ -901,3 +901,12 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Sửa README: cổng PostgreSQL khớp Docker Compose (5434, không còn 5435), hướng dẫn sao chép .env.example, cấu hình TRUST_PROXY_HOPS và VITE_API_URL.
 - Tạo docs/DEPLOYMENT.md: kiến trúc tối thiểu, secrets, TLS/reverse proxy, giới hạn một Backend replica do rate limiter process-local, phát hành, backup/restore và danh sách nghiệm thu còn thiếu.
 - Đây là hoàn thiện tài liệu và sửa cấu hình mẫu, không chứng minh có hạ tầng production hoặc đã triển khai Sepolia. Không tăng phần trăm tổng thể chỉ từ tài liệu.
+
+
+## 3.82. Hoàn thiện đóng Backend an toàn – 23/12/2026
+
+- Thay xử lý SIGINT/SIGTERM trực tiếp bằng quy trình đóng có thời hạn: dừng Audit Reconciliation Worker, ngừng nhận kết nối mới, đóng kết nối nhàn rỗi, chờ request đang xử lý và ngắt PostgreSQL.
+- Sau tối đa 10 giây, đóng cưỡng bức các kết nối HTTP còn lại; lỗi đóng server hoặc ngắt database được phản ánh bằng exit code khác 0.
+- Bảo đảm nhiều tín hiệu dừng liên tiếp không chạy lặp quy trình đóng/ngắt database.
+- Thêm 4 kiểm thử cho đóng bình thường, tín hiệu trùng, lỗi đóng/ngắt database, timeout và cấu hình timeout không hợp lệ.
+- Chưa tăng phần trăm tổng thể trước khi CI xác nhận mã nguồn mới.
