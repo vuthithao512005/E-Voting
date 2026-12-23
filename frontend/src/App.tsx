@@ -119,11 +119,22 @@ function App() {
 
   useEffect(() => { if (user) setProfileForm({ fullName: user.fullName, email: user.email }); }, [user?.id, user?.fullName, user?.email]);
 
-  // Refresh time-window labels while a page stays open across election start/end.
+  // Chỉ cập nhật giao diện tại thời điểm một cuộc bầu cử thực sự bắt đầu hoặc kết thúc.
+  // Không dùng polling định kỳ vì sẽ khiến toàn bộ App render lại không cần thiết.
   useEffect(() => {
-    const timer = window.setInterval(() => setClockNow(Date.now()), 15_000);
-    return () => window.clearInterval(timer);
-  }, []);
+    const now = Date.now();
+    const nextBoundary = elections
+      .flatMap((election: any) => [
+        new Date(election.startAt).getTime(),
+        new Date(election.endAt).getTime()
+      ])
+      .filter((time) => Number.isFinite(time) && time > now)
+      .sort((a, b) => a - b)[0];
+
+    if (!nextBoundary) return;
+    const timer = window.setTimeout(() => setClockNow(Date.now()), Math.max(0, nextBoundary - now) + 250);
+    return () => window.clearTimeout(timer);
+  }, [elections, clockNow]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -903,11 +914,7 @@ function App() {
     const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     void loadElections(token);
-    // Keep the notification list synchronized with automatic election opening/closing.
-    const refreshTimer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void loadElections(token);
-    }, 15_000);
-    return () => window.clearInterval(refreshTimer);
+    // Không tải lại danh sách bầu cử theo chu kỳ; trạng thái hiển thị tự cập nhật tại mốc bắt đầu/kết thúc.
   }, [user?.id]);
 
   useEffect(() => {
@@ -1207,14 +1214,13 @@ function App() {
                     <button type="button" onClick={() => setShowNotifications(false)} aria-label="Đóng">×</button>
                   </div>
                   {isAdmin ? <div className="notification-empty"><span>⚙</span><strong>{englishMode ? "No administrative notifications" : "Chưa có thông báo quản trị"}</strong><p>{englishMode ? "Administrative alerts are not available yet." : "Mục thông báo dành cho quản trị viên chưa được kết nối với sự kiện hệ thống."}</p></div> : notificationItems.length === 0 ? <div className="notification-empty"><span>🔔</span><strong>{englishMode ? "You're all caught up" : "Bạn đã cập nhật đầy đủ"}</strong><p>{englishMode ? "There are no election updates right now." : "Hiện chưa có cập nhật về các cuộc bầu cử bạn được tham gia."}</p></div> : <>
-                    <div className="notification-summary"><span>{englishMode ? "ELECTION UPDATES" : "CẬP NHẬT BẦU CỬ"}</span><strong>{notificationItems.length}</strong></div>
                     <div className="notification-list">{notificationItems.map((item: any) => <button type="button" className={`notification-item notification-item-${item.kind}`} key={item.id} onClick={() => { setSelectedElectionId(item.id); setActiveSection("Cuộc bầu cử"); setShowNotifications(false); }}>
                       <span className={`notification-status notification-${item.kind}`}>{item.kind === "open" ? "●" : item.kind === "done" ? "✓" : item.kind === "closed" ? "✓" : "◷"}</span>
                       <span className="notification-item-content"><span className="notification-item-top"><strong>{item.title}</strong><em className={`notification-label notification-label-${item.kind}`}>{item.label}</em></span><small>{item.message}</small><time>{item.timeLabel}</time></span>
                       <span className="notification-chevron" aria-hidden="true">›</span>
                     </button>)}</div>
                   </>}
-                  <p className="notification-footnote">{englishMode ? "Automatically refreshed every 15 seconds while this page is visible." : "Tự động cập nhật mỗi 15 giây khi trang đang được mở."}</p>
+                  <p className="notification-footnote">{englishMode ? "Election status updates at its scheduled start and end time." : "Trạng thái được cập nhật tại thời điểm cuộc bầu cử bắt đầu hoặc kết thúc."}</p>
                 </div>}
               </div>
             </header>
