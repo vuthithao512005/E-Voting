@@ -5,7 +5,7 @@ const INTERVAL_MS = 15_000;
 let timer: ReturnType<typeof setInterval> | null = null;
 let running = false;
 
-async function processScheduledElections() {
+export async function processScheduledElections() {
   if (running) return;
   running = true;
   try {
