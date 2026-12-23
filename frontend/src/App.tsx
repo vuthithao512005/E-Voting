@@ -975,8 +975,25 @@ function App() {
     const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
     void loadElections(token);
-    // Không tải lại danh sách bầu cử theo chu kỳ; trạng thái hiển thị tự cập nhật tại mốc bắt đầu/kết thúc.
   }, [user?.id]);
+
+  // Đồng bộ trạng thái từ Backend worker; chỉ gọi API khi tab đang hiển thị.
+  useEffect(() => {
+    if (user?.role !== "ADMIN" && user?.role !== "STUDENT") return;
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) return;
+
+    const refreshElectionStatuses = () => {
+      if (document.visibilityState === "visible") void loadElections(token);
+    };
+    const interval = window.setInterval(refreshElectionStatuses, 15_000);
+    document.addEventListener("visibilitychange", refreshElectionStatuses);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshElectionStatuses);
+    };
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     if (user?.role !== "STUDENT" || activeSection !== "Lịch sử bỏ phiếu" || voteHistoryLoadedForUser.current === user?.id) return;
