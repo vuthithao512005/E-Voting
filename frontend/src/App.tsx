@@ -33,6 +33,7 @@ function App() {
   const [apiStatus, setApiStatus] = useState("Đang kiểm tra...");
   const [elections, setElections] = useState<any[]>([]);
   const electionListRequestId = useRef(0);
+  const electionListLoaded = useRef(false);
   const voteHistoryRequestId = useRef(0);
   const [students, setStudents] = useState<any[]>([]);
   const [schoolClasses, setSchoolClasses] = useState<any[]>([]);
@@ -198,14 +199,18 @@ function App() {
 
   async function loadElections(token: string) {
     const requestId = ++electionListRequestId.current;
-    setElectionLoading(true);
+    // Chỉ hiện trạng thái tải khi chưa có dữ liệu; các lần đồng bộ sau chạy nền.
+    if (!electionListLoaded.current) setElectionLoading(true);
     try {
       const response = await fetch(`${API_URL}/api/elections`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được danh sách cuộc bầu cử.");
-      if (requestId === electionListRequestId.current) setElections(data.data || []);
+      if (requestId === electionListRequestId.current) {
+        setElections(data.data || []);
+        electionListLoaded.current = true;
+      }
     } catch (err) {
       if (requestId === electionListRequestId.current) {
         setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu.");
