@@ -67,7 +67,26 @@ E-Voting/
 - PostgreSQL 16 hoặc phiên bản tương thích.
 - Git để lấy mã nguồn.
 
-## 6. Cấu hình Backend
+## 6. Khởi động cơ sở dữ liệu PostgreSQL
+
+Nếu sử dụng Docker Desktop (khuyến nghị cho môi trường phát triển), mở PowerShell tại thư mục gốc dự án và tạo file cấu hình:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Mở file `.env`, thay `POSTGRES_PASSWORD` bằng mật khẩu riêng của máy. Sau đó khởi động PostgreSQL:
+
+```powershell
+docker compose up -d postgres
+docker compose ps
+```
+
+Chờ trạng thái container là `healthy`. Cấu hình `DATABASE_URL` trong `backend/.env` phải dùng cùng `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` và cổng `5434` đã khai báo ở file gốc `.env`. Nếu dùng PostgreSQL cài trực tiếp trên máy, có thể bỏ qua bước Docker và cập nhật `DATABASE_URL` theo thông tin PostgreSQL đó.
+
+Không commit file `.env` lên GitHub.
+
+## 7. Cấu hình Backend
 
 Sao chép `backend/.env.example` thành `backend/.env`, sau đó điền các giá trị bí mật và cấu hình môi trường. Ví dụ tối thiểu:
 
@@ -104,7 +123,7 @@ Backend mặc định chạy tại `http://localhost:3000`. Kiểm tra trạng t
 Invoke-RestMethod http://localhost:3000/api/health
 ```
 
-## 7. Cấu hình Frontend
+## 8. Cấu hình Frontend
 
 Nếu Frontend và Backend không cùng origin, tạo `frontend/.env` với `VITE_API_URL` trỏ đến URL HTTPS công khai của API (ví dụ `https://api.example.edu`). Biến `VITE_API_URL` được đóng gói vào mã frontend, không được chứa secret.
 
@@ -119,7 +138,7 @@ npm run dev
 
 Vite mặc định cung cấp giao diện tại `http://localhost:5173`.
 
-## 8. Tạo tài khoản và quy trình sử dụng
+## 9. Tạo tài khoản và quy trình sử dụng
 
 1. Chạy seed để tạo/cập nhật tài khoản Admin từ các biến `ADMIN_*` trong `backend/.env`.
 2. Đăng nhập Admin bằng mã Admin (`ADMIN_STUDENT_CODE`) và mật khẩu đã cấu hình.
@@ -132,7 +151,7 @@ Vite mặc định cung cấp giao diện tại `http://localhost:5173`.
 
 Kịch bản chạy thử từng bước, dữ liệu mẫu và nội dung cần ghi hình: [docs/KICH_BAN_DEMO.md](docs/KICH_BAN_DEMO.md).
 
-## 9. API chính
+## 10. API chính
 
 | Phương thức | Endpoint | Mục đích |
 |---|---|---|
@@ -155,7 +174,7 @@ Các API yêu cầu đăng nhập sử dụng header:
 Authorization: Bearer <JWT_TOKEN>
 ```
 
-## 10. Kiểm tra chất lượng
+## 11. Kiểm tra chất lượng
 
 Backend:
 
@@ -174,7 +193,7 @@ npm run lint
 
 Các lệnh trên là hướng dẫn kiểm tra; kết quả cần được chạy trên môi trường thực tế của người phát triển trước khi xác nhận dự án đã vượt qua kiểm thử.
 
-## 11. Blockchain Audit Registry (tùy chọn)
+## 12. Blockchain Audit Registry (tùy chọn)
 
 Dự án có contract `ElectionAuditRegistry` để neo commitment kiểm toán. Việc triển khai Sepolia là thao tác thủ công, không chạy tự động khi push code.
 
@@ -195,7 +214,7 @@ Backend áp dụng các HTTP security headers cho API JSON: `X-Content-Type-Opti
 - Sao lưu PostgreSQL định kỳ trước khi triển khai hoặc nâng cấp schema.
 
 
-## 12. Module Rules – Hybrid Rule Engine
+## 14. Module Rules – Hybrid Rule Engine
 
 Module Rules được tích hợp trong Backend TypeScript hiện tại, không tạo một dự án Node.js riêng.
 
@@ -250,7 +269,7 @@ Tất cả API Rules yêu cầu đăng nhập Admin.
 **Phạm vi Blockchain:** `contracts/EVoting.sol` là prototype bỏ phiếu on-chain độc lập, chưa tích hợp với luồng bỏ phiếu Backend và chưa triển khai Sepolia. `ElectionAuditRegistry` là contract kiểm toán riêng đã được Backend tích hợp qua ethers.js adapter, API publish/verify và worker đối soát; CI hiện chỉ xác nhận trên Hardhat local chain, chưa chứng minh triển khai testnet/production. Module Rules được thực thi ở Backend/PostgreSQL, không phải trong Smart Contract.
 
 
-## 13. Nhật ký hệ thống và sao lưu PostgreSQL
+## 15. Nhật ký hệ thống và sao lưu PostgreSQL
 
 ### Nhật ký request
 Backend tự ghi request sau khi phản hồi vào `backend/logs/` dưới dạng JSON Lines. File được chia theo ngày và chuyển sang file tiếp theo khi đạt 5 MB. Nhật ký lưu phương thức, đường dẫn không có query string, mã request, HTTP status và thời gian xử lý; không ghi token, mật khẩu hoặc nội dung request. Không commit log phát sinh lên GitHub.
@@ -290,7 +309,7 @@ Script đọc `backend/logs/requests-*.log`, bỏ qua dòng JSONL lỗi định 
 
 Khôi phục thử trên một database kiểm thử đã tạo sẵn bằng `pg_restore --clean --if-exists --no-owner --no-privileges --dbname=<TEST_DATABASE_URL> <FILE_BACKUP>`. Không chạy lệnh này trên database đang sử dụng vì tùy chọn `--clean` xóa các object đích trước khi khôi phục.
 
-## 14. Smart Contract prototype (Hardhat)
+## 16. Smart Contract prototype (Hardhat)
 
 Repository hiện có prototype `contracts/EVoting.sol` để minh họa luồng bầu cử on-chain: owner tạo election, thêm ứng viên, cấp quyền cho địa chỉ ví, mở/đóng election, voter đủ điều kiện bỏ một phiếu và chỉ đọc kết quả tổng hợp sau khi đóng.
 
