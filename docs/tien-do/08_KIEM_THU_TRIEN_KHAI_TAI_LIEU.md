@@ -4,14 +4,12 @@
 
 ### 3.8. Kiểm thử, triển khai và tài liệu
 
-**Đã có:** unit tests cho các nhánh Rules Engine; GitHub Actions kiểm tra Prisma Client generate, backend tests/build, frontend TypeScript/Vite build, migration PostgreSQL 16, backup/restore trên database tạm và request report CSV; tài liệu CHANGELOG và tiến độ.
+**Đã có:** unit/integration tests cho Rules Engine, Backend, PostgreSQL 16, Blockchain/Audit Registry; Frontend lint/build; migration, backup/restore, request report và daily maintenance. Browser E2E chạy Chromium với Backend và PostgreSQL thật, kiểm tra điều hướng Admin/Sinh viên, responsive ở 390/768/1280px, theme sáng/tối, tiếng Việt/Anh và luồng bỏ phiếu thực tế gồm tạo/mở cuộc bầu cử, bỏ phiếu, biên nhận, lịch sử, chống bỏ phiếu lần hai, đóng cuộc bầu cử và kiểm tra kết quả/audit.
 
 **Còn làm:**
-- E2E cho toàn luồng tạo cuộc bầu cử → chọn ứng viên/cử tri → cấu hình nhóm luật → mở bầu cử → bỏ phiếu → đóng bầu cử → công bố kết quả.
-- Kiểm thử phân quyền, dữ liệu biên, transaction rollback khi mở election phát sinh lỗi hệ thống và lỗi mạng.
-- Chạy migration trên database mục tiêu sau khi backup.
-- Kiểm tra giao diện sáng/tối, responsive và tiếng Việt/Anh trên trình duyệt.
-- Hoàn thiện hướng dẫn cài đặt, API docs, báo cáo và video demo.
+- Kiểm thử thủ công trên thiết bị vật lý và nhiều trình duyệt ngoài Chromium.
+- Triển khai Sepolia/testnet theo cổng phê duyệt; kiểm tra RPC, gas và quy trình quản lý khóa.
+- Hoàn thiện hướng dẫn triển khai production, báo cáo và video demo.
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
@@ -80,3 +78,14 @@
 - Backend test bao gồm env schema (port, CORS, HTTPS production, nhóm Audit config), security headers, JSON parser errors và kiểm tra body lỗi không bị ghi vào log.
 - Browser E2E vẫn chạy luồng voting thật với PostgreSQL và audit local chain.
 - Chưa triển khai Sepolia hoặc production; chưa nghiệm thu trên thiết bị vật lý.
+
+
+## Cập nhật 23/12/2026 – CI PR #721 PASS 7/7
+
+- Workflow build đã tạo và chạy đủ 7 job sau khi chuẩn hóa khóa RPC local thành chuỗi YAML có dấu nháy; biến metadata cho verifier được truyền trực tiếp trong lệnh chạy.
+- Blockchain: Hardhat build, unit tests, deploy EVoting và ElectionAuditRegistry trên cùng Hardhat JSON-RPC node, xác minh độc lập receipt/metadata qua RPC và kiểm tra cổng deploy Sepolia đều PASS.
+- Frontend Node 22/24: lint và build PASS.
+- Backend Node 22/24: Prisma generate, migration, build, test, backup/restore, request report và daily maintenance PASS.
+- Audit Integration: Backend–Hardhat RPC–PostgreSQL PASS.
+- Browser E2E: điều hướng Admin/Sinh viên và luồng bỏ phiếu thật trên PostgreSQL PASS; Chromium được cài đặt trong CI.
+- Tổng kết: 7/7 job PASS trên commit `2ded5cd`. Đây là kiểm thử CI với dịch vụ dùng một lần, chưa phải nghiệm thu testnet/production.
