@@ -336,8 +336,22 @@ try {
 
   console.log("PASS real browser voting flow: login, ballot submission, receipt, history, duplicate-vote rejection, reload preserves Student page");
 
+  // Refresh the Admin view after the independent Student session has completed voting.
+  // This verifies the persisted OPEN state before the irreversible close operation.
+  await adminPage.reload();
   await adminPage.locator("button.side-link").filter({ hasText: "Cuộc bầu cử" }).click();
+  const beforeCloseResponse = await adminPage.request.get(apiUrl + "/api/elections", {
+    headers: { authorization: "Bearer " + adminToken }
+  });
+  assert.equal(beforeCloseResponse.status(), 200, "Admin must be able to reload the election state before closing.");
+  const beforeCloseBody = await beforeCloseResponse.json();
+  const beforeCloseElection = beforeCloseBody.data.find(item => item.id === adminCreatedElectionId);
+  assert.equal(beforeCloseElection?.status, "OPEN",
+    "The election must remain OPEN after the Student has submitted a ballot.");
+
   const adminElectionRow = adminPage.locator(".election-row").filter({ hasText: "Browser E2E Admin Created Election" });
+  assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "OPEN",
+    "The refreshed Admin interface must show the persisted OPEN status before closing.");
   const closeResponsePromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections/" + adminCreatedElectionId + "/status" &&
     response.request().method() === "PATCH"
