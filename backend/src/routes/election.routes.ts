@@ -184,6 +184,41 @@ router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res)
   return res.json({ message: "Da xu ly file CSV.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors });
 });
 
+router.patch("/:id", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
+  const schema = z.object({
+    title: z.string().trim().min(3).max(200).optional(),
+    description: z.string().trim().max(5000).nullable().optional(),
+    startAt: z.string().datetime({ offset: true }).optional(),
+    endAt: z.string().datetime({ offset: true }).optional()
+  }).refine(data => Object.keys(data).length > 0, { message: "Cần cung cấp thông tin cần cập nhật." });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Thông tin cuộc bầu cử không hợp lệ.", errors: parsed.error.flatten() });
+  const result = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const current = await tx.election.findUnique({ where: { id: electionId }, select: { id: true, status: true, startAt: true, endAt: true, _count: { select: { ballots: true, participations: true } } } });
+    if (!current) return { error: "NOT_FOUND" as const };
+    if (current.status === "OPEN" || current.status === "CLOSED" || current._count.ballots > 0 || current._count.participations > 0) return { error: "LOCKED" as const };
+    const startAt = parsed.data.startAt ? new Date(parsed.data.startAt) : current.startAt;
+    const endAt = parsed.data.endAt ? new Date(parsed.data.endAt) : current.endAt;
+    if (!Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt) return { error: "INVALID_TIME" as const };
+    const election = await tx.election.update({ where: { id: electionId }, data: {
+      ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
+      ...(parsed.data.description !== undefined ? { description: parsed.data.description || null } : {}),
+      ...(parsed.data.startAt !== undefined ? { startAt } : {}),
+      ...(parsed.data.endAt !== undefined ? { endAt } : {})
+    }});
+    return { election };
+  }, { isolationLevel: "Serializable" });
+  if ("error" in result) {
+    if (result.error === "NOT_FOUND") return res.status(404).json({ message: "Không tìm thấy cuộc bầu cử." });
+    if (result.error === "INVALID_TIME") return res.status(400).json({ message: "Thời gian kết thúc phải sau thời gian bắt đầu." });
+    return res.status(409).json({ message: "Không thể chỉnh sửa cuộc bầu cử đã mở/đóng hoặc đã phát sinh lượt bỏ phiếu." });
+  }
+  return res.json({ message: "Cập nhật thông tin cuộc bầu cử thành công.", data: result.election });
+});
+
 router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
