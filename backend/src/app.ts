@@ -20,10 +20,15 @@ app.use(express.json({ limit: "1mb" }));
 app.use(requestLogger);
 
 app.get("/api/health", async (_req, res) => {
+  const databaseStartedAt = process.hrtime.bigint();
   try {
     await prisma.$queryRaw`SELECT 1`;
+    const databaseDurationMs = Number(process.hrtime.bigint() - databaseStartedAt) / 1_000_000;
+    res.setHeader("Server-Timing", `database;dur=${databaseDurationMs.toFixed(2)}`);
     return res.json({ status: "ok", database: "ok", service: "E-Voting Backend", timestamp: new Date().toISOString() });
   } catch {
+    const databaseDurationMs = Number(process.hrtime.bigint() - databaseStartedAt) / 1_000_000;
+    res.setHeader("Server-Timing", `database;dur=${databaseDurationMs.toFixed(2)}`);
     return res.status(503).json({ status: "error", database: "error", service: "E-Voting Backend", timestamp: new Date().toISOString() });
   }
 });

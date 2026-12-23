@@ -9,6 +9,7 @@ type MockResponse = {
   body: unknown;
   status(code: number): MockResponse;
   json(value: unknown): MockResponse;
+  setHeader(name: string, value: string): MockResponse;
 };
 
 function createResponse(): MockResponse {
@@ -21,6 +22,9 @@ function createResponse(): MockResponse {
     },
     json(value) {
       this.body = value;
+      return this;
+    },
+    setHeader() {
       return this;
     }
   };

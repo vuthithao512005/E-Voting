@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -111,6 +111,7 @@ router.patch("/me/password", authenticate, async (req, res) => {
 });
 
 router.get("/me", authenticate, async (req, res) => {
+  const databaseStartedAt = process.hrtime.bigint();
   const student = await prisma.student.findUnique({
     where: { id: req.user!.id },
     select: {
@@ -121,6 +122,10 @@ router.get("/me", authenticate, async (req, res) => {
       role: true
     }
   });
+  const databaseDurationMs = Number(process.hrtime.bigint() - databaseStartedAt) / 1_000_000;
+  const existingTiming = res.getHeader("Server-Timing");
+  const timingValue = existingTiming ? `${String(existingTiming)}, ` : "";
+  res.setHeader("Server-Timing", `${timingValue}database;dur=${databaseDurationMs.toFixed(2)}`);
 
   if (!student) return res.status(404).json({ message: "Khong tim thay tai khoan." });
   return res.json({ user: student });

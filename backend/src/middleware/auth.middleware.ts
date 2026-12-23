@@ -1,4 +1,4 @@
-﻿import type { Request, Response, NextFunction } from "express";
+import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
@@ -28,6 +28,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
     return res.status(401).json({ message: "Vui long dang nhap." });
   }
 
+  const authStartedAt = process.hrtime.bigint();
   try {
     const token = header.slice(7);
     const payload: unknown = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] });
@@ -41,6 +42,8 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
       role: payload.role
     };
 
+    const authDurationMs = Number(process.hrtime.bigint() - authStartedAt) / 1_000_000;
+    res.setHeader("Server-Timing", `authentication;dur=${authDurationMs.toFixed(2)}`);
     next();
   } catch {
     return res.status(401).json({ message: "Token khong hop le hoac da het han." });
