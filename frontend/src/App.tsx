@@ -837,7 +837,9 @@ function App() {
         [electionId]: { eligible: true, hasVoted: true }
       }));
       setSelectedCandidateId((current) => current === candidateId ? "" : current);
-      void loadMyVoteHistory(token);
+      // Lich su chi duoc tai khi nguoi dung mo trang; danh dau cache cu de lan mo tiep theo cap nhat.
+      voteHistoryLoadedForUser.current = "";
+      if (activeSection === "Lịch sử bỏ phiếu") void loadMyVoteHistory(token);
       setVoteReceipt({
         electionTitle: election.title,
         receiptId: String(data.data?.receiptId || "N/A"),
@@ -869,6 +871,9 @@ function App() {
             [electionId]: { eligible: true, hasVoted: true }
           }));
           setSelectedCandidateId((current) => current === candidateId ? "" : current);
+          // Da truy van lich su de doi chieu bien nhan; tai su dung ket qua nay, khong goi API lan nua.
+          setVoteHistory(Array.isArray(historyData.data) ? historyData.data : []);
+          voteHistoryLoadedForUser.current = user?.id || "";
           setVoteReceipt({
             electionTitle: election.title,
             receiptId: String(confirmedParticipation.receiptId || "N/A"),
