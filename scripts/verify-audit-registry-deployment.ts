@@ -22,6 +22,9 @@ if (!expectedChainId || !/^\d+$/.test(expectedChainId)) {
 }
 
 const metadata = JSON.parse(await readFile(metadataPath, "utf8")) as DeploymentMetadata;
+if (metadata.contract !== "ElectionAuditRegistry") {
+  throw new Error("Deployment metadata does not identify ElectionAuditRegistry.");
+}
 const addressPattern = /^0x[a-fA-F0-9]{40}$/;
 const hashPattern = /^0x[a-fA-F0-9]{64}$/;
 if (metadata.chainId !== expectedChainId) throw new Error("Metadata chain ID does not match the expected chain.");
@@ -50,6 +53,9 @@ const transaction = await ethers.provider.getTransaction(metadata.transactionHas
 if (!transaction || transaction.from.toLowerCase() !== metadata.deployer!.toLowerCase()) {
   throw new Error("Deployment transaction sender does not match metadata.");
 }
+if (transaction.to !== null) {
+  throw new Error("Recorded transaction is not a contract-creation transaction.");
+}
 const runtimeCode = await ethers.provider.getCode(metadata.contractAddress!);
 if (!runtimeCode || runtimeCode === "0x") throw new Error("No runtime bytecode found at deployed address.");
 if (ethersLib.keccak256(runtimeCode) !== metadata.runtimeCodeHash) {
@@ -67,6 +73,7 @@ process.stdout.write(JSON.stringify({
   contractAddress: metadata.contractAddress,
   transactionHash: metadata.transactionHash,
   blockNumber: receipt.blockNumber,
+  blockHash: receipt.blockHash,
   runtimeCodeHash: ethersLib.keccak256(runtimeCode),
   owner: actualOwner
 }, null, 2) + "\n");
