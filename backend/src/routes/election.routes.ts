@@ -31,21 +31,17 @@ const electionSchema = z.object({
 });
 
 router.get("/", authenticate, async (req, res) => {
-  const elections = await prisma.election.findMany({
-    where: req.user!.role === "STUDENT"
-      ? { eligibilities: { some: { studentId: req.user!.id } } }
-      : undefined,
-    include: req.user!.role === "ADMIN"
-      ? { candidates: true, _count: { select: { eligibilities: true, ballots: true, participations: true } } }
-      : {
-          candidates: true,
-          eligibilities: { where: { studentId: req.user!.id }, select: { id: true } },
-          participations: { where: { studentId: req.user!.id }, select: { id: true } }
-        },
-    orderBy: { createdAt: "desc" }
-  });
-
   if (req.user!.role === "STUDENT") {
+    const elections = await prisma.election.findMany({
+      where: { eligibilities: { some: { studentId: req.user!.id } } },
+      include: {
+        candidates: true,
+        eligibilities: { where: { studentId: req.user!.id }, select: { id: true } },
+        participations: { where: { studentId: req.user!.id }, select: { id: true } }
+      },
+      orderBy: { createdAt: "desc" }
+    });
+
     return res.json({
       data: elections.map(({ eligibilities, participations, ...election }) => ({
         ...election,
@@ -53,6 +49,14 @@ router.get("/", authenticate, async (req, res) => {
       }))
     });
   }
+
+  const elections = await prisma.election.findMany({
+    include: {
+      candidates: true,
+      _count: { select: { eligibilities: true, ballots: true, participations: true } }
+    },
+    orderBy: { createdAt: "desc" }
+  });
 
   return res.json({ data: elections });
 });
