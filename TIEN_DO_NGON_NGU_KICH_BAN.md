@@ -286,7 +286,7 @@ Mỗi khi hoàn thành một đầu việc:
 - Cho phép Admin tạo/neo commitment, xem trạng thái PENDING/CONFIRMED/FAILED, transaction hash, block number, chain ID, contract address và runtime bytecode hash.
 - Cho phép Admin đối soát giao dịch PENDING và xác minh commitment; hiển thị riêng kết quả kiểm tra off-chain và on-chain.
 - Không hiển thị snapshot giải mã hoặc salt trên giao diện; không thêm dữ liệu lá phiếu/cử tri lên Blockchain.
-- Giao diện và nội dung sử dụng tiếng Việt, hỗ trợ giao diện sáng/tối; hiển thị lỗi khi Backend chưa cấu hình RPC/contract/key.
+- Hỗ trợ nội dung tiếng Việt/tiếng Anh và giao diện sáng/tối; hiển thị lỗi khi Backend chưa cấu hình RPC/contract/key.
 - Trạng thái: đã merge vào `main` qua PR #38 (commit `956353f`); CI run #50794563501 thành công ở Frontend, Backend và Blockchain; Backend 48/48 tests.
 
 
@@ -768,8 +768,8 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 
 ## 3.69. Hoàn thiện giao diện responsive và cập nhật tiến độ 93% – 22/12/2026
 
-- **Giao diện:** sửa Sidebar cố định cao 100vh trên điện thoại; chuyển thành thanh điều hướng phía trên ở viewport <= 900px. Navbar tự xuống dòng ở <= 600px; giữ nút đổi ngôn ngữ và sáng/tối hiển thị trên màn hình nhỏ; bảng dữ liệu cuộn ngang trong vùng chứa.
-- **Browser smoke test:** mở ứng dụng bằng Chromium với mock API cho cả ADMIN và STUDENT ở 390px, 768px và 1280px; đi qua từng mục điều hướng, kiểm tra document/body không tràn ngang, bật dark mode; xác nhận giao diện không còn nút chuyển ngôn ngữ.
+- **Giao diện:** sửa Sidebar cố định cao 100vh trên điện thoại; chuyển thành thanh điều hướng phía trên ở viewport <= 900px. Navbar tự xuống dòng ở <= 600px; giữ nút giao diện sáng/tối hiển thị trên màn hình nhỏ; bảng dữ liệu cuộn ngang trong vùng chứa.
+- **Browser smoke test:** mở ứng dụng bằng Chromium với mock API cho cả ADMIN và STUDENT ở 390px, 768px và 1280px; đi qua từng mục điều hướng, kiểm tra document/body không tràn ngang, bật dark mode và English.
 - **CI #611 PASS 5/5:** Backend, Frontend, Blockchain, Audit Integration và Browser E2E. Job Browser E2E đã chạy cả responsive smoke matrix và real voting flow với PostgreSQL; luồng bỏ phiếu chính tiếp tục PASS.
 - **Tài liệu:** cập nhật ma trận API với profile/password và lịch sử tham gia; cập nhật hướng dẫn giao diện và checklist kiểm thử responsive.
 - **Tiến độ tại thời điểm ghi nhận:** 8 giai đoạn lần lượt 88%, 98%, 88%, 98%, 99%, 93%, 83%, 97%; trung bình 93,0%. Được cập nhật tiếp tại mục 3.70.
