@@ -893,3 +893,11 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Workflow kiểm tra GitHub Actions run #51219555466 PASS.
 - Cập nhật ước lượng các giai đoạn 1/2/3/4/7 theo phần việc và bằng chứng mới: 93%, 100%, 99%, 99%, 88%. Trung bình 8 giai đoạn là **96,5%**, làm tròn **97%**.
 - **Không đồng nghĩa sẵn sàng production:** chưa deploy Sepolia, chưa có KMS/HSM/Redis thật, chưa nghiệm thu thiết bị vật lý/staging/production, kiểm thử tải và security review độc lập. PR #73 vẫn mở, chưa merge.
+
+
+## 3.81. Rà soát cấu hình phát hành và sửa tài liệu triển khai – 23/12/2026
+
+- Phát hiện backend/.env.example chứa chuỗi `\\n` hiển thị nguyên văn thay vì xuống dòng thật; đã chuẩn hóa để file có thể sao chép làm cấu hình môi trường.
+- Sửa README: cổng PostgreSQL khớp Docker Compose (5434, không còn 5435), hướng dẫn sao chép .env.example, cấu hình TRUST_PROXY_HOPS và VITE_API_URL.
+- Tạo docs/DEPLOYMENT.md: kiến trúc tối thiểu, secrets, TLS/reverse proxy, giới hạn một Backend replica do rate limiter process-local, phát hành, backup/restore và danh sách nghiệm thu còn thiếu.
+- Đây là hoàn thiện tài liệu và sửa cấu hình mẫu, không chứng minh có hạ tầng production hoặc đã triển khai Sepolia. Không tăng phần trăm tổng thể chỉ từ tài liệu.
