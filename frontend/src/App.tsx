@@ -99,7 +99,6 @@ function App() {
   const [resultsLoading, setResultsLoading] = useState(false);
   const [electionSearch, setElectionSearch] = useState("");
   const [electionStatusFilter, setElectionStatusFilter] = useState("ALL");
-  const [candidateSearch, setCandidateSearch] = useState("");
   const [managedCandidateStudentIds, setManagedCandidateStudentIds] = useState<string[]>([]);
   const [managedCandidateClassFilter, setManagedCandidateClassFilter] = useState("");
   const [managedCandidateSearch, setManagedCandidateSearch] = useState("");
@@ -1169,8 +1168,7 @@ function App() {
             {isAdmin ? <>
               <div className="sidebar-caption">{englishMode ? "SYSTEM ADMINISTRATION" : "QUẢN TRỊ HỆ THỐNG"}</div>
               <button className={`side-link ${activeSection === "Cuộc bầu cử" ? "active" : ""}`} onClick={() => setActiveSection("Cuộc bầu cử")}><span>◉</span> {englishMode ? "Elections" : "Cuộc bầu cử"}</button>
-              <button className={`side-link ${activeSection === "Ứng viên" ? "active" : ""}`} onClick={() => setActiveSection("Ứng viên")}><span>♙</span> {englishMode ? "Candidates" : "Ứng viên"}</button>
-              <button className={`side-link ${activeSection === "Sinh viên" ? "active" : ""}`} onClick={() => setActiveSection("Sinh viên")}><span>♧</span> {englishMode ? "Students" : "Sinh viên"}</button>
+                            <button className={`side-link ${activeSection === "Sinh viên" ? "active" : ""}`} onClick={() => setActiveSection("Sinh viên")}><span>♧</span> {englishMode ? "Students" : "Sinh viên"}</button>
               <button className={`side-link ${activeSection === "Lớp học" ? "active" : ""}`} onClick={() => setActiveSection("Lớp học")}><span>▦</span> Lớp học</button>
               <button className={`side-link ${activeSection === "Báo cáo" ? "active" : ""}`} onClick={() => setActiveSection("Báo cáo")}><span>▤</span> {englishMode ? "Reports & analytics" : "Báo cáo & thống kê"}</button>
               <button className={`side-link ${activeSection === "Quản lý Rules" ? "active" : ""}`} onClick={() => setActiveSection("Quản lý Rules")}><span>⚙</span> Quản lý Rules</button>
