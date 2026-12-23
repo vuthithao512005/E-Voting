@@ -23,3 +23,10 @@
 - Ở màn hình <= 600px, thanh tìm kiếm và cụm thao tác navbar tự xuống dòng; bảng dữ liệu giữ cuộn ngang trong .table-wrap thay vì kéo rộng toàn trang.
 - Đã bổ sung Browser smoke test cho Admin và Student ở viewport 390px (điện thoại), 768px (tablet), 1280px (desktop). Test kiểm tra từng mục điều hướng, không tràn ngang, đổi sáng/tối và VI/EN.
 - **Trạng thái:** CI #611 PASS 5/5; Browser E2E xác nhận responsive smoke test cho ADMIN/STUDENT ở 390px, 768px và 1280px, kiểm tra không tràn ngang, dark mode và VI/EN. Chưa nghiệm thu trực quan trên thiết bị vật lý.
+
+
+## Cập nhật 23/12/2026 – Cải thiện khả năng đọc thông báo
+- Sửa độ tương phản của bảng thông báo sinh viên: thẻ thông báo dùng nền trắng ở giao diện sáng, chữ tiêu đề tối rõ, nội dung và thời gian có màu xám đậm dễ đọc; không còn phụ thuộc màu nền tím từ các quy tắc CSS dùng chung.
+- Tăng nhẹ chiều rộng bảng, khoảng đệm, cỡ chữ và khoảng cách giữa các thẻ; giữ nhãn trạng thái theo màu riêng.
+- Bổ sung quy tắc tương ứng cho giao diện tối và màn hình điện thoại; giữ nguyên chức năng bấm thông báo, số lượng thông báo và chu kỳ tự cập nhật 15 giây.
+- **Trạng thái:** đã cập nhật CSS trên nhánh sửa lỗi; cần CI và kiểm tra trực quan trên trình duyệt trước khi nghiệm thu.
