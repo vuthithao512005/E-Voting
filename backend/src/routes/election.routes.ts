@@ -35,7 +35,7 @@ router.get("/", authenticate, async (req, res) => {
     const elections = await prisma.election.findMany({
       where: { eligibilities: { some: { studentId: req.user!.id } } },
       include: {
-        candidates: true,
+        candidates: { select: { id: true, candidateCode: true, fullName: true, manifesto: true } },
         eligibilities: { where: { studentId: req.user!.id }, select: { id: true } },
         participations: { where: { studentId: req.user!.id }, select: { id: true } }
       },
