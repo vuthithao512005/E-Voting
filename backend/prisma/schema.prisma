@@ -96,7 +96,6 @@ model Election {
   title          String
   description    String?
   electionType   ElectionType        @default(OTHER)
-  imageUrl       String?
   startAt        DateTime
   endAt          DateTime
   status         ElectionStatus      @default(DRAFT)
