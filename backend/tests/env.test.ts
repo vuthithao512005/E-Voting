@@ -20,6 +20,7 @@ const completeAuditReader = {
 test("envSchema accepts a valid development configuration without blockchain settings", () => {
   const parsed = envSchema.parse(base);
   assert.equal(parsed.PORT, 3000);
+  assert.equal(parsed.TRUST_PROXY_HOPS, 0);
   assert.equal(parsed.CORS_ORIGIN, "http://localhost:5173");
   assert.equal(parsed.AUDIT_RPC_URL, undefined);
 });
@@ -70,7 +71,7 @@ test("envSchema requires HTTPS CORS origins in production", () => {
   assert.equal(parsed.CORS_ORIGIN, "https://app.example.test");
 });
 
-test("envSchema rejects ports outside the TCP port range", () => {
+test("envSchema accepts an explicitly configured trusted proxy hop count", () => {\n  assert.equal(envSchema.parse({ ...base, TRUST_PROXY_HOPS: "1" }).TRUST_PROXY_HOPS, 1);\n  assert.equal(envSchema.parse({ ...base, TRUST_PROXY_HOPS: "0" }).TRUST_PROXY_HOPS, 0);\n});\n\ntest("envSchema rejects invalid trusted proxy hop counts", () => {\n  assert.throws(() => envSchema.parse({ ...base, TRUST_PROXY_HOPS: "-1" }));\n  assert.throws(() => envSchema.parse({ ...base, TRUST_PROXY_HOPS: "11" }));\n  assert.throws(() => envSchema.parse({ ...base, TRUST_PROXY_HOPS: "proxy" }));\n});\n\ntest("envSchema rejects ports outside the TCP port range", () => {
   assert.throws(() => envSchema.parse({ ...base, PORT: "65536" }));
   assert.throws(() => envSchema.parse({ ...base, PORT: "0" }));
 });
