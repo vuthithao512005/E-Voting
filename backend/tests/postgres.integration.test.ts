@@ -101,6 +101,107 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(closedOpenElection.status, "CLOSED",
       "An open election must automatically close when its end time has passed.");
 
+    // Verify the real schedule worker opens due elections only when BEFORE_ELECTION_OPEN rules pass.
+    const scheduleSuffix = suffix.replace(/-/g, "").slice(0, 12).toUpperCase();
+    const scheduledPassElection = await prisma.election.create({
+      data: {
+        title: `Scheduled Rules Pass ${suffix}`,
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 60 * 60_000),
+        status: "SCHEDULED",
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(scheduledPassElection.id);
+    await prisma.candidate.create({
+      data: {
+        electionId: scheduledPassElection.id,
+        candidateCode: "SCHED-PASS-" + scheduleSuffix,
+        fullName: "Scheduled Pass Candidate"
+      }
+    });
+
+    const scheduledPassRule = await prisma.rule.create({
+      data: {
+        code: "SCHEDPASS_" + scheduleSuffix,
+        name: "Scheduled election requires a candidate",
+        phase: "BEFORE_ELECTION_OPEN",
+        failureMessage: "At least one candidate is required.",
+        conditions: {
+          create: [{ field: "election.candidateCount", operator: "GREATER_THAN", value: 0, conditionOrder: 0 }]
+        }
+      }
+    });
+    createdRuleIds.push(scheduledPassRule.id);
+    const scheduledPassGroup = await prisma.ruleGroup.create({
+      data: {
+        name: "Scheduled pass group " + scheduleSuffix,
+        phase: "BEFORE_ELECTION_OPEN",
+        operator: "AND",
+        items: { create: [{ ruleId: scheduledPassRule.id, executionOrder: 0 }] }
+      }
+    });
+    createdRuleGroupIds.push(scheduledPassGroup.id);
+    await prisma.electionRuleSet.create({
+      data: { electionId: scheduledPassElection.id, openGroupId: scheduledPassGroup.id }
+    });
+
+    const scheduledFailElection = await prisma.election.create({
+      data: {
+        title: `Scheduled Rules Fail ${suffix}`,
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 60 * 60_000),
+        status: "SCHEDULED",
+        createdById: student.id
+      }
+    });
+    createdElectionIds.push(scheduledFailElection.id);
+    const scheduledFailRule = await prisma.rule.create({
+      data: {
+        code: "SCHEDFAIL_" + scheduleSuffix,
+        name: "Scheduled election requires more candidates",
+        phase: "BEFORE_ELECTION_OPEN",
+        failureMessage: "At least two candidates are required.",
+        conditions: {
+          create: [{ field: "election.candidateCount", operator: "GREATER_THAN_OR_EQUAL", value: 2, conditionOrder: 0 }]
+        }
+      }
+    });
+    createdRuleIds.push(scheduledFailRule.id);
+    const scheduledFailGroup = await prisma.ruleGroup.create({
+      data: {
+        name: "Scheduled fail group " + scheduleSuffix,
+        phase: "BEFORE_ELECTION_OPEN",
+        operator: "AND",
+        items: { create: [{ ruleId: scheduledFailRule.id, executionOrder: 0 }] }
+      }
+    });
+    createdRuleGroupIds.push(scheduledFailGroup.id);
+    await prisma.electionRuleSet.create({
+      data: { electionId: scheduledFailElection.id, openGroupId: scheduledFailGroup.id }
+    });
+
+    await processScheduledElections();
+    const [openedBySchedule, blockedBySchedule, passRuleSet, failRuleSet, passExecution, failExecution, passVersionCount, failVersionCount] = await Promise.all([
+      prisma.election.findUniqueOrThrow({ where: { id: scheduledPassElection.id } }),
+      prisma.election.findUniqueOrThrow({ where: { id: scheduledFailElection.id } }),
+      prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: scheduledPassElection.id } }),
+      prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: scheduledFailElection.id } }),
+      prisma.ruleExecution.findFirst({ where: { electionId: scheduledPassElection.id, phase: "BEFORE_ELECTION_OPEN" } }),
+      prisma.ruleExecution.findFirst({ where: { electionId: scheduledFailElection.id, phase: "BEFORE_ELECTION_OPEN" } }),
+      prisma.ruleVersion.count({ where: { ruleSet: { electionId: scheduledPassElection.id } } }),
+      prisma.ruleVersion.count({ where: { ruleSet: { electionId: scheduledFailElection.id } } })
+    ]);
+    assert.equal(openedBySchedule.status, "OPEN", "A due scheduled election must open automatically when its rules pass.");
+    assert.equal(passRuleSet.isLocked, true, "Rules must be locked after automatic opening.");
+    assert.equal(passVersionCount, 1, "Automatic opening must preserve exactly one immutable rules snapshot.");
+    assert.equal(passExecution?.passed, true, "The scheduled opening rule execution must be recorded as passed.");
+    assert.equal(blockedBySchedule.status, "SCHEDULED", "A due election must remain scheduled when its rules fail.");
+    assert.equal(failRuleSet.isLocked, false, "A failed scheduled opening must not leave rules locked.");
+    assert.equal(failRuleSet.lockedAt, null);
+    assert.equal(failVersionCount, 0, "A failed scheduled opening must remove the temporary rules snapshot.");
+    assert.equal(failExecution?.passed, false, "The failed scheduled opening rule execution must be recorded.");
+
     const candidate = await prisma.candidate.create({
       data: {
         electionId: electionA.id,
