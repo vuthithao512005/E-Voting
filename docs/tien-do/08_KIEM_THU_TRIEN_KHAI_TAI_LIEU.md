@@ -97,3 +97,17 @@
 - CI Build and test verification run #51219555489 PASS 7/7 trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763`: Backend 22/24, Frontend 22/24, Blockchain, Audit Integration và Browser E2E.
 - Workflow actionlint run #51219555466 PASS.
 - Còn nghiệm thu thiết bị vật lý/trình duyệt khác, Sepolia, staging/production và kiểm thử tải/security review độc lập.
+
+## Kiểm thử nghiệm thu thủ công trước buổi demo
+
+Các mục dưới đây cần người vận hành thực hiện trên máy/thiết bị thật; CI Chromium không tự xác nhận thay cho checklist này.
+
+- [ ] Chrome phiên bản hiện hành: đăng nhập Admin/Student, tạo election, bỏ phiếu, đóng election và xem kết quả.
+- [ ] Microsoft Edge phiên bản hiện hành: lặp lại luồng nghiệp vụ chính; kiểm tra không lỗi giao diện hoặc điều hướng.
+- [ ] Firefox phiên bản hiện hành: lặp lại luồng nghiệp vụ chính; kiểm tra form, trạng thái đăng nhập và thông báo lỗi.
+- [ ] Điện thoại thật: kiểm tra menu, biểu mẫu, danh sách ứng viên, nút xác nhận và biên nhận ở màn hình hẹp.
+- [ ] Kiểm tra theme sáng/tối và VI/EN trên thiết bị thật; xác nhận không tràn ngang, không bị che nút thao tác.
+- [ ] Kiểm tra quyền truy cập: Student không vào được chức năng Admin; tài khoản không đủ điều kiện không thể bỏ phiếu.
+- [ ] Ghi lại model thiết bị, hệ điều hành, phiên bản trình duyệt, commit, kết quả PASS/FAIL và ảnh/video bằng chứng.
+
+**Kịch bản demo:** xem [docs/KICH_BAN_DEMO.md](../KICH_BAN_DEMO.md). Chỉ đánh dấu các mục trên hoàn thành sau khi đã chạy và lưu bằng chứng thực tế.
