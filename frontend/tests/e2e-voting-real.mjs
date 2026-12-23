@@ -219,6 +219,27 @@ try {
   console.log("PASS Admin notifications: DRAFT elections are excluded");
 
   const adminElectionRow = adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" });
+  await adminElectionRow.getByRole("button", { name: /Quản lý cuộc bầu cử/ }).click();
+  const electionManagementDialog = adminPage.getByRole("dialog", { name: "Quản lý cuộc bầu cử" });
+  await electionManagementDialog.waitFor({ state: "visible" });
+  await electionManagementDialog.getByLabel("Loại cuộc bầu cử").selectOption("YOUTH_UNION");
+  const updateElectionResponsePromise = adminPage.waitForResponse(response =>
+    response.url() === apiUrl + "/api/elections/" + createdElection.id &&
+    response.request().method() === "PATCH"
+  );
+  await electionManagementDialog.getByRole("button", { name: "Lưu thông tin" }).click();
+  const updateElectionResponse = await updateElectionResponsePromise;
+  assert.equal(updateElectionResponse.status(), 200, "Admin must be able to change the election classification.");
+  const updatedElectionBody = await updateElectionResponse.json();
+  assert.equal(updatedElectionBody.data.electionType, "YOUTH_UNION");
+  await electionManagementDialog.getByRole("status").getByText("Đã cập nhật thông tin và phân loại cuộc bầu cử thành công.").waitFor();
+  await electionManagementDialog.locator(".election-management-footer").getByRole("button", { name: "Đóng" }).click();
+  await adminPage.getByRole("button", { name: "Đoàn", exact: true }).click();
+  await adminPage.locator(".election-admin-card").filter({ hasText: "Browser E2E Admin Created Election" }).waitFor();
+  await adminPage.getByRole("button", { name: "Tất cả", exact: true }).click();
+  console.log("PASS Admin election classification: category update persists, success feedback appears and grouped filters refresh");
+
+
   const openElectionResponsePromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections/" + createdElection.id + "/status" &&
     response.request().method() === "PATCH"

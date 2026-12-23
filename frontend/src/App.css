@@ -1713,3 +1713,31 @@ td small { color: #625b6d !important; }
 
 /* Trạng thái file đã chọn trong các khu vực nhập hàng loạt */
 .bulk-file-selected{display:flex;align-items:center;gap:8px;min-width:0;color:var(--ink);font-size:12px}.bulk-file-selected>span{min-width:0;overflow-wrap:anywhere}.bulk-file-remove{display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-size:20px;line-height:1;cursor:pointer}.bulk-file-remove:hover:not(:disabled){border-color:#dc6262;background:#fff1f1;color:#c33}.bulk-file-remove:disabled{opacity:.5;cursor:not-allowed}.rules-import-selected{display:flex;align-items:center;gap:8px;min-width:0}.rules-import-selected>span{min-width:0;overflow-wrap:anywhere}
+
+/* Danh sách cuộc bầu cử được gom theo loại, có thể thu gọn/mở rộng */
+.election-type-filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:2px 0}
+.election-type-filter{min-height:36px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.election-type-filter:hover{transform:translateY(-2px);border-color:var(--purple,#7367f0);color:var(--purple,#7367f0)}
+.election-type-filter.active{border-color:var(--purple,#7367f0);background:var(--purple,#7367f0);color:#fff;box-shadow:0 5px 14px rgba(115,103,240,.2)}
+.election-type-groups{display:grid;gap:14px;animation:election-list-enter .28s ease both}
+.election-type-group{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:var(--surface);animation:election-group-enter .24s ease both}
+.election-type-group-heading{display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:12px 16px;border:0;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;transition:background .2s ease}
+.election-type-group-heading:hover{background:var(--surface-soft,#f8f9fc)}
+.election-type-group-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--purple-soft,#eeedfd);color:var(--purple,#7367f0);font-size:17px}
+.election-type-group-name{font-size:13px;font-weight:800}
+.election-type-group-count{margin-left:auto;color:var(--muted);font-size:11px}
+.election-type-group-chevron{color:var(--muted);font-size:18px;transition:transform .22s ease}
+.election-type-group.collapsed .election-type-group-chevron{transform:rotate(-90deg)}
+.election-type-group .election-directory-grid{padding:0 13px 14px;margin-top:0;animation:election-list-enter .22s ease both}
+.election-inline-success{padding:12px 14px;border:1px solid #a7dfbd;border-radius:10px;background:#effaf3;color:#176b39;font-size:12px;font-weight:700;animation:election-success-enter .3s ease both}
+.election-save-button{min-width:170px;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
+.election-save-button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(92,75,210,.2)}
+.election-save-button:disabled{cursor:wait;opacity:.7}
+@keyframes election-list-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes election-group-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes election-success-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.theme-dark .election-type-group,.theme-dark .election-type-group-heading{background:#302f45;border-color:#48465f;color:#f4f2ff}
+.theme-dark .election-type-group-heading:hover{background:#393751}
+.theme-dark .election-inline-success{background:#193c2a;border-color:#286b45;color:#b8f2cd}
+@media(prefers-reduced-motion:reduce){.election-type-filter,.election-type-group-chevron,.election-type-group,.election-type-groups,.election-inline-success,.election-save-button{animation:none!important;transition:none!important}}
+@media(max-width:760px){.election-type-filter-bar{gap:6px}.election-type-filter{padding:7px 11px;font-size:11px}.election-type-group-heading{padding:10px 12px}.election-type-group .election-directory-grid{padding:0 9px 10px}}
