@@ -71,7 +71,9 @@ export function errorHandler(
         stack: error.stack
       }
     : { value: String(error) };
-  const requestId = req.header("x-request-id") || undefined;
+  const requestId = typeof req.header === "function"
+    ? req.header("x-request-id") || undefined
+    : undefined;
 
   // Ghi log ở phía máy chủ để có thể truy vết lỗi 500 mà không trả chi tiết nội bộ cho trình duyệt.
   console.error("[API_ERROR]", {
