@@ -35,7 +35,10 @@ jobs:
           done
           cat "$RUNNER_TEMP/blockchain-hardhat-node.log"
           exit 1
-      - run: npx hardhat run scripts/deploy-evoting.ts --network hardhatMainnet
+      - name: Deploy EVoting contract to the disposable RPC node
+        env:
+          EXPECTED_CHAIN_ID: "31337"
+        run: npx hardhat run scripts/deploy-evoting.ts --network localRpc
       - name: Verify local audit deployment receipt and metadata
         shell: bash
         run: |
@@ -55,6 +58,7 @@ jobs:
         env:
           DEPLOYMENT_METADATA_PATH: ${{ runner.temp }}/audit-registry-local.json
           EXPECTED_CHAIN_ID: "31337"
+          LOCAL_RPC_PRIVATE_KEY: ${{ env.LOCAL_RPC_PRIVATE_KEY }}
         run: npx hardhat run scripts/verify-audit-registry-deployment.ts --network localRpc
       - name: Verify audit deployment rejects an unexpected chain ID before sending a transaction
         shell: bash
