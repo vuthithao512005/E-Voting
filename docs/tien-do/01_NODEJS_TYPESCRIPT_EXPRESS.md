@@ -24,3 +24,10 @@
 
 ## Nhật ký cập nhật
 - 18/12/2026: Tách thành tài liệu riêng để liên kết trực tiếp từ bảng tiến độ.
+
+
+## Cấu hình reverse proxy được tin cậy
+
+- Biến môi trường `TRUST_PROXY_HOPS` mặc định bằng `0`, nghĩa là Express không tin header chuyển tiếp IP khi chưa có cấu hình.
+- Khi chạy sau reverse proxy, người vận hành phải khai báo đúng số lớp proxy tin cậy (0–10) và bảo đảm Backend không thể bị truy cập trực tiếp từ mạng không tin cậy.
+- Env schema có unit test cho mặc định, giá trị hợp lệ và các giá trị âm/vượt giới hạn/không phải số; Backend build/test chạy trên Node.js 22 và 24 trong CI.
