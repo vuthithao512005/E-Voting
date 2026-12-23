@@ -12,6 +12,7 @@ jobs:
     env:
       SEPOLIA_RPC_URL: http://127.0.0.1:8545
       SEPOLIA_PRIVATE_KEY: 0x0000000000000000000000000000000000000000000000000000000000000001
+      LOCAL_RPC_PRIVATE_KEY: 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784f4f2ff80
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,11 +23,23 @@ jobs:
       - run: npm ci
       - run: npx hardhat build
       - run: npm test
+      - name: Start disposable Hardhat RPC for deployment verification
+        shell: bash
+        run: |
+          npx hardhat node --hostname 127.0.0.1 > "$RUNNER_TEMP/blockchain-hardhat-node.log" 2>&1 &
+          for attempt in {1..30}; do
+            if curl -fsS -X POST http://127.0.0.1:8545 -H "content-type: application/json" --data '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/blockchain-hardhat-node.log"
+          exit 1
       - run: npx hardhat run scripts/deploy-evoting.ts --network hardhatMainnet
       - name: Verify local audit deployment receipt and metadata
         shell: bash
         run: |
-          npx hardhat run scripts/deploy-audit-registry.ts --network hardhatMainnet > "$RUNNER_TEMP/audit-registry-local.json"
+          npx hardhat run scripts/deploy-audit-registry.ts --network localRpc > "$RUNNER_TEMP/audit-registry-local.json"
           node --input-type=module -e '
             import fs from "node:fs";
             const result = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
@@ -42,7 +55,7 @@ jobs:
         env:
           DEPLOYMENT_METADATA_PATH: ${{ runner.temp }}/audit-registry-local.json
           EXPECTED_CHAIN_ID: "31337"
-        run: npx hardhat run scripts/verify-audit-registry-deployment.ts --network hardhatMainnet
+        run: npx hardhat run scripts/verify-audit-registry-deployment.ts --network localRpc
       - name: Verify audit deployment rejects an unexpected chain ID before sending a transaction
         shell: bash
         run: |
