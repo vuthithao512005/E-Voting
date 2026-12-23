@@ -1,0 +1,17 @@
+name: Kiểm tra khởi động GitHub Actions
+
+on:
+  push:
+    branches:
+      - main
+      - test/real-browser-voting-flow
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Xác nhận GitHub Actions tạo được job
+        run: echo "GitHub Actions đã khởi động thành công."
