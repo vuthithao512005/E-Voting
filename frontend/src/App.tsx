@@ -1510,7 +1510,7 @@ function App() {
                           <td><span className="election-table-type">{typeLabel}</span></td>
                           <td className="election-table-dates"><span><small>Bắt đầu</small>{new Date(item.startAt).toLocaleString("vi-VN")}</span><span><small>Kết thúc</small>{new Date(item.endAt).toLocaleString("vi-VN")}</span></td>
                           <td><strong>{item.candidates?.length||0}</strong></td>
-                          {isAdmin&&<td className="election-table-counts"><strong>{item._count?.participations||0}</strong><span> / {item._count?.eligibilities||0}</span></td>}
+                          {isAdmin&&<td className="election-table-counts"><div><strong>{item._count?.participations||0}</strong><span> / {item._count?.eligibilities||0}</span></div></td>}
                           <td><span className={"status-pill "+String(item.status).toLowerCase()}>{label}</span></td>
                           <td><div className="election-table-actions"><button type="button" className="primary-button" onClick={()=>openElectionManagement(item)}>{isAdmin?"Quản lý":"Chi tiết"}</button>{isAdmin&&<><select aria-label={"Trạng thái "+item.title} value={item.status} disabled={item.status==="CLOSED"||(hasVotes&&item.status!=="OPEN")} onChange={event=>updateElectionStatus(item.id,event.target.value)}>{item.status==="OPEN"?<><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></>:<><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Đã lên lịch</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></>}</select><button type="button" className="danger-action" disabled={locked} onClick={()=>deleteElection(item.id)}>Xóa</button></>}</div></td>
                         </tr>;
