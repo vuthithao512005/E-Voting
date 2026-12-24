@@ -1815,7 +1815,7 @@ td small { color: #625b6d !important; }
 .election-table-dates{min-width:180px}
 .election-table-dates>span{display:block;margin:3px 0;color:var(--ink);font-size:10px;white-space:nowrap}
 .election-table-dates small{display:inline-block;width:53px;color:var(--muted);font-size:9px}
-.election-table-counts{white-space:nowrap}
+.election-table-counts-header,.election-table-counts{min-width:140px;white-space:nowrap}
 .election-table-counts span{color:var(--muted)}
 .election-table-actions{display:flex;align-items:center;gap:6px;min-width:205px}
 .election-table-actions .primary-button{min-height:31px;padding:6px 9px;font-size:10px;white-space:nowrap}
