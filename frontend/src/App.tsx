@@ -1497,7 +1497,7 @@ function App() {
                     <div className="election-table-scroll"><table className="election-management-table">
                       <thead><tr>
                         {isAdmin&&<th className="election-table-check"><input type="checkbox" aria-label="Chọn tất cả cuộc bầu cử trên trang" checked={allPageSelected} onChange={event=>togglePageSelection(event.target.checked)}/></th>}
-                        <th>Cuộc bầu cử</th><th>Loại</th><th>Thời gian</th><th>Ứng viên</th>{isAdmin&&<th>Cử tri / Đã tham gia</th>}<th>Trạng thái</th><th>Thao tác</th>
+                        <th>Cuộc bầu cử</th><th>Loại</th><th>Thời gian</th><th>Ứng viên</th>{isAdmin&&<th className="election-table-counts-header">Cử tri / Đã tham gia</th>}<th>Trạng thái</th><th>Thao tác</th>
                       </tr></thead>
                       <tbody>{pageItems.map((item:any)=>{
                         const hasVotes=(item._count?.ballots||0)>0||(item._count?.participations||0)>0;
