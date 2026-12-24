@@ -218,26 +218,39 @@ try {
   await draftNotifications.getByRole("button", { name: "Đóng" }).click();
   console.log("PASS Admin notifications: DRAFT elections are excluded");
 
-  const adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" });
+  let adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" });
   await adminElectionRow.getByRole("button", { name: "Quản lý", exact: true }).click();
   const electionManagementDialog = adminPage.getByRole("dialog", { name: "Quản lý cuộc bầu cử" });
   await electionManagementDialog.waitFor({ state: "visible" });
+
+  const editedStartAt = new Date(Date.now() + 30 * 60_000);
+  const editedEndAt = new Date(Date.now() + 3 * 60 * 60_000);
+  await electionManagementDialog.getByLabel("Tên cuộc bầu cử").fill("Browser E2E Admin Edited Election");
+  await electionManagementDialog.getByLabel("Mô tả").fill("Đã cập nhật nội dung qua giao diện Admin.");
   await electionManagementDialog.getByLabel("Loại cuộc bầu cử").selectOption("YOUTH_UNION");
+  await electionManagementDialog.getByLabel("Thời gian bắt đầu").fill(toLocalInputValue(editedStartAt));
+  await electionManagementDialog.getByLabel("Thời gian kết thúc").fill(toLocalInputValue(editedEndAt));
+
   const updateElectionResponsePromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections/" + createdElection.id &&
     response.request().method() === "PATCH"
   );
   await electionManagementDialog.getByRole("button", { name: "Lưu thông tin" }).click();
   const updateElectionResponse = await updateElectionResponsePromise;
-  assert.equal(updateElectionResponse.status(), 200, "Admin must be able to change the election classification.");
+  assert.equal(updateElectionResponse.status(), 200, "Admin must be able to update all editable election information.");
   const updatedElectionBody = await updateElectionResponse.json();
+  assert.equal(updatedElectionBody.data.title, "Browser E2E Admin Edited Election");
+  assert.equal(updatedElectionBody.data.description, "Đã cập nhật nội dung qua giao diện Admin.");
   assert.equal(updatedElectionBody.data.electionType, "YOUTH_UNION");
+  assert.equal(new Date(updatedElectionBody.data.startAt).toISOString(), editedStartAt.toISOString());
+  assert.equal(new Date(updatedElectionBody.data.endAt).toISOString(), editedEndAt.toISOString());
   await electionManagementDialog.getByRole("status").getByText("Đã cập nhật thông tin và phân loại cuộc bầu cử thành công.").waitFor();
   await electionManagementDialog.locator(".election-management-footer").getByRole("button", { name: "Đóng" }).click();
   await adminPage.getByRole("button", { name: "Đoàn", exact: true }).click();
-  await adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" }).waitFor();
+  await adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Edited Election" }).waitFor();
   await adminPage.getByRole("button", { name: "Tất cả", exact: true }).click();
-  console.log("PASS Admin election classification: category update persists, success feedback appears and grouped filters refresh");
+  adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Edited Election" });
+  console.log("PASS Admin election editing: title, description, classification and schedule persist through the real API");
 
 
   const openElectionResponsePromise = adminPage.waitForResponse(response =>
