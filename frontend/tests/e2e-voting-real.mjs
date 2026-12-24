@@ -244,7 +244,7 @@ try {
   assert.equal(updatedElectionBody.data.electionType, "YOUTH_UNION");
   assert.equal(new Date(updatedElectionBody.data.startAt).toISOString(), editedStartAt.toISOString());
   assert.equal(new Date(updatedElectionBody.data.endAt).toISOString(), editedEndAt.toISOString());
-  await electionManagementDialog.getByRole("status").getByText("Đã cập nhật thông tin và phân loại cuộc bầu cử thành công.").waitFor();
+  await electionManagementDialog.getByRole("status").getByText("Đã cập nhật thông tin cuộc bầu cử thành công.").waitFor();
   await electionManagementDialog.locator(".election-management-footer").getByRole("button", { name: "Đóng" }).click();
   await adminPage.getByRole("button", { name: "Đoàn", exact: true }).click();
   await adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Edited Election" }).waitFor();
