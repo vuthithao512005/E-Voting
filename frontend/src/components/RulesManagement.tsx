@@ -102,9 +102,12 @@ const RULE_PHASE_MAP: Record<string, string> = {
 const RULE_FIELD_MAP: Record<string, string> = {
   "Số lượng ứng viên": "election.candidateCount",
   "Số cử tri đủ điều kiện": "election.eligibleVoterCount",
+  "Số cử tri hợp lệ": "election.eligibleVoterCount",
   "Thời lượng cuộc bầu cử (giờ)": "election.durationHours",
   "Số người đã tham gia": "election.participationCount",
+  "Số người tham gia": "election.participationCount",
   "Tổng số lá phiếu": "election.ballotCount",
+  "Tổng số phiếu": "election.ballotCount",
   "Tỷ lệ tham gia (%)": "election.turnoutPercentage",
   "election.candidateCount": "election.candidateCount",
   "election.eligibleVoterCount": "election.eligibleVoterCount",
