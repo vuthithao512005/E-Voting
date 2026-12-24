@@ -1,10 +1,12 @@
-import { Contract, JsonRpcProvider, Wallet, getAddress, keccak256, ZeroHash } from "ethers";
+import { Contract, Interface, JsonRpcProvider, Wallet, getAddress, keccak256, ZeroHash } from "ethers";
 
 const AUDIT_ABI = [
   "function owner() view returns (address)",
   "function commitments(bytes32 electionRef) view returns (bytes32)",
-  "function publishCommitment(bytes32 electionRef, bytes32 commitment)"
+  "function publishCommitment(bytes32 electionRef, bytes32 commitment)",
+  "event CommitmentAnchored(bytes32 indexed electionRef, bytes32 commitment)"
 ];
+const AUDIT_INTERFACE = new Interface(AUDIT_ABI);
 
 export type AuditPublisherConfig = {
   rpcUrl: string;
@@ -158,6 +160,26 @@ export async function reconcileElectionAuditTransaction(
         onChainCommitment
       };
     }
+    const transaction = await provider.getTransaction(transactionHash);
+    if (!transaction) {
+      return {
+        status: "PENDING",
+        blockNumber: null,
+        blockHash: null,
+        confirmations: 0,
+        onChainCommitment
+      };
+    }
+    if (!transaction.to || getAddress(transaction.to) !== getAddress(config.contractAddress)) {
+      return {
+        status: "FAILED",
+        blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
+        confirmations: 0,
+        onChainCommitment,
+        reason: "AUDIT_TRANSACTION_TARGET_MISMATCH: Transaction did not call the configured audit registry."
+      };
+    }
     const canonicalBlock = await provider.getBlock(receipt.blockNumber);
     if (!canonicalBlock?.hash || canonicalBlock.hash.toLowerCase() !== receipt.blockHash.toLowerCase()) {
       return {
@@ -178,6 +200,30 @@ export async function reconcileElectionAuditTransaction(
         reason: "AUDIT_TRANSACTION_FAILED: The transaction receipt reports failure."
       };
     }
+    const matchingAnchorEvent = receipt.logs.some(log => {
+      if (getAddress(log.address) !== getAddress(config.contractAddress)) return false;
+      try {
+        const parsed = AUDIT_INTERFACE.parseLog(log);
+        return Boolean(
+          parsed &&
+          parsed.name === "CommitmentAnchored" &&
+          String(parsed.args.electionRef).toLowerCase() === electionRef.toLowerCase() &&
+          String(parsed.args.commitment).toLowerCase() === expectedCommitment.toLowerCase()
+        );
+      } catch {
+        return false;
+      }
+    });
+    if (!matchingAnchorEvent) {
+      return {
+        status: "FAILED",
+        blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
+        confirmations: 0,
+        onChainCommitment,
+        reason: "AUDIT_EVENT_MISMATCH: Transaction did not emit the expected CommitmentAnchored event."
+      };
+    }
     if (onChainCommitment.toLowerCase() !== expectedCommitment.toLowerCase()) {
       return {
         status: "FAILED",
@@ -185,7 +231,7 @@ export async function reconcileElectionAuditTransaction(
         blockHash: receipt.blockHash,
         confirmations: 0,
         onChainCommitment,
-        reason: "AUDIT_COMMITMENT_MISSING: Successful transaction receipt does not match the registry state."
+        reason: "AUDIT_COMMITMENT_MISSING: Successful transaction does not match the registry state."
       };
     }
 

@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { createServer, type Server } from "node:http";
 import jwt from "jsonwebtoken";
-import { keccak256, toUtf8Bytes } from "ethers";
+import { JsonRpcProvider, Wallet, keccak256, toUtf8Bytes } from "ethers";
 import app from "../src/app.js";
 import { env } from "../src/config/env.js";
 
@@ -204,6 +204,31 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
     assert.equal(storedAnchor.blockHash?.toLowerCase(), published.blockHash!.toLowerCase());
 
     assert.ok(storedAnchor.confirmedAt instanceof Date);
+
+    // A successful transaction unrelated to the registry must never confirm this anchor,
+    // even though the expected commitment is already present in the registry state.
+    const unrelatedProvider = new JsonRpcProvider(rpcUrl);
+    try {
+      const signer = new Wallet(privateKey, unrelatedProvider);
+      const unrelatedTransaction = await signer.sendTransaction({
+        to: signer.address,
+        value: 0n
+      });
+      await unrelatedTransaction.wait();
+      const unrelatedResult = await reconcileElectionAuditTransaction(
+        readerConfig,
+        electionRef,
+        commitment,
+        unrelatedTransaction.hash
+      );
+      assert.equal(unrelatedResult.status, "FAILED");
+      assert.match(
+        unrelatedResult.reason ?? "",
+        /^AUDIT_TRANSACTION_TARGET_MISMATCH:/
+      );
+    } finally {
+      unrelatedProvider.destroy();
+    }
 
     // Exercise the real Express audit-anchor endpoint, not only publisher/worker functions.
     const studentToken = jwt.sign(
