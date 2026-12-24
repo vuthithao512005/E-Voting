@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { createServer, type Server } from "node:http";
 import jwt from "jsonwebtoken";
-import { JsonRpcProvider, Wallet, keccak256, toUtf8Bytes } from "ethers";
+import { Interface, JsonRpcProvider, Wallet, keccak256, toUtf8Bytes } from "ethers";
 import app from "../src/app.js";
 import { env } from "../src/config/env.js";
 
@@ -228,6 +228,32 @@ test("Backend publishes an audit commitment to Hardhat and reconciles it into Po
       );
     } finally {
       unrelatedProvider.destroy();
+    }
+
+    // A successful call to the correct Registry is still invalid as an anchor
+    // unless its receipt contains the expected CommitmentAnchored event.
+    const eventMismatchProvider = new JsonRpcProvider(rpcUrl);
+    try {
+      const signer = new Wallet(privateKey, eventMismatchProvider);
+      const registryInterface = new Interface(["function transferOwnership(address newOwner)"]);
+      const ownershipTransaction = await signer.sendTransaction({
+        to: contractAddress,
+        data: registryInterface.encodeFunctionData("transferOwnership", [signer.address])
+      });
+      await ownershipTransaction.wait();
+      const eventMismatchResult = await reconcileElectionAuditTransaction(
+        readerConfig,
+        electionRef,
+        commitment,
+        ownershipTransaction.hash
+      );
+      assert.equal(eventMismatchResult.status, "FAILED");
+      assert.match(
+        eventMismatchResult.reason ?? "",
+        /^AUDIT_EVENT_MISMATCH:/
+      );
+    } finally {
+      eventMismatchProvider.destroy();
     }
 
     // Exercise the real Express audit-anchor endpoint, not only publisher/worker functions.
