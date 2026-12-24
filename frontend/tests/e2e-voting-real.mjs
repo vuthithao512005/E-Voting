@@ -225,6 +225,8 @@ try {
 
   const editedStartAt = new Date(Date.now() + 30 * 60_000);
   const editedEndAt = new Date(Date.now() + 3 * 60 * 60_000);
+  editedStartAt.setSeconds(0, 0);
+  editedEndAt.setSeconds(0, 0);
   await electionManagementDialog.getByLabel("Tên cuộc bầu cử").fill("Browser E2E Admin Edited Election");
   await electionManagementDialog.getByLabel("Mô tả").fill("Đã cập nhật nội dung qua giao diện Admin.");
   await electionManagementDialog.getByLabel("Loại cuộc bầu cử").selectOption("YOUTH_UNION");
