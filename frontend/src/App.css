@@ -1903,3 +1903,9 @@ td small { color: #625b6d !important; }
 @media(prefers-reduced-motion:reduce){
   .election-management-table tbody tr{transition:none}
 }
+
+
+/* Giu so luot tham gia va tong cu tri tren cung mot dong */
+.election-management-table td.election-table-counts{width:1%;min-width:150px;white-space:nowrap!important}
+.election-management-table td.election-table-counts>div{display:inline-flex;align-items:baseline;flex-wrap:nowrap;white-space:nowrap!important;min-width:max-content}
+.election-management-table td.election-table-counts>div>strong,.election-management-table td.election-table-counts>div>span{display:inline!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important}
