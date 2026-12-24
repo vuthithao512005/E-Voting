@@ -1497,7 +1497,7 @@ function App() {
                     <div className="election-table-scroll"><table className="election-management-table">
                       <thead><tr>
                         {isAdmin&&<th className="election-table-check"><input type="checkbox" aria-label="Chọn tất cả cuộc bầu cử trên trang" checked={allPageSelected} onChange={event=>togglePageSelection(event.target.checked)}/></th>}
-                        <th>Cuộc bầu cử</th><th>Loại</th><th>Thời gian</th><th>Ứng viên</th>{isAdmin&&<th>Cử tri / Đã tham gia</th>}<th>Trạng thái</th><th>Thao tác</th>
+                        <th>Cuộc bầu cử</th><th>Loại</th><th>Thời gian</th><th>Ứng viên</th>{isAdmin&&<th className="election-table-counts-header">Đã tham gia / Cử tri</th>}<th>Trạng thái</th><th>Thao tác</th>
                       </tr></thead>
                       <tbody>{pageItems.map((item:any)=>{
                         const hasVotes=(item._count?.ballots||0)>0||(item._count?.participations||0)>0;
@@ -1510,7 +1510,7 @@ function App() {
                           <td><span className="election-table-type">{typeLabel}</span></td>
                           <td className="election-table-dates"><span><small>Bắt đầu</small>{new Date(item.startAt).toLocaleString("vi-VN")}</span><span><small>Kết thúc</small>{new Date(item.endAt).toLocaleString("vi-VN")}</span></td>
                           <td><strong>{item.candidates?.length||0}</strong></td>
-                          {isAdmin&&<td className="election-table-counts"><strong>{item._count?.eligibilities||0}</strong><span> / {item._count?.participations||0}</span></td>}
+                          {isAdmin&&<td className="election-table-counts"><strong>{item._count?.participations||0}</strong><span> / {item._count?.eligibilities||0}</span></td>}
                           <td><span className={"status-pill "+String(item.status).toLowerCase()}>{label}</span></td>
                           <td><div className="election-table-actions"><button type="button" className="primary-button" onClick={()=>openElectionManagement(item)}>{isAdmin?"Quản lý":"Chi tiết"}</button>{isAdmin&&<><select aria-label={"Trạng thái "+item.title} value={item.status} disabled={item.status==="CLOSED"||(hasVotes&&item.status!=="OPEN")} onChange={event=>updateElectionStatus(item.id,event.target.value)}>{item.status==="OPEN"?<><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></>:<><option value="DRAFT">Bản nháp</option><option value="SCHEDULED">Đã lên lịch</option><option value="OPEN">Đang mở</option><option value="CLOSED">Đã đóng</option></>}</select><button type="button" className="danger-action" disabled={locked} onClick={()=>deleteElection(item.id)}>Xóa</button></>}</div></td>
                         </tr>;
