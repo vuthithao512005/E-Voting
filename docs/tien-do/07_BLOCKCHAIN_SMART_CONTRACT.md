@@ -106,10 +106,10 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 - [x] Thiết kế contract audit commitment, phân quyền publisher và 7 kiểm thử Hardhat.
 - [x] Bổ sung Prisma model/migration cho trạng thái neo, mã tham chiếu, commitment, transaction hash/receipt và payload xác minh được mã hóa AES-256-GCM.
 - [x] Bổ sung Backend adapter ethers.js, kiểm tra chain ID, runtime bytecode hash theo allowlist, quyền owner, commitment xung đột và số confirmation.
-- [ ] Bổ sung đối soát tự động cho giao dịch PENDING và API đối chiếu xác minh off-chain/on-chain snapshot/salt với dữ liệu on-chain.
-- [x] Bổ sung worker định kỳ đối soát PENDING; còn kiểm thử RPC timeout/reorg trên testnet.
-- [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả sau khi cấu hình RPC, publisher key và contract address an toàn.
-- [ ] Đánh giá bảo mật, đặc biệt quy trình quản lý/backup khóa mã hóa và publisher key, trước khi tuyên bố hoàn thiện.
+- [x] Bổ sung API đối soát giao dịch và API xác minh commitment off-chain/on-chain snapshot/salt với dữ liệu on-chain.
+- [x] Bổ sung worker định kỳ đối soát PENDING/CONFIRMED; kiểm thử RPC timeout, retry fairness và reorg trên Hardhat local.
+- [ ] Kiểm thử end-to-end trên Sepolia bằng dữ liệu giả sau khi chủ repository cấu hình RPC, publisher key, contract address và phê duyệt triển khai.
+- [ ] Hoàn thiện quản lý/backup/rotation khóa mã hóa và publisher key bằng KMS/HSM hoặc secret manager; thực hiện security review độc lập trước khi tuyên bố sẵn sàng production.
 
 
 ## Hợp đồng neo commitment kiểm toán kết quả
@@ -126,7 +126,7 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 **Lưu ý:** Contract không thể tự biết Backend đã đóng election hoặc Rules Engine đã cho phép công bố. Đây là trách nhiệm của Backend và quy trình vận hành. Commitment cũng không chứng minh phép kiểm phiếu đúng; salt phải được tạo bằng CSPRNG và được bảo vệ ngoài blockchain.
 
 
-## Backend – neo commitment kết quả (đã tích hợp; chờ testnet và đối soát)
+## Backend – neo commitment kết quả (đã tích hợp và kiểm thử local; chờ testnet)
 
 - Endpoint quản trị `POST /api/elections/:id/audit-anchor` chỉ hoạt động khi cuộc bầu cử đã CLOSED, số lượt tham gia khớp số lá phiếu và Rules Engine cho phép công bố kết quả.
 - Snapshot phiên bản 1 chỉ gồm số liệu tổng hợp và mã tham chiếu ứng viên được băm; không đưa mã sinh viên, lựa chọn từng cử tri, tên ứng viên, mã ứng viên hoặc địa chỉ ví lên Blockchain.
@@ -140,13 +140,13 @@ Thiết kế này tạo bằng chứng rằng snapshot kết quả được cam 
 
 ## Đối soát và xác minh commitment
 
-- Admin có thể gọi `POST /api/elections/:id/audit-anchor/reconcile` để đối soát transaction hash đã lưu.
+- Admin có thể gọi `POST /api/elections/:id/audit-anchor/reconcile` để đối soát transaction hash đã lưu; worker cũng tự động chạy định kỳ trên các bản ghi PENDING và CONFIRMED khi Audit Reader được cấu hình.
 - Chỉ đánh dấu CONFIRMED khi receipt thành công, registry trả đúng commitment và số confirmation đạt cấu hình.
 - Receipt chưa xuất hiện hoặc chưa đủ confirmation giữ trạng thái PENDING; giao dịch revert hoặc commitment sai được đánh dấu FAILED.
 - Admin có thể gọi `GET /api/elections/:id/audit-anchor/verify` để kiểm tra lại commitment từ payload snapshot + salt được mã hóa trong PostgreSQL và đối chiếu với commitment trên chain.
 - API không trả snapshot hoặc salt; chỉ trả `offChainValid`, `onChainMatches` và `verified`. `verified` chỉ true khi trạng thái bản ghi là CONFIRMED và cả hai phép đối chiếu đều đúng.
 - Mọi thao tác đọc chain đều kiểm tra chain ID, contract address và runtime bytecode hash theo allowlist đã lưu; không xác minh trên chain/contract khác.
-- Đây là thao tác đối soát do Admin gọi, chưa phải worker tự động định kỳ. Cần kiểm thử RPC timeout/reorg và triển khai testnet trước khi dùng thực tế.
+- Các API trên hỗ trợ thao tác chủ động của Admin; worker định kỳ đã được tích hợp riêng. RPC timeout, retry fairness và reorg đã có unit/integration test trên Hardhat local. Vẫn cần kiểm thử Sepolia và security review trước khi dùng môi trường thật.
 
 
 - PR #37 đã merge vào `main`; CI run #50793861281 thành công với Backend 48/48 tests, Frontend build và Blockchain build/test/deploy mô phỏng.
@@ -276,3 +276,12 @@ Workflow build contract, đặt `EXPECTED_CHAIN_ID=11155111` và từ chối dep
 - Script deploy và verifier yêu cầu `EXPECTED_CHAIN_ID` là số nguyên dương; từ chối giá trị rỗng, sai định dạng hoặc bằng 0.
 - Trước khi xác nhận deployment metadata, verifier tiếp tục đối chiếu chain ID cấu hình với chain ID thực tế đọc từ RPC.
 - CI local Hardhat kiểm tra các trường hợp chain ID sai/0 và xác minh receipt, địa chỉ contract, runtime code hash, owner. Đây không phải bằng chứng deploy Sepolia.
+
+
+## Cập nhật 24/12/2026 – Gia cố xác minh giao dịch neo (PR #120)
+
+- Reconciler không chỉ kiểm tra commitment đang tồn tại trên Registry; nó còn truy vấn transaction theo hash đã lưu và bắt buộc transaction phải gọi đúng địa chỉ Audit Registry đang được allowlist.
+- Receipt phải chứa event `CommitmentAnchored` phát ra từ đúng contract, với `electionRef` và commitment khớp dữ liệu PostgreSQL. Transaction thành công nhưng gửi đến địa chỉ khác hoặc thiếu event hợp lệ bị đánh dấu FAILED.
+- Bổ sung integration test Backend + Hardhat RPC + PostgreSQL cho trường hợp transaction thành công nhưng không gọi Registry; trường hợp này không được xác nhận anchor dù commitment tương ứng đang tồn tại trên Registry.
+- PR #120 đã merge vào `main` (merge commit `730776d07279c8c5f9e9f2b6c4c9f75cde1296bb`). Hai workflow CI trên commit PR đều hoàn tất thành công.
+- Phạm vi xác minh giao dịch local đã được gia cố; không đồng nghĩa đã deploy Sepolia. Các cổng còn lại là testnet thật, quản lý khóa vận hành và security review độc lập.
