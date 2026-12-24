@@ -102,9 +102,12 @@ const RULE_PHASE_MAP: Record<string, string> = {
 const RULE_FIELD_MAP: Record<string, string> = {
   "Số lượng ứng viên": "election.candidateCount",
   "Số cử tri đủ điều kiện": "election.eligibleVoterCount",
+  "Số cử tri hợp lệ": "election.eligibleVoterCount",
   "Thời lượng cuộc bầu cử (giờ)": "election.durationHours",
   "Số người đã tham gia": "election.participationCount",
+  "Số người tham gia": "election.participationCount",
   "Tổng số lá phiếu": "election.ballotCount",
+  "Tổng số phiếu": "election.ballotCount",
   "Tỷ lệ tham gia (%)": "election.turnoutPercentage",
   "election.candidateCount": "election.candidateCount",
   "election.eligibleVoterCount": "election.eligibleVoterCount",
@@ -133,6 +136,7 @@ export default function RulesManagement({ token, elections }: Props) {
   const [rules, setRules] = useState<RuleItem[]>([]);
   const [ruleSearch, setRuleSearch] = useState("");
   const [ruleStatusFilter, setRuleStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE" | "DELETED">("ALL");
+  const [ruleScopeFilter, setRuleScopeFilter] = useState<"ALL" | "GLOBAL" | "GROUP_ONLY">("ALL");
   const [ruleSort, setRuleSort] = useState<"NEWEST" | "OLDEST">("NEWEST");
   const [groups, setGroups] = useState<GroupItem[]>([]);
   const [phase, setPhase] = useState<Phase>("BEFORE_ELECTION_OPEN");
@@ -249,6 +253,7 @@ export default function RulesManagement({ token, elections }: Props) {
       if (ruleStatusFilter === "DELETED" && !deleted) return false;
       if (ruleStatusFilter === "ACTIVE" && (!rule.isActive || deleted)) return false;
       if (ruleStatusFilter === "INACTIVE" && (rule.isActive || deleted)) return false;
+      if (ruleScopeFilter !== "ALL" && rule.scope !== ruleScopeFilter) return false;
       if (normalized) {
         const searchable = [rule.code, rule.name, rule.description || "", ...rule.conditions.map(condition => `${condition.field} ${condition.operator} ${JSON.stringify(condition.value)}`)].join(" ");
         const normalizedSearchable = normalize(searchable);
@@ -256,9 +261,9 @@ export default function RulesManagement({ token, elections }: Props) {
       }
       return true;
     }).sort((a, b) => ruleSort === "NEWEST" ? (b.createdAt || "").localeCompare(a.createdAt || "") : (a.createdAt || "").localeCompare(b.createdAt || ""));
-  }, [rules, ruleSearch, ruleStatusFilter, ruleSort]);
+  }, [rules, ruleSearch, ruleStatusFilter, ruleScopeFilter, ruleSort]);
 
-  useEffect(() => { setRuleCurrentPage(1); }, [ruleSearch, ruleStatusFilter, ruleSort, rulePageSize]);
+  useEffect(() => { setRuleCurrentPage(1); }, [ruleSearch, ruleStatusFilter, ruleScopeFilter, ruleSort, rulePageSize]);
   const rulePageCount = Math.max(1, Math.ceil(visibleRules.length / rulePageSize));
   useEffect(() => { if (ruleCurrentPage > rulePageCount) setRuleCurrentPage(rulePageCount); }, [ruleCurrentPage, rulePageCount]);
   const paginatedRules = visibleRules.slice((ruleCurrentPage - 1) * rulePageSize, ruleCurrentPage * rulePageSize);
@@ -496,7 +501,7 @@ export default function RulesManagement({ token, elections }: Props) {
         </article>)}
       </div>
       <div className="rules-section-title"><h4>Dynamic Rules</h4><span>Admin cấu hình trong danh sách trường và toán tử được cho phép.</span></div>
-      <div className="rules-list-controls"><input aria-label="Tìm kiếm luật" placeholder="Tìm theo mã, tên hoặc điều kiện..." value={ruleSearch} onChange={event => setRuleSearch(event.target.value)} /><select aria-label="Lọc trạng thái luật" value={ruleStatusFilter} onChange={event => setRuleStatusFilter(event.target.value as typeof ruleStatusFilter)}><option value="ALL">Tất cả trạng thái</option><option value="ACTIVE">Đang bật</option><option value="INACTIVE">Đã tắt</option><option value="DELETED">Đã xóa mềm</option></select><select aria-label="Sắp xếp luật" value={ruleSort} onChange={event => setRuleSort(event.target.value as typeof ruleSort)}><option value="NEWEST">Mới nhất trước</option><option value="OLDEST">Cũ nhất trước</option></select></div>
+      <div className="rules-list-controls"><input aria-label="Tìm kiếm luật" placeholder="Tìm theo mã, tên hoặc điều kiện..." value={ruleSearch} onChange={event => setRuleSearch(event.target.value)} /><select aria-label="Lọc trạng thái luật" value={ruleStatusFilter} onChange={event => setRuleStatusFilter(event.target.value as typeof ruleStatusFilter)}><option value="ALL">Tất cả trạng thái</option><option value="ACTIVE">Đang bật</option><option value="INACTIVE">Đã tắt</option><option value="DELETED">Đã xóa mềm</option></select><select aria-label="Lọc phạm vi luật" value={ruleScopeFilter} onChange={event => setRuleScopeFilter(event.target.value as typeof ruleScopeFilter)}><option value="ALL">Tất cả phạm vi</option><option value="GLOBAL">Toàn hệ thống</option><option value="GROUP_ONLY">Theo nhóm</option></select><select aria-label="Sắp xếp luật" value={ruleSort} onChange={event => setRuleSort(event.target.value as typeof ruleSort)}><option value="NEWEST">Mới nhất trước</option><option value="OLDEST">Cũ nhất trước</option></select></div>
       <div className="rules-table-summary">
         <span>Danh sách quy tắc</span>
         <strong>{visibleRules.length} / {rules.length} luật</strong>
