@@ -153,7 +153,7 @@ router.post("/bulk", async (req, res) => {
     });
     const parsed = schema.safeParse(rows.data[index]);
     if (!parsed.success) {
-      errors.push({ row: index + 2, message: "Thiếu hoặc sai mã luật, tên, giai đoạn, trường, toán tử, giá trị hoặc thông báo." });
+      errors.push({ row: index + 2, message: "Thiếu hoặc sai mã luật, tên, phạm vi áp dụng, giai đoạn, trường, toán tử, giá trị hoặc thông báo." });
       continue;
     }
     const item = parsed.data;
