@@ -75,6 +75,7 @@ Sau khi cấu hình, khởi động lại Backend. Worker chỉ hoạt động k
 - Tạo một election thử nghiệm đã đóng, bảo đảm số lượt tham gia khớp số phiếu và Rules Engine cho phép công bố.
 - Gọi API neo từ trang Báo cáo Admin; đợi worker hoặc dùng nút đối soát.
 - Kiểm tra `blockNumber` và `blockHash` của giao dịch đã xác nhận. Worker định kỳ kiểm tra lại receipt/block canonical cho cả anchor PENDING và CONFIRMED; nếu receipt biến mất sau reorg, trạng thái được hạ về PENDING để đối soát lại.
+- Worker xác minh transaction phải gọi đúng `AUDIT_CONTRACT_ADDRESS` và receipt phải chứa sự kiện `CommitmentAnchored` từ đúng contract, với `electionRef` và commitment khớp dữ liệu PostgreSQL. Một transaction thành công không liên quan không được dùng để xác nhận anchor.
 - Dùng nút xác minh để kiểm tra off-chain commitment và on-chain commitment.
 
 ## 6. Giới hạn an toàn
