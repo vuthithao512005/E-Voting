@@ -84,8 +84,15 @@ function parseCsv(text: string): string[][] {
   if (row.some(value => value.trim() !== "")) rows.push(row);
   return rows;
 }
-const RULE_CSV_HEADERS = ["Mã quy tắc", "Tên quy tắc", "Giai đoạn áp dụng", "Dữ liệu cần kiểm tra", "Điều kiện so sánh", "Giá trị so sánh", "Thông báo khi không đạt", "Mô tả"];
-const RULE_CSV_KEYS = ["code", "name", "phase", "field", "operator", "value", "failureMessage", "description"];
+const RULE_CSV_HEADERS = ["Mã quy tắc", "Tên quy tắc", "Phạm vi áp dụng", "Giai đoạn áp dụng", "Dữ liệu cần kiểm tra", "Điều kiện so sánh", "Giá trị so sánh", "Thông báo khi không đạt", "Mô tả"];
+const RULE_CSV_KEYS = ["code", "name", "scope", "phase", "field", "operator", "value", "failureMessage", "description"];
+const LEGACY_RULE_CSV_HEADERS = ["Mã quy tắc", "Tên quy tắc", "Giai đoạn áp dụng", "Dữ liệu cần kiểm tra", "Điều kiện so sánh", "Giá trị so sánh", "Thông báo khi không đạt", "Mô tả"];
+const LEGACY_RULE_CSV_KEYS = ["code", "name", "phase", "field", "operator", "value", "failureMessage", "description"];
+const LEGACY_RULE_CSV_ENGLISH_KEYS = ["code", "name", "phase", "field", "operator", "value", "failureMessage", "description"];
+const RULE_SCOPE_MAP: Record<string, string> = {
+  "Toàn cục": "GLOBAL", "GLOBAL": "GLOBAL",
+  "Theo nhóm": "GROUP_ONLY", "GROUP_ONLY": "GROUP_ONLY"
+};
 const RULE_PHASE_MAP: Record<string, string> = {
   "Trước khi mở cuộc bầu cử": "BEFORE_ELECTION_OPEN",
   "Trước khi công bố kết quả": "BEFORE_RESULT_PUBLICATION",
@@ -300,27 +307,32 @@ export default function RulesManagement({ token, elections }: Props) {
     try {
       const parsedRows = file.name.toLowerCase().endsWith(".xlsx") ? await parseXlsx(file) : parseCsv(await file.text());
       const headers = parsedRows[0]?.map(value => value.trim());
-      const isVietnameseTemplate = Boolean(headers && headers.join("|") === RULE_CSV_HEADERS.join("|"));
-      const isLegacyTemplate = Boolean(headers && headers.join("|") === RULE_CSV_KEYS.join("|"));
-      if (!isVietnameseTemplate && !isLegacyTemplate) {
-        throw new Error("Tên hoặc thứ tự cột chưa đúng. Hãy tải file mẫu tiếng Việt để sử dụng đúng định dạng.");
+      const isNewVietnameseTemplate = Boolean(headers && headers.join("|") === RULE_CSV_HEADERS.join("|"));
+      const isLegacyVietnameseTemplate = Boolean(headers && headers.join("|") === LEGACY_RULE_CSV_HEADERS.join("|"));
+      const isLegacyEnglishTemplate = Boolean(headers && headers.join("|") === LEGACY_RULE_CSV_ENGLISH_KEYS.join("|"));
+      if (!isNewVietnameseTemplate && !isLegacyVietnameseTemplate && !isLegacyEnglishTemplate) {
+        throw new Error("Tên hoặc thứ tự cột chưa đúng. Hãy tải file mẫu mới có cột Phạm vi áp dụng.");
       }
       if (parsedRows.length < 2) throw new Error("File CSV chưa có dòng dữ liệu.");
-      const sourceKeys = isVietnameseTemplate ? RULE_CSV_KEYS : RULE_CSV_KEYS;
+      const sourceKeys = isNewVietnameseTemplate ? RULE_CSV_KEYS : LEGACY_RULE_CSV_KEYS;
+      const hasScopeColumn = isNewVietnameseTemplate;
       const usedCodes = new Set(rules.map(rule => rule.code.toUpperCase()));
       const dataRows = parsedRows.slice(1).map((values, index) => {
-        if (values.length !== RULE_CSV_HEADERS.length) throw new Error(`Dòng ${index + 2}: cần đúng 8 cột.`);
-        const item = Object.fromEntries(sourceKeys.map((key, column) => [key, values[column].trim()]));
+        const expectedColumns = hasScopeColumn ? RULE_CSV_HEADERS.length : LEGACY_RULE_CSV_HEADERS.length;
+        if (values.length !== expectedColumns) throw new Error(`Dòng ${index + 2}: cần đúng ${expectedColumns} cột.`);
+        const item = Object.fromEntries(sourceKeys.map((key, column) => [key, (values[column] || "").trim()]));
+        const scopeValue = hasScopeColumn ? String(item.scope || "").trim() : "GROUP_ONLY";
         const phaseValue = String(item.phase || "");
         const fieldValue = String(item.field || "");
         const operatorValue = String(item.operator || "");
+        if (!RULE_SCOPE_MAP[scopeValue]) throw new Error(`Dòng ${index + 2}: phạm vi áp dụng phải là "GLOBAL" (Toàn cục) hoặc "GROUP_ONLY" (Theo nhóm).`);
         if (!RULE_PHASE_MAP[phaseValue]) throw new Error(`Dòng ${index + 2}: giai đoạn phải là "Trước khi mở cuộc bầu cử" hoặc "Trước khi công bố kết quả".`);
         if (!RULE_FIELD_MAP[fieldValue]) throw new Error(`Dòng ${index + 2}: dữ liệu cần kiểm tra không hợp lệ. Hãy chọn một giá trị trong hướng dẫn.`);
         if (!CSV_OPERATOR_MAP[operatorValue]) throw new Error(`Dòng ${index + 2}: điều kiện so sánh phải là >=, >, <=, <, = hoặc !=.`);
         if (!String(item.value || "").trim() || !Number.isFinite(Number(item.value))) throw new Error(`Dòng ${index + 2}: giá trị so sánh phải là số.`);
         const ruleCode = String(item.code || "").trim() ? String(item.code).trim().toUpperCase() : generateRuleCode([...usedCodes]);
         usedCodes.add(ruleCode);
-        return { ...item, code: ruleCode, phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
+        return { ...item, code: ruleCode, scope: RULE_SCOPE_MAP[scopeValue], phase: RULE_PHASE_MAP[phaseValue], field: RULE_FIELD_MAP[fieldValue], operator: CSV_OPERATOR_MAP[operatorValue], value: Number(item.value) };
       });
       if (dataRows.length > 500) throw new Error("Mỗi lần chỉ được nhập tối đa 500 luật.");
       setImportRows(dataRows);
@@ -354,7 +366,7 @@ export default function RulesManagement({ token, elections }: Props) {
   }
 
   function downloadRulesTemplate() {
-    downloadXlsxTemplate(RULE_CSV_HEADERS,["RULE001","Tối thiểu 2 ứng viên","Trước khi mở cuộc bầu cử","Số lượng ứng viên",">=","2","Chưa đủ số lượng ứng viên.","Kiểm tra số lượng ứng viên trước khi mở."],"mau-nhap-quy-tac.xlsx");
+    downloadXlsxTemplate(RULE_CSV_HEADERS,["RULE001","Tối thiểu 2 ứng viên","GLOBAL","Trước khi mở cuộc bầu cử","Số lượng ứng viên",">=","2","Chưa đủ số lượng ứng viên.","Kiểm tra số lượng ứng viên trước khi mở."],"mau-nhap-quy-tac.xlsx");
   }
 
   async function createGroup(event: FormEvent<HTMLFormElement>) {
