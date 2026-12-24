@@ -393,7 +393,10 @@ function App() {
         })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Không thể cập nhật cuộc bầu cử.");
+      if (!response.ok) {
+        const detail = import.meta.env.DEV && typeof data.detail === "string" ? ` (${data.detail})` : "";
+        throw new Error(`${data.message || "Không thể cập nhật cuộc bầu cử."}${detail}`);
+      }
       await loadElections(token);
       setElectionInfoSaved(true);
     } catch (err) {
