@@ -504,7 +504,7 @@ try {
   await adminPage.getByRole("button", { name: "Tạo và neo commitment" }).click();
   const anchorResponse = await anchorResponsePromise;
   assert.equal(anchorResponse.status(), 200, "Admin UI must publish the result commitment to the disposable Hardhat chain.");
-  await adminPage.getByText("Đã xác nhận trên Blockchain", { exact: true }).waitFor({ timeout: 15000 });
+  await adminPage.getByText("Đã xác nhận trên Blockchain", { exact: true }).first().waitFor({ timeout: 15000 });
 
   const anchorReadResponse = await adminPage.request.get(apiUrl + "/api/elections/" + adminCreatedElectionId + "/audit-anchor", {
     headers: { authorization: "Bearer " + adminToken }
