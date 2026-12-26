@@ -175,7 +175,7 @@ test("global rules are evaluated even when an election has no configured rule se
   const db = {
     electionRuleSet: { findUnique: async () => null },
     rule: { findMany: async () => [{ ...passingRule, scope: "GLOBAL" }] },
-    ruleExecution: { createMany: async args => { logged = args.data; } }
+    ruleExecution: { findMany: async () => [], createMany: async args => { logged = args.data; } }
   };
   const result = await evaluateElectionRules(db, "election-1", "BEFORE_ELECTION_OPEN", {
     election: { candidateCount: 2 }
@@ -191,7 +191,7 @@ test("global rule failure blocks election even without a rule group", async () =
   const db = {
     electionRuleSet: { findUnique: async () => null },
     rule: { findMany: async () => [{ ...failingRule, scope: "GLOBAL" }] },
-    ruleExecution: { createMany: async () => undefined }
+    ruleExecution: { findMany: async () => [], createMany: async () => undefined }
   };
   const result = await evaluateElectionRules(db, "election-1", "BEFORE_ELECTION_OPEN", {
     election: { candidateCount: 2 }
@@ -218,6 +218,7 @@ test("locked election evaluation uses the immutable snapshot and records executi
       })
     },
     ruleExecution: {
+      findMany: async () => [],
       createMany: async args => { logged = args.data; }
     }
   };
