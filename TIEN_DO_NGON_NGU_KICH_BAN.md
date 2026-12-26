@@ -952,3 +952,14 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Cập nhật workflow CI trên nền `main` mới nhất; mỗi engine chạy các kịch bản Admin/Sinh viên ở ba kích thước màn hình, đổi theme và ngôn ngữ, kiểm tra tràn ngang.
 - Giữ nguyên Browser E2E bỏ phiếu thật với PostgreSQL/Hardhat trên Chromium.
 - Chỉ đánh dấu hoàn thành sau khi toàn bộ CI trên nhánh cập nhật đạt PASS.
+
+## 3.88. Gia cố request Frontend, lịch Rules và trạng thái bầu cử – 26/12/2026
+
+- **Frontend Student:** thêm khóa request dùng chung cho polling, quay lại tab và nút làm mới; không gửi request danh sách thứ hai khi request trước chưa hoàn tất. Hủy request đang chạy khi đổi tài khoản/đăng xuất để response cũ không ghi đè phiên mới.
+- **Rules Engine:** trước khi ghi lịch sử, đối chiếu `electionId`, `phase`, `context`, `ruleId`, kết quả và thông báo. Retry cùng dữ liệu không tạo thêm bản ghi; context mới vẫn được lưu. Bổ sung unit test cho hai trường hợp.
+- **Trạng thái:** chỉ cho phép mở thủ công trong khoảng thời gian bầu cử; worker ghi nguồn riêng `SCHEDULE_OPEN`, `SCHEDULE_CLOSE` hoặc `SCHEDULE_EXPIRED` và thời điểm chuyển trạng thái.
+- **Thông báo Admin:** bỏ suy luận sự kiện tự động dựa trên `updatedAt`; chỉ gắn nhãn tự động khi metadata trạng thái xác nhận nguồn từ worker. Thông báo tự động có thời hạn hiển thị 24 giờ.
+- **Chỉnh sửa cuộc bầu cử:** chức năng đã được sửa trong đợt trước và người dùng xác nhận hoạt động bình thường. Đợt này không thay đổi logic chỉnh sửa và không ghi nhận đây là lỗi tồn đọng.
+- **Lint:** sửa nhóm cảnh báo `prefer-const` có thể tự động khắc phục trong tiện ích XLSX; không tắt các quy tắc Lint và không thay đổi nghiệp vụ. Các cảnh báo `any`/React Hooks còn lại được giữ để xử lý có kiểm soát.
+- **Migration:** thêm `20261226100000_add_election_status_change_metadata` cho nguồn và thời điểm chuyển trạng thái. Cần CI xác nhận migration trên PostgreSQL sạch; chưa chạy migration hoặc thao tác database máy cá nhân.
+- **Tài liệu:** cập nhật README, checklist kiểm thử và tiến độ. Chưa điều chỉnh tỷ lệ hoàn thành trước khi CI xác nhận; chưa yêu cầu cập nhật mã nguồn trên máy cá nhân.

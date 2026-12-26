@@ -33,6 +33,9 @@ function App() {
   const [apiStatus, setApiStatus] = useState("Đang kiểm tra...");
   const [elections, setElections] = useState<any[]>([]);
   const electionListRequestId = useRef(0);
+  const electionListInFlight = useRef(false);
+  const electionListRefreshRequested = useRef(false);
+  const electionListAbortController = useRef<AbortController | null>(null);
   const electionListLoaded = useRef(false);
   const voteHistoryRequestId = useRef(0);
   const [students, setStudents] = useState<any[]>([]);
@@ -228,16 +231,26 @@ function App() {
 
 
   async function loadElections(token: string) {
+    // Polling, đổi tab và thao tác làm mới dùng chung một khóa; không gửi request
+    // mới khi request danh sách trước vẫn đang chờ Backend.
+    if (electionListInFlight.current) {
+      electionListRefreshRequested.current = true;
+      return;
+    }
     const requestId = ++electionListRequestId.current;
+    const controller = new AbortController();
+    electionListAbortController.current = controller;
+    electionListInFlight.current = true;
     // Chỉ hiện trạng thái tải khi chưa có dữ liệu; các lần đồng bộ sau chạy nền.
     if (!electionListLoaded.current) setElectionLoading(true);
     try {
       const response = await fetch(`${API_URL}/api/elections`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được danh sách cuộc bầu cử.");
-      if (requestId === electionListRequestId.current) {
+      if (requestId === electionListRequestId.current && !controller.signal.aborted && sessionStorage.getItem("evoting_token") === token) {
         const rows = Array.isArray(data.data) ? data.data : [];
         if (user?.role === "STUDENT") {
           setVoteStatuses(Object.fromEntries(rows.map((election: any) => [
@@ -249,11 +262,20 @@ function App() {
         electionListLoaded.current = true;
       }
     } catch (err) {
-      if (requestId === electionListRequestId.current) {
+      if (!controller.signal.aborted && requestId === electionListRequestId.current) {
         setActionError(err instanceof Error ? err.message : "Không thể tải dữ liệu.");
       }
     } finally {
-      if (requestId === electionListRequestId.current) setElectionLoading(false);
+      if (requestId === electionListRequestId.current) {
+        electionListInFlight.current = false;
+        electionListAbortController.current = null;
+        setElectionLoading(false);
+        const refreshAgain = electionListRefreshRequested.current;
+        electionListRefreshRequested.current = false;
+        if (refreshAgain && !controller.signal.aborted && sessionStorage.getItem("evoting_token") === token) {
+          void loadElections(token);
+        }
+      }
     }
   }
 
@@ -393,7 +415,9 @@ function App() {
         })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Không thể cập nhật cuộc bầu cử.");
+      if (!response.ok) {
+        throw new Error(data.message || "Không thể cập nhật cuộc bầu cử.");
+      }
       await loadElections(token);
       setElectionInfoSaved(true);
     } catch (err) {
@@ -1046,6 +1070,12 @@ function App() {
     return () => {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", refreshElectionStatuses);
+      // Hủy request của phiên cũ khi đăng xuất hoặc đổi tài khoản.
+      electionListRequestId.current += 1;
+      electionListAbortController.current?.abort();
+      electionListAbortController.current = null;
+      electionListInFlight.current = false;
+      electionListRefreshRequested.current = false;
     };
   }, [user?.id, user?.role]);
 
@@ -1271,29 +1301,49 @@ function App() {
   if (user) {
     const isAdmin = user.role === "ADMIN";
     const notificationItems = elections.flatMap((election: any) => {
-      // Admin chỉ nhận thông báo cho sự kiện hệ thống tự động mở/đóng đúng lịch.
-      // Worker chạy mỗi 15 giây; cửa sổ 5 phút cho phép chịu được độ trễ khởi động.
+      // Chỉ gắn nhãn tự động khi Backend ghi rõ nguồn chuyển trạng thái là worker.
+      // Không suy luận từ updatedAt vì thao tác sửa mô tả có thể làm mới trường này.
       const startAt = new Date(election.startAt).getTime();
       const endAt = new Date(election.endAt).getTime();
-      const updatedAt = new Date(election.updatedAt).getTime();
+      const statusChangedAt = new Date(election.statusChangedAt || "").getTime();
       const status = voteStatuses[election.id];
 
       if (isAdmin) {
-        const eventWindowMs = 5 * 60 * 1000;
-        if (election.status === "OPEN" && Math.abs(updatedAt - startAt) <= eventWindowMs) {
+        const recentScheduledTransition =
+          ["SCHEDULE_OPEN", "SCHEDULE_CLOSE", "SCHEDULE_EXPIRED"].includes(election.statusChangeSource) &&
+          Number.isFinite(statusChangedAt) &&
+          statusChangedAt <= clockNow &&
+          clockNow - statusChangedAt <= 24 * 60 * 60 * 1000;
+        if (election.status === "OPEN" && election.statusChangeSource === "SCHEDULE_OPEN" && recentScheduledTransition) {
           return [{
             id: election.id, title: election.title,
             message: "Hệ thống đã tự động mở cuộc bầu cử theo lịch.",
-            kind: "auto-opened", label: "Đã tự động mở", priority: 0, time: updatedAt,
-            timeLabel: "Tự động mở lúc " + new Date(updatedAt).toLocaleString("vi-VN")
+            kind: "auto-opened", label: "Đã tự động mở", priority: 0, time: statusChangedAt,
+            timeLabel: "Tự động mở lúc " + new Date(statusChangedAt).toLocaleString("vi-VN")
           }];
         }
-        if (election.status === "CLOSED" && Math.abs(updatedAt - endAt) <= eventWindowMs) {
+        if (election.status === "CLOSED" && election.statusChangeSource === "SCHEDULE_CLOSE" && recentScheduledTransition) {
           return [{
             id: election.id, title: election.title,
             message: "Hệ thống đã tự động đóng cuộc bầu cử theo lịch.",
-            kind: "auto-closed", label: "Đã tự động đóng", priority: 1, time: updatedAt,
-            timeLabel: "Tự động đóng lúc " + new Date(updatedAt).toLocaleString("vi-VN")
+            kind: "auto-closed", label: "Đã tự động đóng", priority: 1, time: statusChangedAt,
+            timeLabel: "Tự động đóng lúc " + new Date(statusChangedAt).toLocaleString("vi-VN")
+          }];
+        }
+        if (election.status === "CLOSED" && election.statusChangeSource === "SCHEDULE_EXPIRED" && recentScheduledTransition) {
+          return [{
+            id: election.id, title: election.title,
+            message: "Cuộc bầu cử đã hết thời hạn trước khi được mở; hệ thống đã tự động đóng.",
+            kind: "auto-expired", label: "Đã quá hạn", priority: 1, time: statusChangedAt,
+            timeLabel: "Tự động đóng lúc " + new Date(statusChangedAt).toLocaleString("vi-VN")
+          }];
+        }
+        if (election.status === "SCHEDULED" && startAt <= clockNow && endAt > clockNow) {
+          return [{
+            id: election.id, title: election.title,
+            message: "Đã đến thời điểm bắt đầu nhưng cuộc bầu cử vẫn chưa mở. Kiểm tra điều kiện Rules.",
+            kind: "upcoming", label: "Chờ mở", priority: 2, time: startAt,
+            timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
           }];
         }
         return [];

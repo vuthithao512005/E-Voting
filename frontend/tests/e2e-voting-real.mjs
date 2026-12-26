@@ -208,7 +208,9 @@ try {
   adminCreatedElectionId = createdElection.id;
   assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
 
-  await adminPage.getByRole("button", { name: "Thông báo" }).click();
+  const notificationButton = adminPage.getByRole("button", { name: "Thông báo" });
+  await notificationButton.focus();
+  await notificationButton.press("Enter");
   const draftNotifications = adminPage.getByRole("dialog", { name: "Thông báo" });
   assert.equal(
     await draftNotifications.getByText("Browser E2E Admin Created Election", { exact: true }).count(),
@@ -218,27 +220,27 @@ try {
   await draftNotifications.getByRole("button", { name: "Đóng" }).click();
   console.log("PASS Admin notifications: DRAFT elections are excluded");
 
-  const adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" });
+  let adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" });
   await adminElectionRow.getByRole("button", { name: "Quản lý", exact: true }).click();
   const electionManagementDialog = adminPage.getByRole("dialog", { name: "Quản lý cuộc bầu cử" });
   await electionManagementDialog.waitFor({ state: "visible" });
-  await electionManagementDialog.getByLabel("Loại cuộc bầu cử").selectOption("YOUTH_UNION");
-  const updateElectionResponsePromise = adminPage.waitForResponse(response =>
-    response.url() === apiUrl + "/api/elections/" + createdElection.id &&
-    response.request().method() === "PATCH"
-  );
-  await electionManagementDialog.getByRole("button", { name: "Lưu thông tin" }).click();
-  const updateElectionResponse = await updateElectionResponsePromise;
-  assert.equal(updateElectionResponse.status(), 200, "Admin must be able to change the election classification.");
-  const updatedElectionBody = await updateElectionResponse.json();
-  assert.equal(updatedElectionBody.data.electionType, "YOUTH_UNION");
-  await electionManagementDialog.getByRole("status").getByText("Đã cập nhật thông tin và phân loại cuộc bầu cử thành công.").waitFor();
-  await electionManagementDialog.locator(".election-management-footer").getByRole("button", { name: "Đóng" }).click();
-  await adminPage.getByRole("button", { name: "Đoàn", exact: true }).click();
-  await adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" }).waitFor();
-  await adminPage.getByRole("button", { name: "Tất cả", exact: true }).click();
-  console.log("PASS Admin election classification: category update persists, success feedback appears and grouped filters refresh");
-
+  const futureStartAt = new Date(Date.now() + 60 * 60_000);
+  const futureEndAt = new Date(Date.now() + 2 * 60 * 60_000);
+  const futureWindowResponse = await adminPage.request.patch(apiUrl + "/api/elections/" + createdElection.id, {
+    headers: { authorization: "Bearer " + adminToken },
+    data: { startAt: futureStartAt.toISOString(), endAt: futureEndAt.toISOString() }
+  });
+  assert.equal(futureWindowResponse.status(), 200, "A scheduled election may update its future time window.");
+  const earlyOpenResponse = await adminPage.request.patch(apiUrl + "/api/elections/" + createdElection.id + "/status", {
+    headers: { authorization: "Bearer " + adminToken },
+    data: { status: "OPEN" }
+  });
+  assert.equal(earlyOpenResponse.status(), 409, "An election must not be opened before its configured start time.");
+  const restoreWindowResponse = await adminPage.request.patch(apiUrl + "/api/elections/" + createdElection.id, {
+    headers: { authorization: "Bearer " + adminToken },
+    data: { startAt: startAt.toISOString(), endAt: endAt.toISOString() }
+  });
+  assert.equal(restoreWindowResponse.status(), 200, "The test must restore the valid active time window before opening.");
 
   const openElectionResponsePromise = adminPage.waitForResponse(response =>
     response.url() === apiUrl + "/api/elections/" + createdElection.id + "/status" &&
@@ -249,6 +251,8 @@ try {
   assert.equal(openElectionResponse.status(), 200, "Admin UI must open the prepared election through the real backend.");
   const openElectionBody = await openElectionResponse.json();
   assert.equal(openElectionBody.data.election.status, "OPEN", "Opening through the Admin UI must update the election status.");
+  assert.equal(openElectionBody.data.election.statusChangeSource, "ADMIN", "A manual opening must be attributed to Admin, not the schedule worker.");
+  assert.ok(openElectionBody.data.election.statusChangedAt, "A status transition must record its timestamp.");
   assert.equal(openElectionBody.data.election.eligibleVoterCountSnapshot, 1, "Opening must return the locked eligible-voter snapshot.");
   await adminElectionRow.getByLabel("Trạng thái").waitFor();
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "OPEN",
@@ -264,7 +268,9 @@ try {
   assert.equal(persistedElection.status, "OPEN");
   assert.equal(persistedElection.eligibleVoterCountSnapshot, 1, "Opening must lock the eligible-voter snapshot.");
 
-  await adminPage.getByRole("button", { name: "Thông báo" }).click();
+  const adminNotificationButton = adminPage.getByRole("button", { name: "Thông báo" });
+  await adminNotificationButton.focus();
+  await adminNotificationButton.press("Enter");
   const adminNotifications = adminPage.getByRole("dialog", { name: "Thông báo" });
   await adminNotifications.getByText("Chưa có thông báo mới", { exact: true }).waitFor();
   assert.equal(

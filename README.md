@@ -355,3 +355,25 @@ npm run deploy:audit-registry
 Có thể kiểm tra nhanh trên mạng Hardhat mô phỏng bằng `npm run deploy:audit-registry:local`.
 
 Sau khi triển khai, lấy `contractAddress`, `chainId` và `runtimeCodeHash` từ JSON output để cấu hình Backend theo hướng dẫn trong [tài liệu triển khai Audit Registry](docs/tien-do/08_AUDIT_REGISTRY_DEPLOYMENT.md). Backend publisher phải dùng private key của owner hiện tại; nên chuyển quyền owner sang ví publisher chuyên dụng trước khi vận hành. Không commit RPC key, publisher private key hoặc AES key.
+
+## 8. Trạng thái và lịch tự động
+
+- Cuộc bầu cử ở trạng thái `DRAFT` không tự mở. Admin chuyển sang `SCHEDULED` để worker xử lý theo lịch.
+- Worker kiểm tra định kỳ: đến `startAt`, cuộc bầu cử chỉ được chuyển sang `OPEN` nếu còn trong thời hạn và Rules đạt; đến hoặc quá `endAt`, cuộc bầu cử đang mở được tự động chuyển sang `CLOSED`.
+- Admin chỉ có thể mở thủ công trong khoảng `startAt <= thời điểm hiện tại < endAt`. Cuộc bầu cử đã đóng không thể mở lại.
+- Backend lưu nguồn chuyển trạng thái (`ADMIN`, `SCHEDULE_OPEN`, `SCHEDULE_CLOSE` hoặc `SCHEDULE_EXPIRED`) và thời điểm chuyển trạng thái. Thông báo Admin chỉ gắn nhãn “tự động” khi nguồn được ghi nhận là worker, không suy luận từ `updatedAt`; cuộc bầu cử đến giờ nhưng chưa mở sẽ có cảnh báo kiểm tra Rules.
+
+## 9. Cập nhật cơ sở dữ liệu
+
+Sau khi lấy phiên bản mã nguồn mới có migration, cần chạy tại thư mục `backend`:
+
+```powershell
+npm run db:deploy
+npm run prisma:generate
+```
+
+Lệnh trên áp dụng các migration đang chờ và tạo lại Prisma Client. Trước khi chạy, hãy xác nhận `DATABASE_URL` trong `.env` trỏ đúng PostgreSQL của dự án; không chạy trên nhầm instance hoặc database đang dùng cho dữ liệu khác.
+
+## 10. Đồng bộ danh sách cuộc bầu cử
+
+Frontend dùng một khóa request chung cho polling, sự kiện quay lại tab và thao tác làm mới. Nếu request danh sách trước chưa hoàn tất, lần gọi tiếp theo được bỏ qua; request của phiên đăng nhập cũ được hủy khi đổi tài khoản hoặc đăng xuất.

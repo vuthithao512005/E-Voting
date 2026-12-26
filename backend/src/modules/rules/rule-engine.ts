@@ -355,17 +355,36 @@ export async function evaluateElectionRules(
   const evaluations = [...globalResult.evaluations, ...groupResult.evaluations];
   const passed = globalResult.passed && groupResult.passed;
   if (evaluations.length > 0) {
-    await db.ruleExecution.createMany({
-      data: evaluations.map(item => ({
-        electionId,
-        ruleSetId: ruleSet?.id || null,
-        ruleId: item.ruleId,
-        phase,
-        passed: item.passed,
-        message: item.message,
-        context: JSON.parse(JSON.stringify(context))
-      }))
+    // Một lần worker có thể đánh giá lại cùng bộ dữ liệu sau mỗi chu kỳ.
+    // Chỉ ghi một bản ghi cho mỗi luật/giai đoạn/kết quả/ngữ cảnh giống hệt.
+    // Worker và API mở thủ công đều khóa hàng Election trước khi đánh giá.
+    const contextSnapshot = JSON.parse(JSON.stringify(context)) as Record<string, unknown>;
+    const existingExecutions = await db.ruleExecution.findMany({
+      where: { electionId, ruleSetId: ruleSet?.id || null, ruleId: { in: [...new Set(evaluations.map(item => item.ruleId))] }, phase, context: { equals: contextSnapshot } },
+      select: { ruleId: true, passed: true, message: true }
     });
+    const pendingKeys = new Set(existingExecutions.map((item: { ruleId: string | null; passed: boolean; message: string }) =>
+      `${item.ruleId ?? ""}: ${item.passed}: ${item.message}`
+    ));
+    const missingEvaluations = evaluations.filter(item => {
+      const key = `${item.ruleId}: ${item.passed}: ${item.message}`;
+      if (pendingKeys.has(key)) return false;
+      pendingKeys.add(key);
+      return true;
+    });
+    if (missingEvaluations.length > 0) {
+      await db.ruleExecution.createMany({
+        data: missingEvaluations.map(item => ({
+          electionId,
+          ruleSetId: ruleSet?.id || null,
+          ruleId: item.ruleId,
+          phase,
+          passed: item.passed,
+          message: item.message,
+          context: contextSnapshot
+        }))
+      });
+    }
   }
   return {
     passed,

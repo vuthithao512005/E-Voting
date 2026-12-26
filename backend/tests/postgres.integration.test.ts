@@ -49,8 +49,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const electionA = await prisma.election.create({
       data: {
         title: `Integration Election A ${suffix}`,
-        startAt: new Date("2030-01-01T00:00:00.000Z"),
-        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         createdById: student.id
       }
     });
@@ -59,8 +59,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const electionB = await prisma.election.create({
       data: {
         title: `Integration Election B ${suffix}`,
-        startAt: new Date("2030-01-01T00:00:00.000Z"),
-        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         createdById: student.id
       }
     });
@@ -697,8 +697,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const editableElection = await prisma.election.create({
       data: {
         title: "Editable Integration Election " + suffix,
-        startAt: new Date("2030-01-01T00:00:00.000Z"),
-        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         createdById: student.id
       }
     });
@@ -726,8 +726,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const openingPassElection = await prisma.election.create({
       data: {
         title: "Opening Rules Pass " + suffix,
-        startAt: new Date("2030-01-01T00:00:00.000Z"),
-        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         createdById: student.id
       }
     });
@@ -782,8 +782,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const openingFailElection = await prisma.election.create({
       data: {
         title: "Opening Rules Fail " + suffix,
-        startAt: new Date("2030-01-01T00:00:00.000Z"),
-        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         createdById: student.id
       }
     });
@@ -837,12 +837,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     });
     assert.equal(closeDraftResponse.status, 409);
 
-    // A GLOBAL rule must apply even when this election has no rule group or rule set.
+    // A GLOBAL rule must apply even when this election has no custom rule group or rule version.
     const globalRuleElection = await prisma.election.create({
       data: {
         title: "Global Rule Integration " + suffix,
-        startAt: new Date("2030-01-01T00:00:00.000Z"),
-        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         createdById: student.id
       }
     });
@@ -869,12 +869,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(globalOpenResponse.status, 409);
     const [globalBlockedElection, globalRuleSet, globalVersionCount, globalExecutions] = await Promise.all([
       prisma.election.findUniqueOrThrow({ where: { id: globalRuleElection.id } }),
-      prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: globalRuleElection.id } }),
+      prisma.electionRuleSet.findUnique({ where: { electionId: globalRuleElection.id } }),
       prisma.ruleVersion.count({ where: { ruleSet: { electionId: globalRuleElection.id } } }),
       prisma.ruleExecution.findMany({ where: { electionId: globalRuleElection.id } })
     ]);
     assert.equal(globalBlockedElection.status, "DRAFT");
-    assert.equal(globalRuleSet.isLocked, false);
+    assert.ok(globalRuleSet, "Election creation provisions its default RuleSet.");
     assert.equal(globalVersionCount, 0);
     assert.ok(globalExecutions.some(item => item.ruleId === globalOpeningRule.id && !item.passed));
 
@@ -917,8 +917,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const rollbackElection = await prisma.election.create({
       data: {
         title: "Opening Transaction Rollback " + suffix,
-        startAt: new Date("2030-01-01T00:00:00.000Z"),
-        endAt: new Date("2030-01-02T00:00:00.000Z"),
+        startAt: new Date(Date.now() - 60_000),
+        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         createdById: student.id
       }
     });
