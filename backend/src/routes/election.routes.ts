@@ -16,6 +16,26 @@ function getElectionId(req: import("express").Request): string | null {
   return typeof id === "string" && z.string().uuid().safeParse(id).success ? id : null;
 }
 
+async function refreshScheduledElectionRules(electionId: string) {
+  return prisma.$transaction(async tx => {
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: {
+        id: true, status: true, startAt: true, endAt: true,
+        _count: { select: { candidates: true, eligibilities: true } }
+      }
+    });
+    if (!election || election.status !== "SCHEDULED") return null;
+    return evaluateElectionRules(tx, electionId, "BEFORE_ELECTION_OPEN", {
+      election: {
+        candidateCount: election._count.candidates,
+        eligibleVoterCount: election._count.eligibilities,
+        durationHours: (election.endAt.getTime() - election.startAt.getTime()) / 3_600_000
+      }
+    });
+  }, { isolationLevel: "Serializable" });
+}
+
 const electionSchema = z.object({
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(5000).optional(),
@@ -202,7 +222,8 @@ router.post("/:id/candidates/bulk", authenticate, requireAdmin, async (req, res)
   });
   if (election === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
   if (election === "LOCKED") return res.status(409).json({ message: "Cuoc bau cu da mo/dong hoac da co phieu, khong the nhap ung vien." });
-  return res.json({ message: "Da xu ly file CSV.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors });
+  const scheduleRuleCheck = await refreshScheduledElectionRules(electionId);
+  return res.json({ message: "Da xu ly file CSV.", summary: { total: rows.data.length, imported: created.length, failed: errors.length }, data: created, errors, ...(scheduleRuleCheck ? { scheduleRuleCheck } : {}) });
 });
 
 router.patch("/:id", authenticate, requireAdmin, async (req, res) => {
@@ -239,7 +260,12 @@ router.patch("/:id", authenticate, requireAdmin, async (req, res) => {
     if (result.error === "INVALID_TIME") return res.status(400).json({ message: "Thời gian kết thúc phải sau thời gian bắt đầu." });
     return res.status(409).json({ message: "Không thể chỉnh sửa cuộc bầu cử đã mở/đóng hoặc đã phát sinh lượt bỏ phiếu." });
   }
-  return res.json({ message: "Cập nhật thông tin cuộc bầu cử thành công.", data: result.election });
+  const scheduleRuleCheck = await refreshScheduledElectionRules(electionId);
+  return res.json({
+    message: "Cập nhật thông tin cuộc bầu cử thành công.",
+    data: result.election,
+    ...(scheduleRuleCheck ? { scheduleRuleCheck } : {})
+  });
 });
 
 router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
@@ -442,7 +468,8 @@ router.post("/:id/candidates", authenticate, requireAdmin, async (req, res) => {
     return res.status(409).json({ message: "Khong the them ung vien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
 
-  res.status(201).json({ message: "Them ung vien thanh cong.", data: candidate });
+  const scheduleRuleCheck = await refreshScheduledElectionRules(electionId);
+  res.status(201).json({ message: "Them ung vien thanh cong.", data: candidate, ...(scheduleRuleCheck ? { scheduleRuleCheck } : {}) });
 });
 
 router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (req, res) => {
@@ -496,7 +523,8 @@ router.patch("/:id/candidates/:candidateId", authenticate, requireAdmin, async (
     if (candidate.error === "DUPLICATE_CODE") return res.status(409).json({ message: "Ma ung vien da duoc su dung trong cuoc bau cu nay." });
     return res.status(409).json({ message: "Khong the sua ung vien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
-  return res.json({ message: "Cap nhat ung vien thanh cong.", data: candidate.candidate });
+  const scheduleRuleCheck = await refreshScheduledElectionRules(electionId);
+  return res.json({ message: "Cap nhat ung vien thanh cong.", data: candidate.candidate, ...(scheduleRuleCheck ? { scheduleRuleCheck } : {}) });
 });
 
 router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async (req, res) => {
@@ -523,7 +551,8 @@ router.delete("/:id/candidates/:candidateId", authenticate, requireAdmin, async 
   if (result === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
   if (result === "CANDIDATE_NOT_FOUND") return res.status(404).json({ message: "Khong tim thay ung vien trong cuoc bau cu nay." });
   if (result === "LOCKED") return res.status(409).json({ message: "Khong the xoa ung vien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
-  return res.json({ message: "Da xoa ung vien." });
+  const scheduleRuleCheck = await refreshScheduledElectionRules(electionId);
+  return res.json({ message: "Da xoa ung vien.", ...(scheduleRuleCheck ? { scheduleRuleCheck } : {}) });
 });
 
 router.get("/my/participations", authenticate, async (req, res) => {
@@ -1198,7 +1227,8 @@ router.delete("/:id/eligibility/:studentId", authenticate, requireAdmin, async (
     if (result.error === "NOT_FOUND_ELIGIBILITY") return res.status(404).json({ message: "Sinh vien khong nam trong danh sach du dieu kien cua cuoc bau cu." });
     return res.status(409).json({ message: "Khong the thay doi danh sach du dieu kien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
-  return res.json({ message: "Da xoa sinh vien khoi danh sach du dieu kien cua cuoc bau cu." });
+  const scheduleRuleCheck = await refreshScheduledElectionRules(electionId);
+  return res.json({ message: "Da xoa sinh vien khoi danh sach du dieu kien cua cuoc bau cu.", ...(scheduleRuleCheck ? { scheduleRuleCheck } : {}) });
 });
 
 router.post("/:id/eligibility", authenticate, requireAdmin, async (req, res) => {
@@ -1240,9 +1270,11 @@ router.post("/:id/eligibility", authenticate, requireAdmin, async (req, res) => 
     return res.status(409).json({ message: "Khong the thay doi danh sach du dieu kien khi cuoc bau cu da mo/dong hoac da phat sinh luot bo phieu." });
   }
 
+  const scheduleRuleCheck = await refreshScheduledElectionRules(electionId);
   res.status(201).json({
     message: "Da them sinh vien vao danh sach du dieu kien.",
-    data: eligibility.eligibility
+    data: eligibility.eligibility,
+    ...(scheduleRuleCheck ? { scheduleRuleCheck } : {})
   });
 });
 
