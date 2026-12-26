@@ -29,3 +29,12 @@
   .audit-metadata-grid { grid-template-columns: 1fr; }
   .audit-actions { flex-direction: column; align-items: stretch; }
 }
+
+.audit-history { display: grid; gap: 9px; margin: 12px 0 16px; }
+.audit-history > strong { color: #5d596c; font-size: 13px; }
+.audit-history-item { display: grid; gap: 5px; min-width: 0; padding: 11px 12px; border: 1px solid #eeedf3; border-radius: 8px; background: #fbfaff; }
+.audit-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.audit-history-heading b { color: #514d61; font-size: 12px; }
+.audit-history-item small { color: #8a8796; font-size: 10px; overflow-wrap: anywhere; }
+.theme-dark .audit-history > strong,.theme-dark .audit-history-heading b { color: #f1f0f7; }
+.theme-dark .audit-history-item { border-color: #414057; background: #302f45; }
