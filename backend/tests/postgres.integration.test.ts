@@ -49,8 +49,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const electionA = await prisma.election.create({
       data: {
         title: `Integration Election A ${suffix}`,
-        startAt: new Date(Date.now() - 60_000),
-        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
         createdById: student.id
       }
     });
@@ -59,8 +59,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const electionB = await prisma.election.create({
       data: {
         title: `Integration Election B ${suffix}`,
-        startAt: new Date(Date.now() - 60_000),
-        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
         createdById: student.id
       }
     });
@@ -697,8 +697,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const editableElection = await prisma.election.create({
       data: {
         title: "Editable Integration Election " + suffix,
-        startAt: new Date(Date.now() - 60_000),
-        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
         createdById: student.id
       }
     });
@@ -841,8 +841,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const globalRuleElection = await prisma.election.create({
       data: {
         title: "Global Rule Integration " + suffix,
-        startAt: new Date(Date.now() - 60_000),
-        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
         createdById: student.id
       }
     });
@@ -917,8 +917,8 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     const rollbackElection = await prisma.election.create({
       data: {
         title: "Opening Transaction Rollback " + suffix,
-        startAt: new Date(Date.now() - 60_000),
-        endAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        startAt: new Date("2030-01-01T00:00:00.000Z"),
+        endAt: new Date("2030-01-02T00:00:00.000Z"),
         createdById: student.id
       }
     });
