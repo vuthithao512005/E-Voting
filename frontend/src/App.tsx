@@ -5,7 +5,7 @@ import ClassesManagement from "./components/ClassesManagement";
 import VoteReceipt, { type VoteReceiptData } from "./components/VoteReceipt";
 import ElectionAuditPanel from "./components/ElectionAuditPanel";
 import { downloadXlsxTemplate, parseXlsx } from "./utils/spreadsheet";
-import logo from "./assets/logo.svg";
+import logo from "./assets/logo.png";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
 
