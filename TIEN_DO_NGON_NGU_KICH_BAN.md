@@ -952,3 +952,14 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - Cập nhật workflow CI trên nền `main` mới nhất; mỗi engine chạy các kịch bản Admin/Sinh viên ở ba kích thước màn hình, đổi theme và ngôn ngữ, kiểm tra tràn ngang.
 - Giữ nguyên Browser E2E bỏ phiếu thật với PostgreSQL/Hardhat trên Chromium.
 - Chỉ đánh dấu hoàn thành sau khi toàn bộ CI trên nhánh cập nhật đạt PASS.
+
+## 3.88. Gia cố request Frontend, lịch Rules và trạng thái bầu cử – 26/12/2026
+
+- **Frontend Student:** thêm khóa request dùng chung cho polling, quay lại tab và nút làm mới; không gửi request danh sách thứ hai khi request trước chưa hoàn tất. Hủy request đang chạy khi đổi tài khoản/đăng xuất để response cũ không ghi đè phiên mới.
+- **Rules Engine:** trước khi ghi lịch sử, đối chiếu `electionId`, `phase`, `context`, `ruleId`, kết quả và thông báo. Retry cùng dữ liệu không tạo thêm bản ghi; context mới vẫn được lưu. Bổ sung unit test cho hai trường hợp.
+- **Trạng thái:** chỉ cho phép mở thủ công trong khoảng thời gian bầu cử; worker ghi nguồn `SCHEDULE` và thời điểm khi tự mở, tự đóng hoặc đóng cuộc bầu cử đã quá hạn.
+- **Thông báo Admin:** bỏ suy luận sự kiện tự động dựa trên `updatedAt`; chỉ gắn nhãn tự động khi metadata trạng thái xác nhận nguồn từ worker. Thông báo tự động có thời hạn hiển thị 24 giờ.
+- **Chỉnh sửa cuộc bầu cử:** mở rộng Browser E2E để sửa tên, mô tả, loại và hai mốc thời gian; thêm kiểm tra API từ chối mở trước giờ bắt đầu. CI trước đó đã có luồng PATCH phân loại, nhưng chưa chứng minh database trên máy cá nhân đang áp dụng đủ migration.
+- **Lint:** sửa nhóm cảnh báo `prefer-const` có thể tự động khắc phục trong tiện ích XLSX; không tắt các quy tắc Lint và không thay đổi nghiệp vụ. Các cảnh báo `any`/React Hooks còn lại được giữ để xử lý có kiểm soát.
+- **Migration:** thêm `20261226100000_add_election_status_change_metadata` cho nguồn và thời điểm chuyển trạng thái. Cần CI xác nhận migration trên PostgreSQL sạch; chưa chạy migration hoặc thao tác database máy cá nhân.
+- **Tài liệu:** cập nhật README, checklist kiểm thử và tiến độ. Chưa điều chỉnh tỷ lệ hoàn thành trước khi CI xác nhận; chưa yêu cầu cập nhật mã nguồn trên máy cá nhân.
