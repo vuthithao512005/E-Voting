@@ -5,6 +5,7 @@ import ClassesManagement from "./components/ClassesManagement";
 import VoteReceipt, { type VoteReceiptData } from "./components/VoteReceipt";
 import ElectionAuditPanel from "./components/ElectionAuditPanel";
 import { downloadXlsxTemplate, parseXlsx } from "./utils/spreadsheet";
+import logo from "./assets/logo.svg";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
 
@@ -1490,7 +1491,7 @@ function App() {
         )}
         <section className="dashboard-shell">
           <aside className="sidebar">
-            <a className="sidebar-brand" href="#home"><span className="sidebar-logo" aria-hidden="true"><svg viewBox="0 0 32 32" role="img"><path d="M9 5.5h10l5 5v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-18a2 2 0 0 1 2-2Z" /><path d="M19 5.5v6h5M11 16h6M11 20h4" /><circle cx="22.5" cy="22.5" r="6.5" /><path d="m19.5 22.5 2 2 4-4.5" /></svg></span><span>E-VOTING</span></a>
+            <a className="sidebar-brand" href="#home"><span className="sidebar-logo"><img src={logo} alt="" /></span><span>E-VOTING</span></a>
             <div className="sidebar-caption">MENU CHÍNH</div>
             <button className={`side-link ${activeSection === "Tổng quan" ? "active" : ""}`} onClick={() => setActiveSection("Tổng quan")}><span>▦</span> Tổng quan</button>
             {isAdmin ? <>
@@ -1944,7 +1945,7 @@ function App() {
       <section className="login-hero">
         <div className="hero-content">
           <a className="brand hero-brand" href="#home">
-            <span className="brand-icon">✎</span>
+            <span className="brand-icon"><img src={logo} alt="" /></span>
             <span>E-VOTING</span>
           </a>
 
@@ -1974,7 +1975,7 @@ function App() {
       <section className="login-section">
         <div className="login-card">
           <div className="mobile-brand">
-            <span className="brand-icon">✎</span> E-VOTING
+            <span className="brand-icon"><img src={logo} alt="" /></span> E-VOTING
           </div>
 
           <div className="login-heading">
