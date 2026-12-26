@@ -608,3 +608,33 @@ Kết quả: Browser E2E PASS trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb
 ## Kiểm thử đóng Backend an toàn
 
 Bộ kiểm thử `backend/tests/graceful-shutdown.test.ts` xác minh: worker nền được dừng đúng một lần; nhiều tín hiệu dừng không tạo nhiều quy trình đóng; HTTP server ngừng nhận kết nối mới và đóng kết nối nhàn rỗi; PostgreSQL được ngắt đúng một lần; lỗi đóng server/ngắt database được báo thất bại; kết nối còn treo bị đóng cưỡng bức khi hết thời hạn. Backend chờ tối đa 10 giây trước khi đóng các kết nối HTTP còn lại.
+
+## Checklist — Ổn định polling, Rules và trạng thái cuộc bầu cử (26/12/2026)
+
+**Trạng thái:** Đã bổ sung kiểm thử tự động cho khử trùng lịch sử Rules và mở rộng Browser E2E cho cập nhật thông tin cuộc bầu cử/chặn mở sớm. Các kịch bản còn lại cần CI xác nhận; kiểm thử trên database máy cá nhân chưa thực hiện.
+
+| ID | Kịch bản | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|
+| STUDENT-POLL-01 | Làm chậm API danh sách quá một chu kỳ polling 15 giây | Không có hai request danh sách cùng chạy đồng thời | Chờ CI |
+| STUDENT-POLL-02 | Đổi tab khi request danh sách đang chạy | Không tạo request chồng lấn; dữ liệu chỉ cập nhật từ request hợp lệ | Chờ CI |
+| STUDENT-POLL-03 | Đăng xuất/đổi tài khoản khi request cũ đang chạy | Request cũ bị hủy và không ghi đè trạng thái phiên mới | Chờ CI |
+| RULE-EXEC-01 | Worker đánh giá lại cùng Rules, cùng giai đoạn và cùng context | Mỗi luật chỉ có một bản ghi lịch sử cho cùng kết quả/context | Có unit test mới; chờ CI |
+| RULE-EXEC-02 | Context thay đổi giữa hai lần đánh giá | Tạo bản ghi mới để giữ lại bằng chứng của dữ liệu khác | Có unit test mới; chờ CI |
+| ELECTION-STATUS-01 | Admin mở cuộc bầu cử trước `startAt` | API trả HTTP 409; trạng thái không đổi | Có Browser E2E mới; chờ CI |
+| ELECTION-STATUS-02 | Admin mở trong khoảng `startAt <= now < endAt`, Rules đạt | Chuyển sang OPEN và khóa snapshot cử tri | Có Browser E2E hiện hữu; chờ CI |
+| ELECTION-STATUS-03 | Worker xử lý SCHEDULED sau `endAt` | Chuyển thẳng sang CLOSED, không mở nhận phiếu muộn | Chờ kiểm thử worker |
+| ELECTION-STATUS-04 | Worker xử lý OPEN sau `endAt` | Tự động đóng; ghi nguồn SCHEDULE và thời điểm chuyển trạng thái | Chờ CI |
+| ADMIN-NOTI-01 | Worker tự mở/tự đóng cuộc bầu cử | Admin nhận thông báo tự động có nguồn SCHEDULE và thời điểm chính xác | Chờ CI |
+| ADMIN-NOTI-02 | Admin tự chuyển trạng thái hoặc chỉ sửa thông tin | Không bị gắn nhãn thông báo “tự động” | Chờ CI |
+| ADMIN-NOTI-03 | Cuộc bầu cử DRAFT | Không xuất hiện trong thông báo Admin | Có Browser E2E hiện hữu |
+| ADMIN-EDIT-01 | Sửa tên, mô tả, loại, thời gian bắt đầu và kết thúc của cuộc bầu cử DRAFT/SCHEDULED | PATCH trả HTTP 200 và dữ liệu sau lưu khớp form | Browser E2E mở rộng; chờ CI |
+| ADMIN-EDIT-02 | Sửa cuộc bầu cử OPEN/CLOSED hoặc đã có phiếu | API từ chối HTTP 409; không thay đổi dữ liệu | Có kiểm tra khóa hiện hữu; cần xác nhận CI |
+
+### Kiểm tra Lint
+
+- CI gần nhất trước thay đổi ghi nhận 135 cảnh báo, 0 lỗi; trong đó 14 cảnh báo `prefer-const` có thể tự động sửa.
+- Đã sửa các khai báo không bị gán lại trong `frontend/src/utils/spreadsheet.ts`; không thay đổi thuật toán đọc/ghi XLSX.
+- Các cảnh báo TypeScript `any` và React Hooks chưa được tắt bằng cấu hình hoặc `eslint-disable`. Chỉ xử lý tiếp từng nhóm khi có thể giữ nguyên hành vi và có kiểm thử tương ứng.
+- Cần chạy lại `npm run lint` để ghi nhận số cảnh báo thực tế sau thay đổi.
+
+Không đánh dấu các mục “Chờ CI” là đạt trước khi workflow tương ứng hoàn tất.
