@@ -34,6 +34,7 @@ function App() {
   const [elections, setElections] = useState<any[]>([]);
   const electionListRequestId = useRef(0);
   const electionListInFlight = useRef(false);
+  const electionListRefreshRequested = useRef(false);
   const electionListAbortController = useRef<AbortController | null>(null);
   const electionListLoaded = useRef(false);
   const voteHistoryRequestId = useRef(0);
@@ -232,7 +233,10 @@ function App() {
   async function loadElections(token: string) {
     // Polling, đổi tab và thao tác làm mới dùng chung một khóa; không gửi request
     // mới khi request danh sách trước vẫn đang chờ Backend.
-    if (electionListInFlight.current) return;
+    if (electionListInFlight.current) {
+      electionListRefreshRequested.current = true;
+      return;
+    }
     const requestId = ++electionListRequestId.current;
     const controller = new AbortController();
     electionListAbortController.current = controller;
@@ -266,6 +270,11 @@ function App() {
         electionListInFlight.current = false;
         electionListAbortController.current = null;
         setElectionLoading(false);
+        const refreshAgain = electionListRefreshRequested.current;
+        electionListRefreshRequested.current = false;
+        if (refreshAgain && !controller.signal.aborted && sessionStorage.getItem("evoting_token") === token) {
+          void loadElections(token);
+        }
       }
     }
   }
@@ -1064,6 +1073,7 @@ function App() {
       electionListAbortController.current?.abort();
       electionListAbortController.current = null;
       electionListInFlight.current = false;
+      electionListRefreshRequested.current = false;
     };
   }, [user?.id, user?.role]);
 
