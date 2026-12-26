@@ -1483,10 +1483,10 @@ function App() {
       const latestTime = Math.max(...failures.map(item => new Date(item.createdAt).getTime()).filter(Number.isFinite));
       return {
         id: electionId,
-        title: election?.title || failures[0]?.election?.title || "Cuộc bầu cử",
-        message: `Chưa đạt ${failures.length} điều kiện Rules: ${failures.map(item => item.rule?.code || item.rule?.name || "Luật").join(", ")}.`,
+        title: `${election?.title || failures[0]?.election?.title || "Cuộc bầu cử"} chưa đạt điều kiện mở theo Rules.`,
+        message: "",
         kind: "rules-blocked",
-        label: "Chưa đạt Rules",
+        label: "",
         priority: 1,
         time: Number.isFinite(latestTime) ? latestTime : clockNow,
         timeLabel: "Kiểm tra lúc " + (Number.isFinite(latestTime) ? new Date(latestTime).toLocaleString("vi-VN") : "vừa xong")
