@@ -1420,6 +1420,14 @@ function App() {
             timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
           }];
         }
+        if (election.status === "SCHEDULED" && startAt > clockNow) {
+          return [{
+            id: election.id, title: election.title,
+            message: "Cuộc bầu cử đã được lên lịch và sẽ tự động mở khi đến giờ nếu các điều kiện Rules đạt.",
+            kind: "upcoming", label: "Sắp diễn ra", priority: 1, time: startAt,
+            timeLabel: "Bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
+          }];
+        }
         return [];
       }
 
