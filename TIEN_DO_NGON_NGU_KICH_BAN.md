@@ -957,7 +957,7 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 
 - **Frontend Student:** thêm khóa request dùng chung cho polling, quay lại tab và nút làm mới; không gửi request danh sách thứ hai khi request trước chưa hoàn tất. Hủy request đang chạy khi đổi tài khoản/đăng xuất để response cũ không ghi đè phiên mới.
 - **Rules Engine:** trước khi ghi lịch sử, đối chiếu `electionId`, `phase`, `context`, `ruleId`, kết quả và thông báo. Retry cùng dữ liệu không tạo thêm bản ghi; context mới vẫn được lưu. Bổ sung unit test cho hai trường hợp.
-- **Trạng thái:** chỉ cho phép mở thủ công trong khoảng thời gian bầu cử; worker ghi nguồn `SCHEDULE` và thời điểm khi tự mở, tự đóng hoặc đóng cuộc bầu cử đã quá hạn.
+- **Trạng thái:** chỉ cho phép mở thủ công trong khoảng thời gian bầu cử; worker ghi nguồn riêng `SCHEDULE_OPEN`, `SCHEDULE_CLOSE` hoặc `SCHEDULE_EXPIRED` và thời điểm chuyển trạng thái.
 - **Thông báo Admin:** bỏ suy luận sự kiện tự động dựa trên `updatedAt`; chỉ gắn nhãn tự động khi metadata trạng thái xác nhận nguồn từ worker. Thông báo tự động có thời hạn hiển thị 24 giờ.
 - **Chỉnh sửa cuộc bầu cử:** mở rộng Browser E2E để sửa tên, mô tả, loại và hai mốc thời gian; thêm kiểm tra API từ chối mở trước giờ bắt đầu. CI trước đó đã có luồng PATCH phân loại, nhưng chưa chứng minh database trên máy cá nhân đang áp dụng đủ migration.
 - **Lint:** sửa nhóm cảnh báo `prefer-const` có thể tự động khắc phục trong tiện ích XLSX; không tắt các quy tắc Lint và không thay đổi nghiệp vụ. Các cảnh báo `any`/React Hooks còn lại được giữ để xử lý có kiểm soát.
