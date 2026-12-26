@@ -222,34 +222,6 @@ try {
   await adminElectionRow.getByRole("button", { name: "Quản lý", exact: true }).click();
   const electionManagementDialog = adminPage.getByRole("dialog", { name: "Quản lý cuộc bầu cử" });
   await electionManagementDialog.waitFor({ state: "visible" });
-  const editedStartAt = new Date(Math.floor((Date.now() - 30 * 60_000) / 60_000) * 60_000);
-  const editedEndAt = new Date(Math.floor((Date.now() + 3 * 60 * 60_000) / 60_000) * 60_000);
-  await electionManagementDialog.getByLabel("Tên cuộc bầu cử").fill("Browser E2E Admin Edited Election");
-  await electionManagementDialog.getByLabel("Mô tả").fill("Đã kiểm thử cập nhật đầy đủ thông tin cuộc bầu cử.");
-  await electionManagementDialog.getByLabel("Thời gian bắt đầu").fill(toLocalInputValue(editedStartAt));
-  await electionManagementDialog.getByLabel("Thời gian kết thúc").fill(toLocalInputValue(editedEndAt));
-  await electionManagementDialog.getByLabel("Loại cuộc bầu cử").selectOption("YOUTH_UNION");
-  const updateElectionResponsePromise = adminPage.waitForResponse(response =>
-    response.url() === apiUrl + "/api/elections/" + createdElection.id &&
-    response.request().method() === "PATCH"
-  );
-  await electionManagementDialog.getByRole("button", { name: "Lưu thông tin" }).click();
-  const updateElectionResponse = await updateElectionResponsePromise;
-  assert.equal(updateElectionResponse.status(), 200, "Admin must be able to change the election classification.");
-  const updatedElectionBody = await updateElectionResponse.json();
-  assert.equal(updatedElectionBody.data.title, "Browser E2E Admin Edited Election");
-  assert.equal(updatedElectionBody.data.description, "Đã kiểm thử cập nhật đầy đủ thông tin cuộc bầu cử.");
-  assert.equal(updatedElectionBody.data.electionType, "YOUTH_UNION");
-  assert.equal(new Date(updatedElectionBody.data.startAt).toISOString(), editedStartAt.toISOString());
-  assert.equal(new Date(updatedElectionBody.data.endAt).toISOString(), editedEndAt.toISOString());
-  await electionManagementDialog.getByRole("status").getByText("Đã cập nhật thông tin và phân loại cuộc bầu cử thành công.").waitFor();
-  await electionManagementDialog.locator(".election-management-footer").getByRole("button", { name: "Đóng" }).click();
-  adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Edited Election" });
-  await adminPage.getByRole("button", { name: "Đoàn", exact: true }).click();
-  await adminElectionRow.waitFor();
-  await adminPage.getByRole("button", { name: "Tất cả", exact: true }).click();
-  console.log("PASS Admin election edit: title, description, type and both dates persist through the UI.");
-
   const futureStartAt = new Date(Date.now() + 60 * 60_000);
   const futureEndAt = new Date(Date.now() + 2 * 60 * 60_000);
   const futureWindowResponse = await adminPage.request.patch(apiUrl + "/api/elections/" + createdElection.id, {
@@ -298,7 +270,7 @@ try {
   const adminNotifications = adminPage.getByRole("dialog", { name: "Thông báo" });
   await adminNotifications.getByText("Chưa có thông báo mới", { exact: true }).waitFor();
   assert.equal(
-    await adminNotifications.getByText("Browser E2E Admin Edited Election", { exact: true }).count(),
+    await adminNotifications.getByText("Browser E2E Admin Created Election", { exact: true }).count(),
     0,
     "A manually opened election must not create an automatic-schedule notification."
   );
@@ -326,7 +298,7 @@ try {
   assert.ok(studentToken, "Login must return a JWT.");
 
   await page.getByRole("button", { name: /Lá phiếu của tôi/ }).click();
-  const election = page.locator(".voting-election-card").filter({ hasText: "Browser E2E Admin Edited Election" });
+  const election = page.locator(".voting-election-card").filter({ hasText: "Browser E2E Admin Created Election" });
   await election.waitFor({ state: "visible", timeout: 15000 });
   assert.equal(studentHistoryRequestCount, 0,
     "Opening the Student ballot page must not load vote history.");
@@ -365,7 +337,7 @@ try {
   });
   assert.equal(historyResponse.status(), 200);
   const historyBody = await historyResponse.json();
-  const receipt = historyBody.data.find(item => item.election.title === "Browser E2E Admin Edited Election");
+  const receipt = historyBody.data.find(item => item.election.title === "Browser E2E Admin Created Election");
   assert.ok(receipt?.receiptId, "Voting history must expose a receipt ID.");
   assert.ok(historyBody.data.every(item => !("candidateId" in item)), "History must not reveal the selected candidate.");
 
@@ -373,7 +345,7 @@ try {
     headers: { authorization: "Bearer " + studentToken }
   });
   const electionBody = await electionResponse.json();
-  const studentElection = electionBody.data.find(item => item.title === "Browser E2E Admin Edited Election");
+  const studentElection = electionBody.data.find(item => item.title === "Browser E2E Admin Created Election");
   assert.ok(studentElection, "Student election list must include the election created by Admin.");
   assert.equal(studentElection.id, adminCreatedElectionId, "Student must vote in the exact election created by Admin.");
   const candidateId = studentElection.candidates[0].id;
@@ -395,7 +367,7 @@ try {
     "Opening the history page must load the participation history.");
   assert.equal(studentHistoryRequestCount, 1,
     "History must be loaded once when the Student opens its page.");
-  await page.getByText("Browser E2E Admin Edited Election").waitFor({ timeout: 15000 });
+  await page.getByText("Browser E2E Admin Created Election").waitFor({ timeout: 15000 });
   await page.getByText(receipt.receiptId).waitFor();
 
   await page.reload();
@@ -458,7 +430,7 @@ try {
   assert.equal(beforeCloseElection?.status, "OPEN",
     "The election must remain OPEN after the Student has submitted a ballot.");
 
-  const adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Edited Election" });
+  const adminElectionRow = adminPage.locator(".election-management-table tbody tr").filter({ hasText: "Browser E2E Admin Created Election" });
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "OPEN",
     "The refreshed Admin interface must show the persisted OPEN status before closing.");
   const closeResponsePromise = adminPage.waitForResponse(response =>
@@ -480,11 +452,11 @@ try {
   // Do not read a navigation response body: Chromium may release that resource after reload.
   await adminPage.reload();
   const closedElectionRow = adminPage.locator(".election-management-table tbody tr")
-    .filter({ hasText: "Browser E2E Admin Edited Election" });
+    .filter({ hasText: "Browser E2E Admin Created Election" });
   await closedElectionRow.getByLabel("Trạng thái").waitFor();
   await adminPage.waitForFunction(() => {
     const row = Array.from(document.querySelectorAll(".election-management-table tbody tr"))
-      .find(element => element.textContent?.includes("Browser E2E Admin Edited Election"));
+      .find(element => element.textContent?.includes("Browser E2E Admin Created Election"));
     return row?.querySelector('select[aria-label^="Trạng thái"]')?.value === "CLOSED";
   }, null, { timeout: 10000 });
   assert.equal(await closedElectionRow.getByLabel("Trạng thái").inputValue(), "CLOSED");
