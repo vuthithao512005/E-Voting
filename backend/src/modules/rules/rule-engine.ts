@@ -363,12 +363,15 @@ export async function evaluateElectionRules(
       where: { electionId, ruleSetId: ruleSet?.id || null, phase, context: { equals: contextSnapshot } },
       select: { ruleId: true, passed: true, message: true }
     });
-    const existingKeys = new Set(existingExecutions.map((item: { ruleId: string | null; passed: boolean; message: string }) =>
+    const pendingKeys = new Set(existingExecutions.map((item: { ruleId: string | null; passed: boolean; message: string }) =>
       `${item.ruleId ?? ""}: ${item.passed}: ${item.message}`
     ));
-    const missingEvaluations = evaluations.filter(item =>
-      !existingKeys.has(`${item.ruleId}: ${item.passed}: ${item.message}`)
-    );
+    const missingEvaluations = evaluations.filter(item => {
+      const key = `${item.ruleId}: ${item.passed}: ${item.message}`;
+      if (pendingKeys.has(key)) return false;
+      pendingKeys.add(key);
+      return true;
+    });
     if (missingEvaluations.length > 0) {
       await db.ruleExecution.createMany({
         data: missingEvaluations.map(item => ({
