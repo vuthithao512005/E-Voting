@@ -25,7 +25,7 @@ test("repeated evaluation with the same context records each rule only once", as
         conditions: [{
           field: "election.candidateCount",
           operator: "GREATER_THAN_OR_EQUAL",
-          value: 1,
+          value: 5,
           conditionOrder: 0
         }]
       }]
@@ -48,12 +48,12 @@ test("repeated evaluation with the same context records each rule only once", as
   const first = await evaluateElectionRules(db, "election-1", "BEFORE_ELECTION_OPEN", context);
   const repeated = await evaluateElectionRules(db, "election-1", "BEFORE_ELECTION_OPEN", context);
 
-  assert.equal(first.passed, true);
-  assert.equal(repeated.passed, true);
+  assert.equal(first.passed, false);
+  assert.equal(repeated.passed, false);
   assert.equal(executions.length, 1, "identical retries must not duplicate execution history");
 
   await evaluateElectionRules(db, "election-1", "BEFORE_ELECTION_OPEN", {
-    election: { candidateCount: 3, eligibleVoterCount: 10, durationHours: 2 }
+    election: { candidateCount: 6, eligibleVoterCount: 10, durationHours: 2 }
   });
   assert.equal(executions.length, 2, "a materially different context must create a new history entry");
 });
