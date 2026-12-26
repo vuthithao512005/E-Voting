@@ -1,12 +1,12 @@
 # BẢNG TIẾN ĐỘ TRIỂN KHAI NGÔN NGỮ KỊCH BẢN – E-VOTING
 
-> Cập nhật: 23/12/2026  
+> Cập nhật: 26/12/2026  
 > Repository: `vuthithao512005/E-Voting`  
-> Phạm vi: Đối chiếu mã nguồn và tài liệu hiện có trên nhánh main sau khi PR #73 đã được hợp nhất; các kết quả CI sau merge được theo dõi riêng. Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
+> Phạm vi: Đối chiếu mã nguồn trên `main` tại commit `0dfe90e5055ce294b11a483422849320c80b53dc` sau khi PR #131 được hợp nhất. CI của commit này đã hoàn tất 7/7 job; các kết quả CI và kiểm thử thủ công được phân biệt riêng. Trạng thái "đã có" phản ánh chức năng/mã nguồn đã được ghi nhận, không đồng nghĩa mọi trường hợp đã được kiểm thử trên môi trường thực tế.
 
 ## 1. Tổng quan tiến độ
 
-**Tiến độ tổng thể ước tính: 96,5% (làm tròn: 97%)** (trung bình tỷ lệ 8 giai đoạn: 93%, 100%, 99%, 99%, 99%, 95%, 88%, 99%). Điều chỉnh dựa trên các phần việc có mã nguồn và bằng chứng mới: cấu hình proxy tin cậy có kiểm tra đầu vào; luồng cập nhật hồ sơ được kiểm thử từ trình duyệt đến PostgreSQL và qua reload; gia cố kiểm tra chain ID khi deploy/xác minh Audit Registry. Đây là ước lượng mức hoàn thiện phạm vi chức năng và kiểm thử tự động của đồ án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production. CI mới nhất trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763` PASS 7/7 job; workflow kiểm tra cú pháp GitHub Actions PASS. Các phần còn lại gồm triển khai Sepolia thật, KMS/HSM, Redis/API gateway cho nhiều replicas, kiểm thử thiết bị/trình duyệt bổ sung, staging/production, tải và security review độc lập.
+**Tiến độ tổng thể ước tính: 96,5% (làm tròn: 97%)** (trung bình tỷ lệ 8 giai đoạn: 93%, 100%, 99%, 99%, 99%, 95%, 88%, 99%). Điều chỉnh dựa trên các phần việc có mã nguồn và bằng chứng mới: cấu hình proxy tin cậy có kiểm tra đầu vào; luồng cập nhật hồ sơ được kiểm thử từ trình duyệt đến PostgreSQL và qua reload; gia cố kiểm tra chain ID khi deploy/xác minh Audit Registry. Đây là ước lượng mức hoàn thiện phạm vi chức năng và kiểm thử tự động của đồ án, không phải tỷ lệ test pass hay tuyên bố sẵn sàng production. CI mới nhất trên commit `0dfe90e5055ce294b11a483422849320c80b53dc` PASS 7/7 job: Frontend Node.js 22/24, Backend Node.js 22/24, Blockchain, Audit Integration và Browser E2E. Kết quả này xác nhận pipeline tự động, không thay thế nghiệm thu thủ công trên máy cá nhân. Các phần còn lại gồm triển khai Sepolia thật, KMS/HSM, Redis/API gateway cho nhiều replicas, kiểm thử thiết bị/trình duyệt bổ sung, staging/production, tải và security review độc lập.
 
 | STT | Giai đoạn | Trạng thái | 📊 **TIẾN ĐỘ HOÀN THÀNH** | Nội dung đã có | Việc còn cần làm | Chi tiết nhiệm vụ |
 |---|---|---|---:|---|---|
@@ -963,3 +963,13 @@ Các mục dưới đây là phạm vi còn thiếu được ghi nhận từ mã
 - **Lint:** sửa nhóm cảnh báo `prefer-const` có thể tự động khắc phục trong tiện ích XLSX; không tắt các quy tắc Lint và không thay đổi nghiệp vụ. Các cảnh báo `any`/React Hooks còn lại được giữ để xử lý có kiểm soát.
 - **Migration:** thêm `20261226100000_add_election_status_change_metadata` cho nguồn và thời điểm chuyển trạng thái. Cần CI xác nhận migration trên PostgreSQL sạch; chưa chạy migration hoặc thao tác database máy cá nhân.
 - **Tài liệu:** cập nhật README, checklist kiểm thử và tiến độ. Chưa điều chỉnh tỷ lệ hoàn thành trước khi CI xác nhận; chưa yêu cầu cập nhật mã nguồn trên máy cá nhân.
+
+
+## 3.89. Đồng bộ tiến độ sau khi hoàn thiện Rules và thông báo – 26/12/2026
+
+- PR #131 đã được hợp nhất vào `main` tại commit `0dfe90e5055ce294b11a483422849320c80b53dc`.
+- Cảnh báo Rules được hiển thị riêng cho từng cuộc bầu cử chưa đạt điều kiện; cảnh báo trên trang quản lý xuất hiện trước giờ mở. Chỉ khi đến giờ tự động mở mà Rules vẫn không đạt, hệ thống mới tạo thông báo chuông tương ứng.
+- Không tạo thông báo chuông nhắc chung "Sắp diễn ra" cho cuộc bầu cử DRAFT/SCHEDULED.
+- CI trên commit `0dfe90e5055ce294b11a483422849320c80b53dc` hoàn tất **7/7 job PASS**: Frontend Node.js 22/24, Backend Node.js 22/24, Blockchain, Audit Integration và Browser E2E.
+- Đã đồng bộ checklist kiểm thử để phản ánh đúng hành vi thông báo và phân biệt Browser E2E tự động với nghiệm thu thủ công. Các mục kiểm thử thủ công, kiểm tra migration trên máy cá nhân, triển khai Sepolia, KMS/HSM, Redis/shared limiter, staging/production, tải và security review độc lập vẫn chưa được xác nhận.
+- Không tăng tỷ lệ tổng thể chỉ vì tài liệu được đồng bộ hoặc CI tự động thành công.
