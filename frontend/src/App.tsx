@@ -97,7 +97,7 @@ function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [readNotificationKeys, setReadNotificationKeys] = useState<string[]>([]);
   const [ruleExecutions, setRuleExecutions] = useState<any[]>([]);
-  const [scheduleRuleCheckNotice, setScheduleRuleCheckNotice] = useState<{ electionId: string; result: any } | null>(null);
+  const [scheduleRuleCheckNotices, setScheduleRuleCheckNotices] = useState<Array<{ electionId: string; result: any }>>([]);
   const [voteStatuses, setVoteStatuses] = useState<Record<string, { eligible: boolean; hasVoted: boolean }>>({});
   const [profileForm, setProfileForm] = useState({ fullName: "", email: "" });
   const [profileSaving, setProfileSaving] = useState(false);
@@ -185,24 +185,18 @@ function App() {
           items.push(execution);
           failed.set(execution.electionId, items);
         }
-        const firstBlocked = failed.entries().next();
-        if (!firstBlocked.done) {
-          const [electionId, evaluations] = firstBlocked.value;
-          setScheduleRuleCheckNotice({
-            electionId,
-            result: {
+        setScheduleRuleCheckNotices(Array.from(failed.entries()).map(([electionId, evaluations]) => ({
+          electionId,
+          result: {
+            passed: false,
+            evaluations: evaluations.map(item => ({
               passed: false,
-              evaluations: evaluations.map(item => ({
-                passed: false,
-                ruleCode: item.rule?.code,
-                ruleName: item.rule?.name,
-                message: item.message
-              }))
-            }
-          });
-        } else {
-          setScheduleRuleCheckNotice(null);
-        }
+              ruleCode: item.rule?.code,
+              ruleName: item.rule?.name,
+              message: item.message
+            }))
+          }
+        })));
       }
     }).catch(() => {
       // Không làm gián đoạn trang quản trị nếu lịch sử Rules tạm thời không tải được.
@@ -508,7 +502,7 @@ function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể cập nhật trạng thái.");
       if (status === "SCHEDULED" && data.scheduleRuleCheck) {
-        setScheduleRuleCheckNotice({ electionId: id, result: data.scheduleRuleCheck });
+        setScheduleRuleCheckNotices(current => [...current.filter(item => item.electionId !== id), { electionId: id, result: data.scheduleRuleCheck }]);
         if (data.scheduleRuleCheck.passed) {
           setActionMessage("Đã lên lịch thành công. Tất cả Rules áp dụng hiện đều đạt.");
           setStatusChangeToast("Đã lên lịch thành công.");
@@ -518,10 +512,10 @@ function App() {
             .map((item: any) => `${item.code || item.name || item.ruleCode || item.ruleName || "Luật"}: ${item.message}`);
           setActionMessage("Đã lưu trạng thái Đã lên lịch, nhưng cuộc bầu cử chưa đủ điều kiện tự động mở. Xem các Rules chưa đạt bên dưới.");
           setStatusChangeToast("Đã lưu lịch, nhưng cuộc bầu cử chưa đạt điều kiện mở theo Rules.");
-          setScheduleRuleCheckNotice({ electionId: id, result: { ...data.scheduleRuleCheck, failures } });
+          setScheduleRuleCheckNotices(current => [...current.filter(item => item.electionId !== id), { electionId: id, result: { ...data.scheduleRuleCheck, failures } }]);
         }
       } else {
-        setScheduleRuleCheckNotice(null);
+        setScheduleRuleCheckNotices(current => current.filter(item => item.electionId !== id));
         setActionMessage("Đã cập nhật trạng thái cuộc bầu cử.");
         setStatusChangeToast("Đã cập nhật trạng thái cuộc bầu cử.");
       }
@@ -1421,14 +1415,6 @@ function App() {
             timeLabel: "Tự động đóng lúc " + new Date(statusChangedAt).toLocaleString("vi-VN")
           }];
         }
-        if (election.status === "SCHEDULED" && startAt <= clockNow && endAt > clockNow) {
-          return [{
-            id: election.id, title: election.title,
-            message: "Đã đến thời điểm bắt đầu nhưng cuộc bầu cử vẫn chưa mở. Kiểm tra điều kiện Rules.",
-            kind: "upcoming", label: "Chờ mở", priority: 2, time: startAt,
-            timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
-          }];
-        }
         return [];
       }
 
@@ -1452,14 +1438,6 @@ function App() {
           timeLabel: "Hạn cuối " + new Date(endAt).toLocaleString("vi-VN")
         }];
       }
-      if (isAdmin && election.status === "SCHEDULED" && startAt <= clockNow && endAt > clockNow) {
-        return [{
-          id: election.id, title: election.title,
-          message: "Đã đến thời điểm bắt đầu nhưng cuộc bầu cử vẫn ở trạng thái chờ mở. Kiểm tra điều kiện Rules.",
-          kind: "upcoming", label: "Chờ mở", priority: 2, time: startAt,
-          timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
-        }];
-      }
       return [];
     });
 
@@ -1475,6 +1453,7 @@ function App() {
       if (execution.passed) continue;
       const currentElection = elections.find(item => item.id === execution.electionId);
       if (!currentElection || currentElection.status !== "SCHEDULED") continue;
+      if (new Date(currentElection.startAt).getTime() > clockNow) continue;
       const items = failedByElection.get(execution.electionId) || [];
       items.push(execution);
       failedByElection.set(execution.electionId, items);
@@ -1566,11 +1545,11 @@ function App() {
 
               {actionMessage && <div className="alert-success">{actionMessage}</div>}
               {actionError && <div className="alert-error">{actionError}</div>}
-              {activeSection === "Cuộc bầu cử" && isAdmin && scheduleRuleCheckNotice && !scheduleRuleCheckNotice.result.passed && (
-                <div className="alert-error" role="alert">
-                  <strong>{elections.find(item => item.id === scheduleRuleCheckNotice.electionId)?.title || "Cuộc bầu cử"} chưa đạt điều kiện mở theo Rules.</strong>
+              {activeSection === "Cuộc bầu cử" && isAdmin && scheduleRuleCheckNotices.filter(item => !item.result.passed).map(item => (
+                <div className="alert-error" role="alert" key={item.electionId}>
+                  <strong>{elections.find(election => election.id === item.electionId)?.title || "Cuộc bầu cử"} chưa đạt điều kiện mở theo Rules.</strong>
                 </div>
-              )}
+              ))}
 
               {activeSection === "Tổng quan" && (isAdmin ? <>
                 <section className="stats-grid dashboard-stats-grid">
