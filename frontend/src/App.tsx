@@ -1507,9 +1507,8 @@ function App() {
       ...ruleNotifications
     ].sort((a: any, b: any) => {
       if (isAdmin && a.priority !== b.priority) return a.priority - b.priority;
-      if (isAdmin && a.kind === "closed" && b.kind === "closed") return b.time - a.time;
-      return a.time - b.time;
-    }).slice(0, 10);
+      return b.time - a.time;
+    });
     const unreadNotificationCount = notificationItems.filter((item: any) => !readNotificationKeys.includes(`${item.id}:${item.kind}`)).length;
 
     return (
