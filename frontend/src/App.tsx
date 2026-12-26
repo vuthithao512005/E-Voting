@@ -1298,11 +1298,11 @@ function App() {
 
       if (isAdmin) {
         const recentScheduledTransition =
-          election.statusChangeSource === "SCHEDULE" &&
+          ["SCHEDULE_OPEN", "SCHEDULE_CLOSE", "SCHEDULE_EXPIRED"].includes(election.statusChangeSource) &&
           Number.isFinite(statusChangedAt) &&
           statusChangedAt <= clockNow &&
           clockNow - statusChangedAt <= 24 * 60 * 60 * 1000;
-        if (election.status === "OPEN" && recentScheduledTransition) {
+        if (election.status === "OPEN" && election.statusChangeSource === "SCHEDULE_OPEN" && recentScheduledTransition) {
           return [{
             id: election.id, title: election.title,
             message: "Hệ thống đã tự động mở cuộc bầu cử theo lịch.",
@@ -1310,12 +1310,28 @@ function App() {
             timeLabel: "Tự động mở lúc " + new Date(statusChangedAt).toLocaleString("vi-VN")
           }];
         }
-        if (election.status === "CLOSED" && recentScheduledTransition) {
+        if (election.status === "CLOSED" && election.statusChangeSource === "SCHEDULE_CLOSE" && recentScheduledTransition) {
           return [{
             id: election.id, title: election.title,
             message: "Hệ thống đã tự động đóng cuộc bầu cử theo lịch.",
             kind: "auto-closed", label: "Đã tự động đóng", priority: 1, time: statusChangedAt,
             timeLabel: "Tự động đóng lúc " + new Date(statusChangedAt).toLocaleString("vi-VN")
+          }];
+        }
+        if (election.status === "CLOSED" && election.statusChangeSource === "SCHEDULE_EXPIRED" && recentScheduledTransition) {
+          return [{
+            id: election.id, title: election.title,
+            message: "Cuộc bầu cử đã hết thời hạn trước khi được mở; hệ thống đã tự động đóng.",
+            kind: "auto-expired", label: "Đã quá hạn", priority: 1, time: statusChangedAt,
+            timeLabel: "Tự động đóng lúc " + new Date(statusChangedAt).toLocaleString("vi-VN")
+          }];
+        }
+        if (election.status === "SCHEDULED" && startAt <= clockNow && endAt > clockNow) {
+          return [{
+            id: election.id, title: election.title,
+            message: "Đã đến thời điểm bắt đầu nhưng cuộc bầu cử vẫn chưa mở. Kiểm tra điều kiện Rules.",
+            kind: "upcoming", label: "Chờ mở", priority: 2, time: startAt,
+            timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
           }];
         }
         return [];
