@@ -75,6 +75,12 @@ function App() {
   const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem("evoting_active_section") || "Tổng quan");
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [actionMessage, setActionMessage] = useState("");
+  const [statusChangeToast, setStatusChangeToast] = useState("");
+  useEffect(() => {
+    if (!statusChangeToast) return;
+    const timeoutId = window.setTimeout(() => setStatusChangeToast(""), 5000);
+    return () => window.clearTimeout(timeoutId);
+  }, [statusChangeToast]);
   const [actionError, setActionError] = useState("");
   const [selectedElectionId, setSelectedElectionId] = useState("");
   const [eligibleStudents, setEligibleStudents] = useState<any[]>([]);
@@ -505,16 +511,19 @@ function App() {
         setScheduleRuleCheckNotice({ electionId: id, result: data.scheduleRuleCheck });
         if (data.scheduleRuleCheck.passed) {
           setActionMessage("Đã lên lịch thành công. Tất cả Rules áp dụng hiện đều đạt.");
+          setStatusChangeToast("Đã lên lịch thành công.");
         } else {
           const failures = (data.scheduleRuleCheck.evaluations || [])
             .filter((item: any) => !item.passed)
             .map((item: any) => `${item.code || item.name || item.ruleCode || item.ruleName || "Luật"}: ${item.message}`);
           setActionMessage("Đã lưu trạng thái Đã lên lịch, nhưng cuộc bầu cử chưa đủ điều kiện tự động mở. Xem các Rules chưa đạt bên dưới.");
+          setStatusChangeToast("Đã lưu lịch, nhưng cuộc bầu cử chưa đạt điều kiện mở theo Rules.");
           setScheduleRuleCheckNotice({ electionId: id, result: { ...data.scheduleRuleCheck, failures } });
         }
       } else {
         setScheduleRuleCheckNotice(null);
         setActionMessage("Đã cập nhật trạng thái cuộc bầu cử.");
+        setStatusChangeToast("Đã cập nhật trạng thái cuộc bầu cử.");
       }
       await loadElections(token);
     } catch (err) {
@@ -1513,6 +1522,12 @@ function App() {
 
     return (
       <main className={`dashboard ${darkMode ? "theme-dark" : ""}`}>
+        {isAdmin && statusChangeToast && (
+          <div className="status-change-toast" role="status" aria-live="polite">
+            <span aria-hidden="true">✓</span>
+            {statusChangeToast}
+          </div>
+        )}
         <section className="dashboard-shell">
           <aside className="sidebar">
             <a className="sidebar-brand" href="#home"><span className="sidebar-logo" aria-hidden="true"><svg viewBox="0 0 32 32" role="img"><path d="M9 5.5h10l5 5v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-18a2 2 0 0 1 2-2Z" /><path d="M19 5.5v6h5M11 16h6M11 20h4" /><circle cx="22.5" cy="22.5" r="6.5" /><path d="m19.5 22.5 2 2 4-4.5" /></svg></span><span>E-VOTING</span></a>
