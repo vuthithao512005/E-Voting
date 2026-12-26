@@ -1484,7 +1484,7 @@ function App() {
       return {
         id: electionId,
         title: election?.title || failures[0]?.election?.title || "Cuộc bầu cử",
-        message: `Chưa đạt ${failures.length} điều kiện Rules: ${failures.map(item => item.rule?.code || item.rule?.name || "Luật").join(", ")}.`,
+        message: "Chưa đạt điều kiện mở theo Rules.",
         kind: "rules-blocked",
         label: "Chưa đạt Rules",
         priority: 1,
