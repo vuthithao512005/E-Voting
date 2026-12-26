@@ -376,7 +376,7 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
   const scheduleRuleCheck = election.scheduleRuleCheck;
   return res.json({
     message: "Cap nhat trang thai thanh cong.",
-    data: election.election,
+    data: { election: election.election },
     ...(scheduleRuleCheck ? { scheduleRuleCheck } : {})
   });
 });
