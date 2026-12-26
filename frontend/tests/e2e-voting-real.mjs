@@ -208,7 +208,9 @@ try {
   adminCreatedElectionId = createdElection.id;
   assert.equal(createdElection._count.eligibilities, 1, "Admin UI must persist the selected eligible voter.");
 
-  await adminPage.getByRole("button", { name: "Thông báo" }).click();
+  const notificationButton = adminPage.getByRole("button", { name: "Thông báo" });
+  await notificationButton.focus();
+  await notificationButton.press("Enter");
   const draftNotifications = adminPage.getByRole("dialog", { name: "Thông báo" });
   assert.equal(
     await draftNotifications.getByText("Browser E2E Admin Created Election", { exact: true }).count(),
