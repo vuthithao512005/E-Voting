@@ -752,7 +752,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
     return res.status(503).json({ message: "Chưa cấu hình đầy đủ bộ ký và kết nối Blockchain kiểm toán. Chưa tạo giao dịch." });
   }
 
-  const existing = await prisma.electionAuditAnchor.findFirst({ where: { electionId, chainId: BigInt(env.AUDIT_CHAIN_ID!), contractAddress: { equals: env.AUDIT_CONTRACT_ADDRESS!, mode: "insensitive" } }, orderBy: { createdAt: "desc" } });
+  const existing = await prisma.electionAuditAnchor.findFirst({ where: { electionId, chainId: BigInt(env.AUDIT_CHAIN_ID!), contractAddress: { equals: env.AUDIT_CONTRACT_ADDRESS!, mode: "insensitive" }, contractCodeHash: { equals: env.AUDIT_CONTRACT_CODE_HASH!, mode: "insensitive" } }, orderBy: { createdAt: "desc" } });
   if (existing?.status === "CONFIRMED") {
     return res.json({
       message: "Commitment của cuộc bầu cử đã được ghi nhận trên Blockchain.",
