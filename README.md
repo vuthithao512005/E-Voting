@@ -361,7 +361,7 @@ Sau khi triển khai, lấy `contractAddress`, `chainId` và `runtimeCodeHash` t
 - Cuộc bầu cử ở trạng thái `DRAFT` không tự mở. Admin chuyển sang `SCHEDULED` để worker xử lý theo lịch.
 - Worker kiểm tra định kỳ: đến `startAt`, cuộc bầu cử chỉ được chuyển sang `OPEN` nếu còn trong thời hạn và Rules đạt; đến hoặc quá `endAt`, cuộc bầu cử đang mở được tự động chuyển sang `CLOSED`.
 - Admin chỉ có thể mở thủ công trong khoảng `startAt <= thời điểm hiện tại < endAt`. Cuộc bầu cử đã đóng không thể mở lại.
-- Backend lưu nguồn chuyển trạng thái (`ADMIN` hoặc `SCHEDULE`) và thời điểm chuyển trạng thái. Thông báo Admin chỉ gắn nhãn “tự động” khi nguồn được ghi nhận là worker, không suy luận từ `updatedAt`.
+- Backend lưu nguồn chuyển trạng thái (`ADMIN`, `SCHEDULE_OPEN`, `SCHEDULE_CLOSE` hoặc `SCHEDULE_EXPIRED`) và thời điểm chuyển trạng thái. Thông báo Admin chỉ gắn nhãn “tự động” khi nguồn được ghi nhận là worker, không suy luận từ `updatedAt`; cuộc bầu cử đến giờ nhưng chưa mở sẽ có cảnh báo kiểm tra Rules.
 
 ## 9. Cập nhật cơ sở dữ liệu
 
