@@ -90,6 +90,8 @@ function App() {
   const [darkMode, setDarkMode] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [readNotificationKeys, setReadNotificationKeys] = useState<string[]>([]);
+  const [ruleExecutions, setRuleExecutions] = useState<any[]>([]);
+  const [scheduleRuleCheckNotice, setScheduleRuleCheckNotice] = useState<{ electionId: string; result: any } | null>(null);
   const [voteStatuses, setVoteStatuses] = useState<Record<string, { eligible: boolean; hasVoted: boolean }>>({});
   const [profileForm, setProfileForm] = useState({ fullName: "", email: "" });
   const [profileSaving, setProfileSaving] = useState(false);
@@ -143,6 +145,28 @@ function App() {
       setReadNotificationKeys([]);
     }
   }, [user?.id]);
+
+  // RuleExecution được lưu trong CSDL nên thông báo vẫn còn sau khi tải lại trang.
+  useEffect(() => {
+    if (user?.role !== "ADMIN") {
+      setRuleExecutions([]);
+      return;
+    }
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) return;
+    let active = true;
+    fetch(`${API_URL}/api/rules/executions`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store"
+    }).then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không tải được lịch sử kiểm tra Rules.");
+      if (active) setRuleExecutions(Array.isArray(data.data) ? data.data : []);
+    }).catch(() => {
+      // Không làm gián đoạn trang quản trị nếu lịch sử Rules tạm thời không tải được.
+    });
+    return () => { active = false; };
+  }, [user?.id, elections]);
 
   // Cập nhật giao diện tại các mốc bắt đầu/kết thúc; mỗi mốc chỉ đồng bộ dữ liệu một lần.
   const handledElectionBoundaries = useRef(new Set<string>());
@@ -441,7 +465,21 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể cập nhật trạng thái.");
-      setActionMessage("Đã cập nhật trạng thái cuộc bầu cử.");
+      if (status === "SCHEDULED" && data.scheduleRuleCheck) {
+        setScheduleRuleCheckNotice({ electionId: id, result: data.scheduleRuleCheck });
+        if (data.scheduleRuleCheck.passed) {
+          setActionMessage("Đã lên lịch thành công. Tất cả Rules áp dụng hiện đều đạt.");
+        } else {
+          const failures = (data.scheduleRuleCheck.evaluations || [])
+            .filter((item: any) => !item.passed)
+            .map((item: any) => `${item.ruleCode || item.ruleName || "Luật"}: ${item.message}`);
+          setActionMessage("Đã lưu trạng thái Đã lên lịch, nhưng cuộc bầu cử chưa đủ điều kiện tự động mở. Xem các Rules chưa đạt bên dưới.");
+          setScheduleRuleCheckNotice({ electionId: id, result: { ...data.scheduleRuleCheck, failures } });
+        }
+      } else {
+        setScheduleRuleCheckNotice(null);
+        setActionMessage("Đã cập nhật trạng thái cuộc bầu cử.");
+      }
       await loadElections(token);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
@@ -1300,7 +1338,7 @@ function App() {
 
   if (user) {
     const isAdmin = user.role === "ADMIN";
-    const notificationItems = elections.flatMap((election: any) => {
+    const statusNotificationItems = elections.flatMap((election: any) => {
       // Chỉ gắn nhãn tự động khi Backend ghi rõ nguồn chuyển trạng thái là worker.
       // Không suy luận từ updatedAt vì thao tác sửa mô tả có thể làm mới trường này.
       const startAt = new Date(election.startAt).getTime();
@@ -1386,10 +1424,42 @@ function App() {
         }];
       }
       return [];
-    }).sort((a: any, b: any) => {
+    });
+
+    // Lấy lần đánh giá gần nhất của từng luật để không giữ cảnh báo cũ khi luật đã đạt.
+    const latestRuleExecutions = new Map<string, any>();
+    for (const execution of ruleExecutions) {
+      if (execution.phase !== "BEFORE_ELECTION_OPEN" || !execution.ruleId) continue;
+      const key = `${execution.electionId}:${execution.ruleId}`;
+      if (!latestRuleExecutions.has(key)) latestRuleExecutions.set(key, execution);
+    }
+    const failedByElection = new Map<string, any[]>();
+    for (const execution of latestRuleExecutions.values()) {
+      if (execution.passed) continue;
+      const currentElection = elections.find(item => item.id === execution.electionId);
+      if (!currentElection || currentElection.status !== "SCHEDULED") continue;
+      const items = failedByElection.get(execution.electionId) || [];
+      items.push(execution);
+      failedByElection.set(execution.electionId, items);
+    }
+    const ruleNotifications = Array.from(failedByElection.entries()).map(([electionId, failures]) => {
+      const election = elections.find(item => item.id === electionId);
+      const latestTime = Math.max(...failures.map(item => new Date(item.createdAt).getTime()).filter(Number.isFinite));
+      return {
+        id: electionId,
+        title: election?.title || failures[0]?.election?.title || "Cuộc bầu cử",
+        message: `Chưa đạt ${failures.length} điều kiện Rules: ${failures.map(item => item.rule?.code || item.rule?.name || "Luật").join(", ")}.`,
+        kind: "rules-blocked",
+        label: "Chưa đạt Rules",
+        priority: 1,
+        time: Number.isFinite(latestTime) ? latestTime : clockNow,
+        timeLabel: "Kiểm tra lúc " + (Number.isFinite(latestTime) ? new Date(latestTime).toLocaleString("vi-VN") : "vừa xong")
+      };
+    });
+    const notificationItems = [...statusNotificationItems, ...ruleNotifications].sort((a: any, b: any) => {
       if (isAdmin && a.priority !== b.priority) return a.priority - b.priority;
       if (isAdmin && a.kind === "closed" && b.kind === "closed") return b.time - a.time;
-      return a.time - b.time;
+      return b.time - a.time;
     }).slice(0, 10);
     const unreadNotificationCount = notificationItems.filter((item: any) => !readNotificationKeys.includes(`${item.id}:${item.kind}`)).length;
 
@@ -1452,6 +1522,13 @@ function App() {
 
               {actionMessage && <div className="alert-success">{actionMessage}</div>}
               {actionError && <div className="alert-error">{actionError}</div>}
+              {scheduleRuleCheckNotice && !scheduleRuleCheckNotice.result.passed && (
+                <div className="alert-error" role="alert">
+                  <strong>{elections.find(item => item.id === scheduleRuleCheckNotice.electionId)?.title || "Cuộc bầu cử"} chưa đạt điều kiện mở theo Rules.</strong>
+                  <ul>{(scheduleRuleCheckNotice.result.failures || scheduleRuleCheckNotice.result.evaluations?.filter((item: any) => !item.passed).map((item: any) => `${item.ruleCode || item.ruleName || "Luật"}: ${item.message}`) || []).map((message: string, index: number) => <li key={index}>{message}</li>)}</ul>
+                  <span>Cuộc bầu cử vẫn giữ trạng thái Đã lên lịch và sẽ chưa tự động mở cho đến khi các điều kiện được đáp ứng.</span>
+                </div>
+              )}
 
               {activeSection === "Tổng quan" && (isAdmin ? <>
                 <section className="stats-grid dashboard-stats-grid">
