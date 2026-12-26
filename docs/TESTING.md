@@ -50,7 +50,7 @@ Không đánh dấu các kịch bản runtime là đạt chỉ dựa trên kết
 | STUDENT-ACCOUNT-03 | Thử sửa mã sinh viên hoặc vai trò | Không có trường chỉnh sửa; API chỉ cập nhật họ tên/email | Có kiểm thử API |
 | STUDENT-ACCOUNT-04 | Đổi mật khẩu với mật khẩu hiện tại sai | Từ chối, không thay đổi mật khẩu | Có API test |
 | STUDENT-ACCOUNT-05 | Đổi mật khẩu thành công rồi đăng nhập bằng mật khẩu mới | Đăng nhập bằng mật khẩu mới thành công; mật khẩu cũ không còn hợp lệ | Có kiểm thử hash/API; cần xác nhận UI |
-| STUDENT-NOTI-01 | Có election SCHEDULED/DRAFT trong tương lai | Hiển thị thông báo sắp diễn ra | Chưa chạy UI |
+| STUDENT-NOTI-01 | Có election SCHEDULED/DRAFT trong tương lai | Không tạo thông báo chuông nhắc chung “Sắp diễn ra”; trạng thái cuộc bầu cử vẫn hiển thị trong danh sách | Đã rà soát logic trên main; cần xác nhận UI thủ công |
 | STUDENT-NOTI-02 | Election OPEN trong thời gian nhận phiếu, chưa bỏ phiếu | Hiển thị thông báo đang mở và lời nhắc tham gia | Chưa chạy UI |
 | STUDENT-NOTI-03 | Election OPEN và sinh viên đã bỏ phiếu | Hiển thị trạng thái đã bỏ phiếu | Chưa chạy UI |
 | STUDENT-NOTI-04 | Election CLOSED hoặc đã qua endAt | Hiển thị trạng thái đã kết thúc | Chưa chạy UI |
@@ -223,9 +223,9 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 | STUDENT-VOTE-CONTEXT-02 | Gửi phiếu cho A, chuyển sang B; POST A lỗi nhưng API lịch sử xác nhận A đã ghi nhận | Biên nhận hiển thị cho A; lựa chọn ứng viên B không bị xóa | Chưa chạy UI |
 
 
-## Checklist — Kiểm thử trình duyệt đầu-cuối Admin và Student
+## Checklist — Nghiệm thu thủ công trên trình duyệt Admin và Student
 
-**Kết quả rà soát CI:** Workflow hiện chạy Backend tests/PostgreSQL integration, Blockchain tests/Hardhat integration và Frontend lint/build. Chưa cấu hình Playwright/Cypress/browser automation. Vì vậy toàn bộ ca dưới đây vẫn là **Chưa chạy UI**; không được chuyển sang Đạt chỉ dựa trên kết quả build.
+**Phạm vi checklist:** Đây là các ca nghiệm thu thủ công, không phải danh sách toàn bộ kiểm thử tự động. Repository đã có Playwright smoke tests và Browser E2E thật; kết quả tự động được ghi riêng ở các mục bên dưới. Các ca thủ công vẫn giữ trạng thái chưa chạy cho đến khi có người thao tác trên trình duyệt và lưu bằng chứng.
 
 ### Admin
 
@@ -266,14 +266,14 @@ Không đánh dấu các kịch bản UI là đạt chỉ dựa trên build CI.
 - Chỉ cập nhật trạng thái từng ca sau khi thực thi; các ca chưa chạy phải giữ nguyên trạng thái.
 
 
-## Browser smoke tests — Playwright Chromium
+## Browser smoke tests — Playwright Chromium, Firefox và WebKit
 
-Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend/tests/e2e-smoke.mjs`.
+Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend/tests/e2e-smoke.mjs`. CI chọn engine qua `PLAYWRIGHT_BROWSER` và chạy smoke test trên Chromium, Firefox, WebKit; luồng bỏ phiếu thật với PostgreSQL vẫn chạy trên Chromium.
 
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
-| BROWSER-ADMIN-01 | Đăng nhập giả lập vai trò Admin và mở lần lượt các menu quản trị | Không lỗi điều hướng; menu Admin hiển thị | Đạt CI #539 |
-| BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Đạt CI #539 |
+| BROWSER-ADMIN-01 | Đăng nhập giả lập vai trò Admin và mở lần lượt các menu quản trị | Không lỗi điều hướng; menu Admin hiển thị | Đạt CI commit `0dfe90e` (7/7 job) |
+| BROWSER-STUDENT-01 | Đăng nhập giả lập vai trò Student và mở các menu Student | Không lỗi điều hướng; menu Student hiển thị | Đạt CI commit `0dfe90e` (7/7 job) |
 
 **Giới hạn:** API được mock để kiểm tra giao diện và điều hướng. Các test này không xác minh JWT thật, quyền Backend, dữ liệu PostgreSQL, tạo cuộc bầu cử hoặc giao dịch bỏ phiếu. Các kịch bản nghiệp vụ đó vẫn cần integration/E2E riêng.
 
@@ -288,7 +288,7 @@ Workflow: `.github/workflows/build.yml`, job `browser-e2e`. Test file: `frontend
 - Đã xác minh trên CI #546: PASS toàn bộ luồng Admin tạo/mở cuộc bầu cử và Student bỏ phiếu trong chính cuộc bầu cử đó bằng JWT thật và PostgreSQL; nhận biên nhận, tải lịch sử và kiểm tra API không tiết lộ candidateId.
 - Gửi phiếu lần hai cho cùng cuộc bầu cử bị Backend từ chối với HTTP 409; test xác nhận không tạo lượt tham gia thứ hai.
 - Sau khi đóng hộp thoại biên nhận bằng nút **Hoàn tất**, trang Lịch sử mở được và hiển thị đúng mã biên nhận.
-- **Trạng thái:** Đạt CI #546 (5/5 jobs).
+- **Trạng thái:** Đạt Browser E2E trên CI commit `0dfe90e` (job `browser-e2e` thành công; toàn workflow 7/7 job).
 
 
 ## Browser E2E — Admin tạo cuộc bầu cử qua giao diện
@@ -602,7 +602,7 @@ Giới hạn triển khai: tối đa 8 cấp lồng nhau, 50 mục trực tiếp
 4. Reload trình duyệt, xác nhận họ tên/email mới vẫn hiển thị từ dữ liệu đã lưu.
 5. Khôi phục hồ sơ seed sau kiểm thử để không để lại dữ liệu tạm.
 
-Kết quả: Browser E2E PASS trên commit `94c6b0972ac38ac9d60fb33ba49ee0c39bcb4763`. Bằng chứng này không thay thế nghiệm thu thủ công trên thiết bị vật lý hoặc trình duyệt ngoài Chromium.
+Kết quả: Browser E2E PASS trên CI commit `0dfe90e5055ce294b11a483422849320c80b53dc`. Bằng chứng này không thay thế nghiệm thu thủ công trên thiết bị vật lý, cũng không chứng minh đã kiểm thử trên mọi trình duyệt ngoài các engine được cấu hình trong workflow.
 
 
 ## Kiểm thử đóng Backend an toàn
@@ -611,7 +611,7 @@ Bộ kiểm thử `backend/tests/graceful-shutdown.test.ts` xác minh: worker n�
 
 ## Checklist — Ổn định polling, Rules và trạng thái cuộc bầu cử (26/12/2026)
 
-**Trạng thái:** Đã bổ sung unit test cho khử trùng lịch sử Rules và Browser E2E cho thao tác mở cuộc bầu cử/chặn mở sớm. Các kịch bản còn lại cần CI xác nhận; kiểm thử trên database máy cá nhân chưa thực hiện.
+**Trạng thái CI:** Commit `0dfe90e5055ce294b11a483422849320c80b53dc` đã chạy thành công 7/7 job, gồm Backend Node.js 22/24, Frontend Node.js 22/24, Blockchain, Audit Integration và Browser E2E. Điều này xác nhận các kiểm thử tự động được cấu hình trong pipeline; không đồng nghĩa các tình huống UI thủ công hoặc migration trên database máy cá nhân đã được thực hiện.
 
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
@@ -627,8 +627,9 @@ Bộ kiểm thử `backend/tests/graceful-shutdown.test.ts` xác minh: worker n�
 | ADMIN-NOTI-01 | Worker tự mở/tự đóng cuộc bầu cử | Admin nhận thông báo tự động có nguồn SCHEDULE và thời điểm chính xác | Chờ CI |
 | ADMIN-NOTI-02 | Admin tự chuyển trạng thái hoặc chỉ sửa thông tin | Không bị gắn nhãn thông báo “tự động” | Chờ CI |
 | ADMIN-NOTI-03 | Cuộc bầu cử DRAFT | Không xuất hiện trong thông báo Admin | Có Browser E2E hiện hữu 
-| ADMIN-NOTI-04 | SCHEDULED đã đến giờ nhưng Rules chưa đạt | Hiển thị cảnh báo “Chờ mở” để Admin kiểm tra Rules | Chờ CI 
-| ADMIN-NOTI-05 | SCHEDULED đã qua cả startAt và endAt trước khi worker xử lý | Hiển thị thông báo quá hạn, không gọi nhầm là đã tự đóng sau khi mở | Chờ CI |
+| ADMIN-NOTI-04 | SCHEDULED chưa đến giờ mở nhưng Rules chưa đạt | Hiển thị cảnh báo màu đỏ riêng cho cuộc bầu cử trên đầu trang Cuộc bầu cử; chưa tạo thông báo chuông | Đã có trên main; cần xác nhận UI thủ công |
+| ADMIN-NOTI-05 | SCHEDULED đã qua cả startAt và endAt trước khi worker xử lý | Hiển thị thông báo quá hạn, không gọi nhầm là đã tự đóng sau khi mở | Chờ kiểm thử worker |
+| ADMIN-NOTI-06 | Đến giờ tự động mở nhưng Rules vẫn chưa đạt | Giữ cảnh báo trên trang Cuộc bầu cử và tạo thông báo chuông cho Admin; không tự mở cuộc bầu cử | Đã có trên main; cần xác nhận UI thủ công |
 
 ### Kiểm tra Lint
 
