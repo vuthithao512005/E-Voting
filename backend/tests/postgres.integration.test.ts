@@ -869,12 +869,12 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     assert.equal(globalOpenResponse.status, 409);
     const [globalBlockedElection, globalRuleSet, globalVersionCount, globalExecutions] = await Promise.all([
       prisma.election.findUniqueOrThrow({ where: { id: globalRuleElection.id } }),
-      prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: globalRuleElection.id } }),
+      prisma.electionRuleSet.findUnique({ where: { electionId: globalRuleElection.id } }),
       prisma.ruleVersion.count({ where: { ruleSet: { electionId: globalRuleElection.id } } }),
       prisma.ruleExecution.findMany({ where: { electionId: globalRuleElection.id } })
     ]);
     assert.equal(globalBlockedElection.status, "DRAFT");
-    assert.equal(globalRuleSet.isLocked, false);
+    assert.equal(globalRuleSet, null);
     assert.equal(globalVersionCount, 0);
     assert.ok(globalExecutions.some(item => item.ruleId === globalOpeningRule.id && !item.passed));
 
