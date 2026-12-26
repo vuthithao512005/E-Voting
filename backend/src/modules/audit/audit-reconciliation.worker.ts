@@ -38,7 +38,13 @@ export type AuditReconciliationDependencies = {
 
 const defaultDependencies: AuditReconciliationDependencies = {
   findPending: async take => prisma.electionAuditAnchor.findMany({
-    where: { status: { in: ["PENDING", "CONFIRMED"] }, transactionHash: { not: null } },
+    where: {
+      status: { in: ["PENDING", "CONFIRMED"] },
+      transactionHash: { not: null },
+      chainId: BigInt(env.AUDIT_CHAIN_ID!),
+      contractAddress: { equals: env.AUDIT_CONTRACT_ADDRESS!, mode: "insensitive" },
+      contractCodeHash: { equals: env.AUDIT_CONTRACT_CODE_HASH!, mode: "insensitive" }
+    },
     orderBy: { updatedAt: "asc" },
     take,
     select: {
