@@ -34,7 +34,7 @@ export async function processScheduledElections() {
 
           // Cuoc bau cu het han truoc khi worker xu ly se duoc dong, khong mo bo phieu muon.
           if (election.endAt <= new Date()) {
-            await tx.election.update({ where: { id }, data: { status: "CLOSED", statusChangeSource: "SCHEDULE", statusChangedAt: new Date() } });
+            await tx.election.update({ where: { id }, data: { status: "CLOSED", statusChangeSource: "SCHEDULE_EXPIRED", statusChangedAt: new Date() } });
             return "EXPIRED" as const;
           }
 
@@ -71,7 +71,7 @@ export async function processScheduledElections() {
             where: { id },
             data: {
               status: "OPEN",
-              statusChangeSource: "SCHEDULE",
+              statusChangeSource: "SCHEDULE_OPEN",
               statusChangedAt: new Date(),
               eligibleVoterCountSnapshot: election._count.eligibilities
             }
@@ -90,7 +90,7 @@ export async function processScheduledElections() {
     // Dong cac cuoc bau cu dang mo khi da den han ket thuc.
     const closed = await prisma.election.updateMany({
       where: { status: "OPEN", endAt: { lte: now } },
-      data: { status: "CLOSED", statusChangeSource: "SCHEDULE", statusChangedAt: now }
+      data: { status: "CLOSED", statusChangeSource: "SCHEDULE_CLOSE", statusChangedAt: now }
     });
     if (closed.count > 0) console.log(`[Lich bau cu] Da tu dong dong ${closed.count} cuoc bau cu het han.`);
   } catch (error) {
