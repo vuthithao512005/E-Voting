@@ -161,7 +161,43 @@ function App() {
     }).then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được lịch sử kiểm tra Rules.");
-      if (active) setRuleExecutions(Array.isArray(data.data) ? data.data : []);
+      if (active) {
+        const rows = Array.isArray(data.data) ? data.data : [];
+        setRuleExecutions(rows);
+        const latest = new Map<string, any>();
+        for (const execution of rows) {
+          if (execution.phase !== "BEFORE_ELECTION_OPEN" || !execution.ruleId) continue;
+          const key = `${execution.electionId}:${execution.ruleId}`;
+          if (!latest.has(key)) latest.set(key, execution);
+        }
+        const failed = new Map<string, any[]>();
+        for (const execution of latest.values()) {
+          if (execution.passed) continue;
+          const election = elections.find(item => item.id === execution.electionId);
+          if (!election || election.status !== "SCHEDULED") continue;
+          const items = failed.get(execution.electionId) || [];
+          items.push(execution);
+          failed.set(execution.electionId, items);
+        }
+        const firstBlocked = failed.entries().next();
+        if (!firstBlocked.done) {
+          const [electionId, evaluations] = firstBlocked.value;
+          setScheduleRuleCheckNotice({
+            electionId,
+            result: {
+              passed: false,
+              evaluations: evaluations.map(item => ({
+                passed: false,
+                ruleCode: item.rule?.code,
+                ruleName: item.rule?.name,
+                message: item.message
+              }))
+            }
+          });
+        } else {
+          setScheduleRuleCheckNotice(null);
+        }
+      }
     }).catch(() => {
       // Không làm gián đoạn trang quản trị nếu lịch sử Rules tạm thời không tải được.
     });
