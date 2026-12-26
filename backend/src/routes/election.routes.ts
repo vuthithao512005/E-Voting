@@ -330,6 +330,19 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
       }
     }
 
+    // Khi admin lưu trạng thái Đã lên lịch, kiểm tra Rules ngay trong cùng giao dịch.
+    // Không khóa bộ luật ở bước này; worker chỉ khóa snapshot khi thực sự mở bầu cử.
+    let scheduleRuleCheck: Awaited<ReturnType<typeof evaluateElectionRules>> | null = null;
+    if (parsed.data.status === "SCHEDULED") {
+      scheduleRuleCheck = await evaluateElectionRules(tx, electionId, "BEFORE_ELECTION_OPEN", {
+        election: {
+          candidateCount: current._count.candidates,
+          eligibleVoterCount: current._count.eligibilities,
+          durationHours: (current.endAt.getTime() - current.startAt.getTime()) / 3_600_000
+        }
+      });
+    }
+
     const updated = await tx.election.update({
       where: { id: electionId },
       data: {
@@ -342,7 +355,7 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
           : {})
       }
     });
-    return { election: updated };
+    return { election: updated, scheduleRuleCheck };
   }, { isolationLevel: "Serializable" });
 
   if ("error" in election) {
@@ -360,7 +373,12 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     return res.status(409).json({ message: "Cuoc bau cu da co phieu, khong the thay doi trang thai theo cach nay." });
   }
 
-  return res.json({ message: "Cap nhat trang thai thanh cong.", data: election });
+  const scheduleRuleCheck = election.scheduleRuleCheck;
+  return res.json({
+    message: "Cap nhat trang thai thanh cong.",
+    data: election.election,
+    ...(scheduleRuleCheck ? { scheduleRuleCheck } : {})
+  });
 });
 
 router.delete("/:id", authenticate, requireAdmin, async (req, res) => {
