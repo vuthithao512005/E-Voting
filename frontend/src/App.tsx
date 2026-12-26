@@ -508,7 +508,7 @@ function App() {
         } else {
           const failures = (data.scheduleRuleCheck.evaluations || [])
             .filter((item: any) => !item.passed)
-            .map((item: any) => `${item.ruleCode || item.ruleName || "Luật"}: ${item.message}`);
+            .map((item: any) => `${item.code || item.name || item.ruleCode || item.ruleName || "Luật"}: ${item.message}`);
           setActionMessage("Đã lưu trạng thái Đã lên lịch, nhưng cuộc bầu cử chưa đủ điều kiện tự động mở. Xem các Rules chưa đạt bên dưới.");
           setScheduleRuleCheckNotice({ electionId: id, result: { ...data.scheduleRuleCheck, failures } });
         }
@@ -1561,7 +1561,7 @@ function App() {
               {scheduleRuleCheckNotice && !scheduleRuleCheckNotice.result.passed && (
                 <div className="alert-error" role="alert">
                   <strong>{elections.find(item => item.id === scheduleRuleCheckNotice.electionId)?.title || "Cuộc bầu cử"} chưa đạt điều kiện mở theo Rules.</strong>
-                  <ul>{(scheduleRuleCheckNotice.result.failures || scheduleRuleCheckNotice.result.evaluations?.filter((item: any) => !item.passed).map((item: any) => `${item.ruleCode || item.ruleName || "Luật"}: ${item.message}`) || []).map((message: string, index: number) => <li key={index}>{message}</li>)}</ul>
+                  <ul>{(scheduleRuleCheckNotice.result.failures || scheduleRuleCheckNotice.result.evaluations?.filter((item: any) => !item.passed).map((item: any) => `${item.code || item.name || item.ruleCode || item.ruleName || "Luật"}: ${item.message}`) || []).map((message: string, index: number) => <li key={index}>{message}</li>)}</ul>
                   <span>Cuộc bầu cử vẫn giữ trạng thái Đã lên lịch và sẽ chưa tự động mở cho đến khi các điều kiện được đáp ứng.</span>
                 </div>
               )}
