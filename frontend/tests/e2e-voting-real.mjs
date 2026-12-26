@@ -236,7 +236,7 @@ try {
   assert.equal(earlyOpenResponse.status(), 409, "An election must not be opened before its configured start time.");
   const restoreWindowResponse = await adminPage.request.patch(apiUrl + "/api/elections/" + createdElection.id, {
     headers: { authorization: "Bearer " + adminToken },
-    data: { startAt: editedStartAt.toISOString(), endAt: editedEndAt.toISOString() }
+    data: { startAt: startAt.toISOString(), endAt: endAt.toISOString() }
   });
   assert.equal(restoreWindowResponse.status(), 200, "The test must restore the valid active time window before opening.");
 
