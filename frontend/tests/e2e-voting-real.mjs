@@ -268,9 +268,9 @@ try {
   assert.equal(persistedElection.status, "OPEN");
   assert.equal(persistedElection.eligibleVoterCountSnapshot, 1, "Opening must lock the eligible-voter snapshot.");
 
-  const notificationButton = adminPage.getByRole("button", { name: "Thông báo" });
-  await notificationButton.focus();
-  await notificationButton.press("Enter");
+  const adminNotificationButton = adminPage.getByRole("button", { name: "Thông báo" });
+  await adminNotificationButton.focus();
+  await adminNotificationButton.press("Enter");
   const adminNotifications = adminPage.getByRole("dialog", { name: "Thông báo" });
   await adminNotifications.getByText("Chưa có thông báo mới", { exact: true }).waitFor();
   assert.equal(
