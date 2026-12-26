@@ -1421,14 +1421,6 @@ function App() {
             timeLabel: "Tự động đóng lúc " + new Date(statusChangedAt).toLocaleString("vi-VN")
           }];
         }
-        if (election.status === "SCHEDULED" && startAt <= clockNow && endAt > clockNow) {
-          return [{
-            id: election.id, title: election.title,
-            message: "Đã đến thời điểm bắt đầu nhưng cuộc bầu cử vẫn chưa mở. Kiểm tra điều kiện Rules.",
-            kind: "upcoming", label: "Chờ mở", priority: 2, time: startAt,
-            timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
-          }];
-        }
         return [];
       }
 
@@ -1452,14 +1444,6 @@ function App() {
           timeLabel: "Hạn cuối " + new Date(endAt).toLocaleString("vi-VN")
         }];
       }
-      if (isAdmin && election.status === "SCHEDULED" && startAt <= clockNow && endAt > clockNow) {
-        return [{
-          id: election.id, title: election.title,
-          message: "Đã đến thời điểm bắt đầu nhưng cuộc bầu cử vẫn ở trạng thái chờ mở. Kiểm tra điều kiện Rules.",
-          kind: "upcoming", label: "Chờ mở", priority: 2, time: startAt,
-          timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
-        }];
-      }
       return [];
     });
 
@@ -1475,6 +1459,7 @@ function App() {
       if (execution.passed) continue;
       const currentElection = elections.find(item => item.id === execution.electionId);
       if (!currentElection || currentElection.status !== "SCHEDULED") continue;
+      if (new Date(currentElection.startAt).getTime() > clockNow) continue;
       const items = failedByElection.get(execution.electionId) || [];
       items.push(execution);
       failedByElection.set(execution.electionId, items);
