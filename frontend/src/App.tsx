@@ -1566,8 +1566,6 @@ function App() {
               {activeSection === "Cuộc bầu cử" && isAdmin && scheduleRuleCheckNotice && !scheduleRuleCheckNotice.result.passed && (
                 <div className="alert-error" role="alert">
                   <strong>{elections.find(item => item.id === scheduleRuleCheckNotice.electionId)?.title || "Cuộc bầu cử"} chưa đạt điều kiện mở theo Rules.</strong>
-                  <ul>{(scheduleRuleCheckNotice.result.failures || scheduleRuleCheckNotice.result.evaluations?.filter((item: any) => !item.passed).map((item: any) => `${item.code || item.name || item.ruleCode || item.ruleName || "Luật"}: ${item.message}`) || []).map((message: string, index: number) => <li key={index}>{message}</li>)}</ul>
-                  <span>Cuộc bầu cử vẫn giữ trạng thái Đã lên lịch và sẽ chưa tự động mở cho đến khi các điều kiện được đáp ứng.</span>
                 </div>
               )}
 
