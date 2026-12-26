@@ -416,9 +416,7 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok) {
-        const message = data.message || "Không thể cập nhật cuộc bầu cử.";
-        const detail = typeof data.detail === "string" ? data.detail : "";
-        throw new Error(detail ? `${message} Chi tiết: ${detail}` : message);
+        throw new Error(data.message || "Không thể cập nhật cuộc bầu cử.");
       }
       await loadElections(token);
       setElectionInfoSaved(true);
