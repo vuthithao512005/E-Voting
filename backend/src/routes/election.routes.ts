@@ -288,6 +288,10 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     }
 
     if (parsed.data.status === "OPEN" && current.status !== "OPEN") {
+      const now = new Date();
+      if (now < current.startAt || now >= current.endAt) {
+        return { error: "OUTSIDE_SCHEDULE" as const };
+      }
       const ruleSetBeforeLock = await tx.electionRuleSet.findUnique({
         where: { electionId },
         select: { id: true, version: true, isLocked: true }
@@ -330,6 +334,9 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
       where: { id: electionId },
       data: {
         status: parsed.data.status,
+        ...(parsed.data.status !== current.status
+          ? { statusChangeSource: "ADMIN", statusChangedAt: new Date() }
+          : {}),
         ...(parsed.data.status === "OPEN" && current.status !== "OPEN"
           ? { eligibleVoterCountSnapshot: current._count.eligibilities }
           : {})
@@ -343,6 +350,7 @@ router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
     if (election.error === "CLOSED_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da dong khong the mo lai." });
     if (election.error === "OPEN_LOCKED") return res.status(409).json({ message: "Cuoc bau cu da mo; chi duoc phep dong, khong the quay lai trang thai truoc khi mo." });
     if (election.error === "NOT_OPEN") return res.status(409).json({ message: "Chi co the dong cuoc bau cu sau khi da mo." });
+    if (election.error === "OUTSIDE_SCHEDULE") return res.status(409).json({ message: "Chi co the mo cuoc bau cu trong khoang thoi gian da thiet lap." });
     if (election.error === "RULES_FAILED") {
       return res.status(409).json({
         message: "Khong the mo cuoc bau cu vi co luat dong chua duoc dap ung.",
