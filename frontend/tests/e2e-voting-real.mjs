@@ -222,8 +222,8 @@ try {
   await adminElectionRow.getByRole("button", { name: "Quản lý", exact: true }).click();
   const electionManagementDialog = adminPage.getByRole("dialog", { name: "Quản lý cuộc bầu cử" });
   await electionManagementDialog.waitFor({ state: "visible" });
-  const editedStartAt = new Date(Date.now() - 30 * 60_000);
-  const editedEndAt = new Date(Date.now() + 3 * 60 * 60_000);
+  const editedStartAt = new Date(Math.floor((Date.now() - 30 * 60_000) / 60_000) * 60_000);
+  const editedEndAt = new Date(Math.floor((Date.now() + 3 * 60 * 60_000) / 60_000) * 60_000);
   await electionManagementDialog.getByLabel("Tên cuộc bầu cử").fill("Browser E2E Admin Edited Election");
   await electionManagementDialog.getByLabel("Mô tả").fill("Đã kiểm thử cập nhật đầy đủ thông tin cuộc bầu cử.");
   await electionManagementDialog.getByLabel("Thời gian bắt đầu").fill(toLocalInputValue(editedStartAt));
