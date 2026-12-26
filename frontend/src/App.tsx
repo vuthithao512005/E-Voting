@@ -1429,14 +1429,6 @@ function App() {
             timeLabel: "Thời điểm bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
           }];
         }
-        if (election.status === "SCHEDULED" && startAt > clockNow) {
-          return [{
-            id: election.id, title: election.title,
-            message: "Cuộc bầu cử đã được lên lịch và sẽ tự động mở khi đến giờ nếu các điều kiện Rules đạt.",
-            kind: "upcoming", label: "Sắp diễn ra", priority: 1, time: startAt,
-            timeLabel: "Bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
-          }];
-        }
         return [];
       }
 
@@ -1458,14 +1450,6 @@ function App() {
           label: status?.hasVoted && !isAdmin ? "Đã tham gia" : "Đang mở",
           priority: 0, time: endAt,
           timeLabel: "Hạn cuối " + new Date(endAt).toLocaleString("vi-VN")
-        }];
-      }
-      if ((election.status === "SCHEDULED" || election.status === "DRAFT") && startAt > clockNow) {
-        return [{
-          id: election.id, title: election.title,
-          message: isAdmin ? "Cuộc bầu cử đã được lên lịch và sẽ tự động mở khi đến giờ nếu các điều kiện Rules đạt." : "Cuộc bầu cử sắp diễn ra. Bạn có thể xem trước thông tin.",
-          kind: "upcoming", label: "Sắp diễn ra", priority: 1, time: startAt,
-          timeLabel: "Bắt đầu " + new Date(startAt).toLocaleString("vi-VN")
         }];
       }
       if (isAdmin && election.status === "SCHEDULED" && startAt <= clockNow && endAt > clockNow) {
@@ -1514,10 +1498,7 @@ function App() {
         !(item.kind === "upcoming" && ruleNotifications.some(ruleItem => ruleItem.id === item.id))
       ),
       ...ruleNotifications
-    ].sort((a: any, b: any) => {
-      if (isAdmin && a.priority !== b.priority) return a.priority - b.priority;
-      return b.time - a.time;
-    });
+    ].sort((a: any, b: any) => b.time - a.time);
     const unreadNotificationCount = notificationItems.filter((item: any) => !readNotificationKeys.includes(`${item.id}:${item.kind}`)).length;
 
     return (
