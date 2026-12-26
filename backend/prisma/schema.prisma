@@ -109,7 +109,7 @@ model Election {
   ballots        Ballot[]
   ruleSet        ElectionRuleSet?
   ruleExecutions RuleExecution[]
-  auditAnchor    ElectionAuditAnchor?
+  auditAnchors   ElectionAuditAnchor[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
@@ -282,7 +282,7 @@ model RuleExecution {
 
 model ElectionAuditAnchor {
   id                        String            @id @default(uuid()) @db.Uuid
-  electionId                String            @unique @db.Uuid
+  electionId                String            @db.Uuid
   electionRef               String            @unique @db.VarChar(66)
   commitment                String            @db.VarChar(66)
   snapshotVersion           Int               @default(1)
@@ -300,5 +300,6 @@ model ElectionAuditAnchor {
   updatedAt                 DateTime          @updatedAt
   election                  Election          @relation(fields: [electionId], references: [id], onDelete: Cascade)
 
+  @@index([electionId, createdAt])
   @@index([status, updatedAt])
 }
