@@ -627,8 +627,6 @@ Bộ kiểm thử `backend/tests/graceful-shutdown.test.ts` xác minh: worker n�
 | ADMIN-NOTI-01 | Worker tự mở/tự đóng cuộc bầu cử | Admin nhận thông báo tự động có nguồn SCHEDULE và thời điểm chính xác | Chờ CI |
 | ADMIN-NOTI-02 | Admin tự chuyển trạng thái hoặc chỉ sửa thông tin | Không bị gắn nhãn thông báo “tự động” | Chờ CI |
 | ADMIN-NOTI-03 | Cuộc bầu cử DRAFT | Không xuất hiện trong thông báo Admin | Có Browser E2E hiện hữu |\n| ADMIN-NOTI-04 | SCHEDULED đã đến giờ nhưng Rules chưa đạt | Hiển thị cảnh báo “Chờ mở” để Admin kiểm tra Rules | Chờ CI |\n| ADMIN-NOTI-05 | SCHEDULED đã qua cả startAt và endAt trước khi worker xử lý | Hiển thị thông báo quá hạn, không gọi nhầm là đã tự đóng sau khi mở | Chờ CI |
-| ADMIN-EDIT-01 | Sửa tên, mô tả, loại, thời gian bắt đầu và kết thúc của cuộc bầu cử DRAFT/SCHEDULED | PATCH trả HTTP 200 và dữ liệu sau lưu khớp form | Browser E2E mở rộng; chờ CI |
-| ADMIN-EDIT-02 | Sửa cuộc bầu cử OPEN/CLOSED hoặc đã có phiếu | API từ chối HTTP 409; không thay đổi dữ liệu | Có kiểm tra khóa hiện hữu; cần xác nhận CI |\n| ADMIN-EDIT-DIAG-01 | PATCH trả HTTP 500 ở môi trường phát triển | Giao diện hiển thị detail do Backend trả về; đối chiếu log `[API_ERROR]`, `DATABASE_URL` và migration đã áp dụng | Chờ CI và kiểm tra đúng môi trường |
 
 ### Kiểm tra Lint
 
