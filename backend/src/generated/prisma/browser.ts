@@ -87,3 +87,8 @@ export type RuleVersion = Prisma.RuleVersionModel
  * 
  */
 export type RuleExecution = Prisma.RuleExecutionModel
+/**
+ * Model ElectionAuditAnchor
+ * 
+ */
+export type ElectionAuditAnchor = Prisma.ElectionAuditAnchorModel

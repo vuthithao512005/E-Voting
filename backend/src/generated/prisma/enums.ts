@@ -27,6 +27,18 @@ export const ElectionStatus = {
 export type ElectionStatus = (typeof ElectionStatus)[keyof typeof ElectionStatus]
 
 
+export const ElectionType = {
+  CLASS: 'CLASS',
+  YOUTH_UNION: 'YOUTH_UNION',
+  STUDENT_ASSOCIATION: 'STUDENT_ASSOCIATION',
+  UNIVERSITY: 'UNIVERSITY',
+  CLUB: 'CLUB',
+  OTHER: 'OTHER'
+} as const
+
+export type ElectionType = (typeof ElectionType)[keyof typeof ElectionType]
+
+
 export const RulePhase = {
   BEFORE_ELECTION_OPEN: 'BEFORE_ELECTION_OPEN',
   BEFORE_RESULT_PUBLICATION: 'BEFORE_RESULT_PUBLICATION'
@@ -57,3 +69,20 @@ export const RuleGroupOperator = {
 } as const
 
 export type RuleGroupOperator = (typeof RuleGroupOperator)[keyof typeof RuleGroupOperator]
+
+
+export const RuleScope = {
+  GLOBAL: 'GLOBAL',
+  GROUP_ONLY: 'GROUP_ONLY'
+} as const
+
+export type RuleScope = (typeof RuleScope)[keyof typeof RuleScope]
+
+
+export const AuditAnchorStatus = {
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  FAILED: 'FAILED'
+} as const
+
+export type AuditAnchorStatus = (typeof AuditAnchorStatus)[keyof typeof AuditAnchorStatus]

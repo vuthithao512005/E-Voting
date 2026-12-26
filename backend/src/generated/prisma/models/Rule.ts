@@ -32,6 +32,8 @@ export type RuleMinAggregateOutputType = {
   phase: $Enums.RulePhase | null
   failureMessage: string | null
   isActive: boolean | null
+  scope: $Enums.RuleScope | null
+  deletedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -44,6 +46,8 @@ export type RuleMaxAggregateOutputType = {
   phase: $Enums.RulePhase | null
   failureMessage: string | null
   isActive: boolean | null
+  scope: $Enums.RuleScope | null
+  deletedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -56,6 +60,8 @@ export type RuleCountAggregateOutputType = {
   phase: number
   failureMessage: number
   isActive: number
+  scope: number
+  deletedAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -70,6 +76,8 @@ export type RuleMinAggregateInputType = {
   phase?: true
   failureMessage?: true
   isActive?: true
+  scope?: true
+  deletedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -82,6 +90,8 @@ export type RuleMaxAggregateInputType = {
   phase?: true
   failureMessage?: true
   isActive?: true
+  scope?: true
+  deletedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -94,6 +104,8 @@ export type RuleCountAggregateInputType = {
   phase?: true
   failureMessage?: true
   isActive?: true
+  scope?: true
+  deletedAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -179,6 +191,8 @@ export type RuleGroupByOutputType = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive: boolean
+  scope: $Enums.RuleScope
+  deletedAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: RuleCountAggregateOutputType | null
@@ -212,6 +226,8 @@ export type RuleWhereInput = {
   phase?: Prisma.EnumRulePhaseFilter<"Rule"> | $Enums.RulePhase
   failureMessage?: Prisma.StringFilter<"Rule"> | string
   isActive?: Prisma.BoolFilter<"Rule"> | boolean
+  scope?: Prisma.EnumRuleScopeFilter<"Rule"> | $Enums.RuleScope
+  deletedAt?: Prisma.DateTimeNullableFilter<"Rule"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Rule"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Rule"> | Date | string
   conditions?: Prisma.RuleConditionListRelationFilter
@@ -227,6 +243,8 @@ export type RuleOrderByWithRelationInput = {
   phase?: Prisma.SortOrder
   failureMessage?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   conditions?: Prisma.RuleConditionOrderByRelationAggregateInput
@@ -245,6 +263,8 @@ export type RuleWhereUniqueInput = Prisma.AtLeast<{
   phase?: Prisma.EnumRulePhaseFilter<"Rule"> | $Enums.RulePhase
   failureMessage?: Prisma.StringFilter<"Rule"> | string
   isActive?: Prisma.BoolFilter<"Rule"> | boolean
+  scope?: Prisma.EnumRuleScopeFilter<"Rule"> | $Enums.RuleScope
+  deletedAt?: Prisma.DateTimeNullableFilter<"Rule"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Rule"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Rule"> | Date | string
   conditions?: Prisma.RuleConditionListRelationFilter
@@ -260,6 +280,8 @@ export type RuleOrderByWithAggregationInput = {
   phase?: Prisma.SortOrder
   failureMessage?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.RuleCountOrderByAggregateInput
@@ -278,6 +300,8 @@ export type RuleScalarWhereWithAggregatesInput = {
   phase?: Prisma.EnumRulePhaseWithAggregatesFilter<"Rule"> | $Enums.RulePhase
   failureMessage?: Prisma.StringWithAggregatesFilter<"Rule"> | string
   isActive?: Prisma.BoolWithAggregatesFilter<"Rule"> | boolean
+  scope?: Prisma.EnumRuleScopeWithAggregatesFilter<"Rule"> | $Enums.RuleScope
+  deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Rule"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Rule"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Rule"> | Date | string
 }
@@ -290,6 +314,8 @@ export type RuleCreateInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   conditions?: Prisma.RuleConditionCreateNestedManyWithoutRuleInput
@@ -305,6 +331,8 @@ export type RuleUncheckedCreateInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   conditions?: Prisma.RuleConditionUncheckedCreateNestedManyWithoutRuleInput
@@ -320,6 +348,8 @@ export type RuleUpdateInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   conditions?: Prisma.RuleConditionUpdateManyWithoutRuleNestedInput
@@ -335,6 +365,8 @@ export type RuleUncheckedUpdateInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   conditions?: Prisma.RuleConditionUncheckedUpdateManyWithoutRuleNestedInput
@@ -350,6 +382,8 @@ export type RuleCreateManyInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -362,6 +396,8 @@ export type RuleUpdateManyMutationInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -374,6 +410,8 @@ export type RuleUncheckedUpdateManyInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -386,6 +424,8 @@ export type RuleCountOrderByAggregateInput = {
   phase?: Prisma.SortOrder
   failureMessage?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -398,6 +438,8 @@ export type RuleMaxOrderByAggregateInput = {
   phase?: Prisma.SortOrder
   failureMessage?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -410,6 +452,8 @@ export type RuleMinOrderByAggregateInput = {
   phase?: Prisma.SortOrder
   failureMessage?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -430,6 +474,10 @@ export type EnumRulePhaseFieldUpdateOperationsInput = {
 
 export type BoolFieldUpdateOperationsInput = {
   set?: boolean
+}
+
+export type EnumRuleScopeFieldUpdateOperationsInput = {
+  set?: $Enums.RuleScope
 }
 
 export type RuleCreateNestedOneWithoutConditionsInput = {
@@ -486,6 +534,8 @@ export type RuleCreateWithoutConditionsInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   groupItems?: Prisma.RuleGroupItemCreateNestedManyWithoutRuleInput
@@ -500,6 +550,8 @@ export type RuleUncheckedCreateWithoutConditionsInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   groupItems?: Prisma.RuleGroupItemUncheckedCreateNestedManyWithoutRuleInput
@@ -530,6 +582,8 @@ export type RuleUpdateWithoutConditionsInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   groupItems?: Prisma.RuleGroupItemUpdateManyWithoutRuleNestedInput
@@ -544,6 +598,8 @@ export type RuleUncheckedUpdateWithoutConditionsInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   groupItems?: Prisma.RuleGroupItemUncheckedUpdateManyWithoutRuleNestedInput
@@ -558,6 +614,8 @@ export type RuleCreateWithoutGroupItemsInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   conditions?: Prisma.RuleConditionCreateNestedManyWithoutRuleInput
@@ -572,6 +630,8 @@ export type RuleUncheckedCreateWithoutGroupItemsInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   conditions?: Prisma.RuleConditionUncheckedCreateNestedManyWithoutRuleInput
@@ -602,6 +662,8 @@ export type RuleUpdateWithoutGroupItemsInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   conditions?: Prisma.RuleConditionUpdateManyWithoutRuleNestedInput
@@ -616,6 +678,8 @@ export type RuleUncheckedUpdateWithoutGroupItemsInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   conditions?: Prisma.RuleConditionUncheckedUpdateManyWithoutRuleNestedInput
@@ -630,6 +694,8 @@ export type RuleCreateWithoutExecutionsInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   conditions?: Prisma.RuleConditionCreateNestedManyWithoutRuleInput
@@ -644,6 +710,8 @@ export type RuleUncheckedCreateWithoutExecutionsInput = {
   phase: $Enums.RulePhase
   failureMessage: string
   isActive?: boolean
+  scope?: $Enums.RuleScope
+  deletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   conditions?: Prisma.RuleConditionUncheckedCreateNestedManyWithoutRuleInput
@@ -674,6 +742,8 @@ export type RuleUpdateWithoutExecutionsInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   conditions?: Prisma.RuleConditionUpdateManyWithoutRuleNestedInput
@@ -688,6 +758,8 @@ export type RuleUncheckedUpdateWithoutExecutionsInput = {
   phase?: Prisma.EnumRulePhaseFieldUpdateOperationsInput | $Enums.RulePhase
   failureMessage?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scope?: Prisma.EnumRuleScopeFieldUpdateOperationsInput | $Enums.RuleScope
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   conditions?: Prisma.RuleConditionUncheckedUpdateManyWithoutRuleNestedInput
@@ -751,6 +823,8 @@ export type RuleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   phase?: boolean
   failureMessage?: boolean
   isActive?: boolean
+  scope?: boolean
+  deletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   conditions?: boolean | Prisma.Rule$conditionsArgs<ExtArgs>
@@ -767,6 +841,8 @@ export type RuleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   phase?: boolean
   failureMessage?: boolean
   isActive?: boolean
+  scope?: boolean
+  deletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["rule"]>
@@ -779,6 +855,8 @@ export type RuleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   phase?: boolean
   failureMessage?: boolean
   isActive?: boolean
+  scope?: boolean
+  deletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["rule"]>
@@ -791,11 +869,13 @@ export type RuleSelectScalar = {
   phase?: boolean
   failureMessage?: boolean
   isActive?: boolean
+  scope?: boolean
+  deletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type RuleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "description" | "phase" | "failureMessage" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["rule"]>
+export type RuleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "description" | "phase" | "failureMessage" | "isActive" | "scope" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["rule"]>
 export type RuleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   conditions?: boolean | Prisma.Rule$conditionsArgs<ExtArgs>
   groupItems?: boolean | Prisma.Rule$groupItemsArgs<ExtArgs>
@@ -820,6 +900,8 @@ export type $RulePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     phase: $Enums.RulePhase
     failureMessage: string
     isActive: boolean
+    scope: $Enums.RuleScope
+    deletedAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["rule"]>
@@ -1255,6 +1337,8 @@ export interface RuleFieldRefs {
   readonly phase: Prisma.FieldRef<"Rule", 'RulePhase'>
   readonly failureMessage: Prisma.FieldRef<"Rule", 'String'>
   readonly isActive: Prisma.FieldRef<"Rule", 'Boolean'>
+  readonly scope: Prisma.FieldRef<"Rule", 'RuleScope'>
+  readonly deletedAt: Prisma.FieldRef<"Rule", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Rule", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Rule", 'DateTime'>
 }

@@ -410,7 +410,8 @@ export const ModelName = {
   RuleGroupItem: 'RuleGroupItem',
   ElectionRuleSet: 'ElectionRuleSet',
   RuleVersion: 'RuleVersion',
-  RuleExecution: 'RuleExecution'
+  RuleExecution: 'RuleExecution',
+  ElectionAuditAnchor: 'ElectionAuditAnchor'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -426,7 +427,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "student" | "class" | "election" | "candidate" | "eligibility" | "voteParticipation" | "ballot" | "rule" | "ruleCondition" | "ruleGroup" | "ruleGroupItem" | "electionRuleSet" | "ruleVersion" | "ruleExecution"
+    modelProps: "student" | "class" | "election" | "candidate" | "eligibility" | "voteParticipation" | "ballot" | "rule" | "ruleCondition" | "ruleGroup" | "ruleGroupItem" | "electionRuleSet" | "ruleVersion" | "ruleExecution" | "electionAuditAnchor"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1466,6 +1467,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ElectionAuditAnchor: {
+      payload: Prisma.$ElectionAuditAnchorPayload<ExtArgs>
+      fields: Prisma.ElectionAuditAnchorFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ElectionAuditAnchorFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ElectionAuditAnchorFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>
+        }
+        findFirst: {
+          args: Prisma.ElectionAuditAnchorFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ElectionAuditAnchorFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>
+        }
+        findMany: {
+          args: Prisma.ElectionAuditAnchorFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>[]
+        }
+        create: {
+          args: Prisma.ElectionAuditAnchorCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>
+        }
+        createMany: {
+          args: Prisma.ElectionAuditAnchorCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ElectionAuditAnchorCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>[]
+        }
+        delete: {
+          args: Prisma.ElectionAuditAnchorDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>
+        }
+        update: {
+          args: Prisma.ElectionAuditAnchorUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>
+        }
+        deleteMany: {
+          args: Prisma.ElectionAuditAnchorDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ElectionAuditAnchorUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ElectionAuditAnchorUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>[]
+        }
+        upsert: {
+          args: Prisma.ElectionAuditAnchorUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ElectionAuditAnchorPayload>
+        }
+        aggregate: {
+          args: Prisma.ElectionAuditAnchorAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateElectionAuditAnchor>
+        }
+        groupBy: {
+          args: Prisma.ElectionAuditAnchorGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ElectionAuditAnchorGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ElectionAuditAnchorCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ElectionAuditAnchorCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1535,9 +1610,13 @@ export const ElectionScalarFieldEnum = {
   id: 'id',
   title: 'title',
   description: 'description',
+  electionType: 'electionType',
   startAt: 'startAt',
   endAt: 'endAt',
   status: 'status',
+  statusChangeSource: 'statusChangeSource',
+  statusChangedAt: 'statusChangedAt',
+  eligibleVoterCountSnapshot: 'eligibleVoterCountSnapshot',
   createdById: 'createdById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1596,6 +1675,8 @@ export const RuleScalarFieldEnum = {
   phase: 'phase',
   failureMessage: 'failureMessage',
   isActive: 'isActive',
+  scope: 'scope',
+  deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1677,6 +1758,29 @@ export const RuleExecutionScalarFieldEnum = {
 } as const
 
 export type RuleExecutionScalarFieldEnum = (typeof RuleExecutionScalarFieldEnum)[keyof typeof RuleExecutionScalarFieldEnum]
+
+
+export const ElectionAuditAnchorScalarFieldEnum = {
+  id: 'id',
+  electionId: 'electionId',
+  electionRef: 'electionRef',
+  commitment: 'commitment',
+  snapshotVersion: 'snapshotVersion',
+  chainId: 'chainId',
+  contractAddress: 'contractAddress',
+  contractCodeHash: 'contractCodeHash',
+  transactionHash: 'transactionHash',
+  blockNumber: 'blockNumber',
+  blockHash: 'blockHash',
+  status: 'status',
+  encryptedVerificationData: 'encryptedVerificationData',
+  errorMessage: 'errorMessage',
+  confirmedAt: 'confirmedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ElectionAuditAnchorScalarFieldEnum = (typeof ElectionAuditAnchorScalarFieldEnum)[keyof typeof ElectionAuditAnchorScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1768,6 +1872,20 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'ElectionType'
+ */
+export type EnumElectionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ElectionType'>
+    
+
+
+/**
+ * Reference to a field of type 'ElectionType[]'
+ */
+export type ListEnumElectionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ElectionType[]'>
+    
+
+
+/**
  * Reference to a field of type 'ElectionStatus'
  */
 export type EnumElectionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ElectionStatus'>
@@ -1778,6 +1896,20 @@ export type EnumElectionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
  * Reference to a field of type 'ElectionStatus[]'
  */
 export type ListEnumElectionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ElectionStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Int'
+ */
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
     
 
 
@@ -1799,6 +1931,20 @@ export type ListEnumRulePhaseFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
+ * Reference to a field of type 'RuleScope'
+ */
+export type EnumRuleScopeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RuleScope'>
+    
+
+
+/**
+ * Reference to a field of type 'RuleScope[]'
+ */
+export type ListEnumRuleScopeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RuleScope[]'>
     
 
 
@@ -1831,20 +1977,6 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
 
 
 /**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
-    
-
-
-/**
  * Reference to a field of type 'RuleGroupOperator'
  */
 export type EnumRuleGroupOperatorFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RuleGroupOperator'>
@@ -1855,6 +1987,34 @@ export type EnumRuleGroupOperatorFieldRefInput<$PrismaModel> = FieldRefInputType
  * Reference to a field of type 'RuleGroupOperator[]'
  */
 export type ListEnumRuleGroupOperatorFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RuleGroupOperator[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AuditAnchorStatus'
+ */
+export type EnumAuditAnchorStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AuditAnchorStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'AuditAnchorStatus[]'
+ */
+export type ListEnumAuditAnchorStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AuditAnchorStatus[]'>
     
 
 
@@ -2036,6 +2196,7 @@ export type GlobalOmitConfig = {
   electionRuleSet?: Prisma.ElectionRuleSetOmit
   ruleVersion?: Prisma.RuleVersionOmit
   ruleExecution?: Prisma.RuleExecutionOmit
+  electionAuditAnchor?: Prisma.ElectionAuditAnchorOmit
 }
 
 /* Types for Logging */

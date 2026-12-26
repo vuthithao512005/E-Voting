@@ -593,10 +593,6 @@ export type ElectionRuleSetUncheckedUpdateManyWithoutResultGroupNestedInput = {
   deleteMany?: Prisma.ElectionRuleSetScalarWhereInput | Prisma.ElectionRuleSetScalarWhereInput[]
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type ElectionRuleSetCreateNestedOneWithoutVersionsInput = {
   create?: Prisma.XOR<Prisma.ElectionRuleSetCreateWithoutVersionsInput, Prisma.ElectionRuleSetUncheckedCreateWithoutVersionsInput>
   connectOrCreate?: Prisma.ElectionRuleSetCreateOrConnectWithoutVersionsInput

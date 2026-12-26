@@ -64,7 +64,8 @@ export const ModelName = {
   RuleGroupItem: 'RuleGroupItem',
   ElectionRuleSet: 'ElectionRuleSet',
   RuleVersion: 'RuleVersion',
-  RuleExecution: 'RuleExecution'
+  RuleExecution: 'RuleExecution',
+  ElectionAuditAnchor: 'ElectionAuditAnchor'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -113,9 +114,13 @@ export const ElectionScalarFieldEnum = {
   id: 'id',
   title: 'title',
   description: 'description',
+  electionType: 'electionType',
   startAt: 'startAt',
   endAt: 'endAt',
   status: 'status',
+  statusChangeSource: 'statusChangeSource',
+  statusChangedAt: 'statusChangedAt',
+  eligibleVoterCountSnapshot: 'eligibleVoterCountSnapshot',
   createdById: 'createdById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -174,6 +179,8 @@ export const RuleScalarFieldEnum = {
   phase: 'phase',
   failureMessage: 'failureMessage',
   isActive: 'isActive',
+  scope: 'scope',
+  deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -255,6 +262,29 @@ export const RuleExecutionScalarFieldEnum = {
 } as const
 
 export type RuleExecutionScalarFieldEnum = (typeof RuleExecutionScalarFieldEnum)[keyof typeof RuleExecutionScalarFieldEnum]
+
+
+export const ElectionAuditAnchorScalarFieldEnum = {
+  id: 'id',
+  electionId: 'electionId',
+  electionRef: 'electionRef',
+  commitment: 'commitment',
+  snapshotVersion: 'snapshotVersion',
+  chainId: 'chainId',
+  contractAddress: 'contractAddress',
+  contractCodeHash: 'contractCodeHash',
+  transactionHash: 'transactionHash',
+  blockNumber: 'blockNumber',
+  blockHash: 'blockHash',
+  status: 'status',
+  encryptedVerificationData: 'encryptedVerificationData',
+  errorMessage: 'errorMessage',
+  confirmedAt: 'confirmedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ElectionAuditAnchorScalarFieldEnum = (typeof ElectionAuditAnchorScalarFieldEnum)[keyof typeof ElectionAuditAnchorScalarFieldEnum]
 
 
 export const SortOrder = {
