@@ -360,7 +360,7 @@ export async function evaluateElectionRules(
     // Worker và API mở thủ công đều khóa hàng Election trước khi đánh giá.
     const contextSnapshot = JSON.parse(JSON.stringify(context)) as Record<string, unknown>;
     const existingExecutions = await db.ruleExecution.findMany({
-      where: { electionId, phase, context: { equals: contextSnapshot } },
+      where: { electionId, ruleSetId: ruleSet?.id || null, phase, context: { equals: contextSnapshot } },
       select: { ruleId: true, passed: true, message: true }
     });
     const existingKeys = new Set(existingExecutions.map((item: { ruleId: string | null; passed: boolean; message: string }) =>
