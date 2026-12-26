@@ -611,7 +611,7 @@ Bộ kiểm thử `backend/tests/graceful-shutdown.test.ts` xác minh: worker n�
 
 ## Checklist — Ổn định polling, Rules và trạng thái cuộc bầu cử (26/12/2026)
 
-**Trạng thái:** Đã bổ sung kiểm thử tự động cho khử trùng lịch sử Rules và mở rộng Browser E2E cho cập nhật thông tin cuộc bầu cử/chặn mở sớm. Các kịch bản còn lại cần CI xác nhận; kiểm thử trên database máy cá nhân chưa thực hiện.
+**Trạng thái:** Đã bổ sung unit test cho khử trùng lịch sử Rules và Browser E2E cho thao tác mở cuộc bầu cử/chặn mở sớm. Các kịch bản còn lại cần CI xác nhận; kiểm thử trên database máy cá nhân chưa thực hiện.
 
 | ID | Kịch bản | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|
@@ -626,7 +626,9 @@ Bộ kiểm thử `backend/tests/graceful-shutdown.test.ts` xác minh: worker n�
 | ELECTION-STATUS-04 | Worker xử lý OPEN sau `endAt` | Tự động đóng; ghi nguồn SCHEDULE và thời điểm chuyển trạng thái | Chờ CI |
 | ADMIN-NOTI-01 | Worker tự mở/tự đóng cuộc bầu cử | Admin nhận thông báo tự động có nguồn SCHEDULE và thời điểm chính xác | Chờ CI |
 | ADMIN-NOTI-02 | Admin tự chuyển trạng thái hoặc chỉ sửa thông tin | Không bị gắn nhãn thông báo “tự động” | Chờ CI |
-| ADMIN-NOTI-03 | Cuộc bầu cử DRAFT | Không xuất hiện trong thông báo Admin | Có Browser E2E hiện hữu |\n| ADMIN-NOTI-04 | SCHEDULED đã đến giờ nhưng Rules chưa đạt | Hiển thị cảnh báo “Chờ mở” để Admin kiểm tra Rules | Chờ CI |\n| ADMIN-NOTI-05 | SCHEDULED đã qua cả startAt và endAt trước khi worker xử lý | Hiển thị thông báo quá hạn, không gọi nhầm là đã tự đóng sau khi mở | Chờ CI |
+| ADMIN-NOTI-03 | Cuộc bầu cử DRAFT | Không xuất hiện trong thông báo Admin | Có Browser E2E hiện hữu 
+| ADMIN-NOTI-04 | SCHEDULED đã đến giờ nhưng Rules chưa đạt | Hiển thị cảnh báo “Chờ mở” để Admin kiểm tra Rules | Chờ CI 
+| ADMIN-NOTI-05 | SCHEDULED đã qua cả startAt và endAt trước khi worker xử lý | Hiển thị thông báo quá hạn, không gọi nhầm là đã tự đóng sau khi mở | Chờ CI |
 
 ### Kiểm tra Lint
 
