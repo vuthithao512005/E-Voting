@@ -246,7 +246,7 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không tải được danh sách cuộc bầu cử.");
-      if (requestId === electionListRequestId.current && !controller.signal.aborted) {
+      if (requestId === electionListRequestId.current && !controller.signal.aborted && sessionStorage.getItem("evoting_token") === token) {
         const rows = Array.isArray(data.data) ? data.data : [];
         if (user?.role === "STUDENT") {
           setVoteStatuses(Object.fromEntries(rows.map((election: any) => [
