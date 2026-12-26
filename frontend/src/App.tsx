@@ -1563,7 +1563,7 @@ function App() {
 
               {actionMessage && <div className="alert-success">{actionMessage}</div>}
               {actionError && <div className="alert-error">{actionError}</div>}
-              {scheduleRuleCheckNotice && !scheduleRuleCheckNotice.result.passed && (
+              {activeSection === "Cuộc bầu cử" && isAdmin && scheduleRuleCheckNotice && !scheduleRuleCheckNotice.result.passed && (
                 <div className="alert-error" role="alert">
                   <strong>{elections.find(item => item.id === scheduleRuleCheckNotice.electionId)?.title || "Cuộc bầu cử"} chưa đạt điều kiện mở theo Rules.</strong>
                   <ul>{(scheduleRuleCheckNotice.result.failures || scheduleRuleCheckNotice.result.evaluations?.filter((item: any) => !item.passed).map((item: any) => `${item.code || item.name || item.ruleCode || item.ruleName || "Luật"}: ${item.message}`) || []).map((message: string, index: number) => <li key={index}>{message}</li>)}</ul>
