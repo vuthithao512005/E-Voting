@@ -837,7 +837,7 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
     });
     assert.equal(closeDraftResponse.status, 409);
 
-    // A GLOBAL rule must apply even when this election has no rule group or rule set.
+    // A GLOBAL rule must apply even when this election has no custom rule group or rule version.
     const globalRuleElection = await prisma.election.create({
       data: {
         title: "Global Rule Integration " + suffix,
@@ -874,7 +874,7 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       prisma.ruleExecution.findMany({ where: { electionId: globalRuleElection.id } })
     ]);
     assert.equal(globalBlockedElection.status, "DRAFT");
-    assert.equal(globalRuleSet, null);
+    assert.ok(globalRuleSet, "Election creation provisions its default RuleSet.");
     assert.equal(globalVersionCount, 0);
     assert.ok(globalExecutions.some(item => item.ruleId === globalOpeningRule.id && !item.passed));
 
