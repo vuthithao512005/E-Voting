@@ -5,6 +5,9 @@ const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replac
 
 type AuditStatus = "PENDING" | "CONFIRMED" | "FAILED";
 type AuditAnchor = {
+  id?: string;
+  createdAt?: string;
+  errorMessage?: string | null;
   status: AuditStatus;
   electionRef: string;
   commitment: string;
@@ -39,6 +42,7 @@ const statusLabels: Record<AuditStatus, string> = {
 
 export default function ElectionAuditPanel({ token, electionId, electionTitle }: Props) {
   const [anchor, setAnchor] = useState<AuditAnchor | null>(null);
+  const [history, setHistory] = useState<AuditAnchor[]>([]);
   const refreshRequestId = useRef(0);
   const currentElectionId = useRef(electionId);
   const [loading, setLoading] = useState(false);
@@ -58,6 +62,12 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
         headers: { Authorization: "Bearer " + token }
       });
       if (requestId !== refreshRequestId.current || currentElectionId.current !== requestedElectionId) return;
+      const historyResponse = await fetch(API_URL + "/api/elections/" + electionId + "/audit-anchors", {
+        headers: { Authorization: "Bearer " + token }
+      });
+      if (requestId !== refreshRequestId.current || currentElectionId.current !== requestedElectionId) return;
+      const historyData = await historyResponse.json().catch(() => ({}));
+      if (historyResponse.ok && Array.isArray(historyData.data)) setHistory(historyData.data as AuditAnchor[]);
       if (response.status === 404) {
         setAnchor(null);
         return;
@@ -78,6 +88,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
     currentElectionId.current = electionId;
     refreshRequestId.current += 1;
     setAnchor(null);
+    setHistory([]);
     setVerification(null);
     setMessage("");
     void refresh();
@@ -135,6 +146,18 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
       {status && <span className={"audit-status-pill audit-status-" + status.toLowerCase()}>{statusLabel}</span>}
     </div>
     <div className="audit-election-name">{electionTitle}</div>
+    {history.length > 0 && <div className="audit-history">
+      <strong>Lịch sử neo kiểm toán ({history.length})</strong>
+      {history.map((item, index) => <div className="audit-history-item" key={item.id || item.electionRef + "-" + index}>
+        <div className="audit-history-heading">
+          <b>{"Chain " + item.chainId}</b>
+          <span className={"audit-status-pill audit-status-" + item.status.toLowerCase()}>{statusLabels[item.status]}</span>
+        </div>
+        <small>{item.contractAddress}</small>
+        <small>{item.transactionHash || "Chưa có transaction hash"}</small>
+        <small>{item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : ""}</small>
+      </div>)}
+    </div>}
     {message && <div className="alert-success audit-alert">{message}</div>}
     {error && <div className="alert-error audit-alert">{error}</div>}
 
