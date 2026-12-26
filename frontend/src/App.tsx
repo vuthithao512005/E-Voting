@@ -1492,10 +1492,15 @@ function App() {
         timeLabel: "Kiểm tra lúc " + (Number.isFinite(latestTime) ? new Date(latestTime).toLocaleString("vi-VN") : "vừa xong")
       };
     });
-    const notificationItems = [...statusNotificationItems, ...ruleNotifications].sort((a: any, b: any) => {
+    const notificationItems = [
+      ...statusNotificationItems.filter((item: any) =>
+        !(item.kind === "upcoming" && ruleNotifications.some(ruleItem => ruleItem.id === item.id))
+      ),
+      ...ruleNotifications
+    ].sort((a: any, b: any) => {
       if (isAdmin && a.priority !== b.priority) return a.priority - b.priority;
       if (isAdmin && a.kind === "closed" && b.kind === "closed") return b.time - a.time;
-      return b.time - a.time;
+      return a.time - b.time;
     }).slice(0, 10);
     const unreadNotificationCount = notificationItems.filter((item: any) => !readNotificationKeys.includes(`${item.id}:${item.kind}`)).length;
 
