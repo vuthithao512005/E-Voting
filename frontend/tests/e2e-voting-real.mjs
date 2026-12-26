@@ -277,6 +277,8 @@ try {
   assert.equal(openElectionResponse.status(), 200, "Admin UI must open the prepared election through the real backend.");
   const openElectionBody = await openElectionResponse.json();
   assert.equal(openElectionBody.data.election.status, "OPEN", "Opening through the Admin UI must update the election status.");
+  assert.equal(openElectionBody.data.election.statusChangeSource, "ADMIN", "A manual opening must be attributed to Admin, not the schedule worker.");
+  assert.ok(openElectionBody.data.election.statusChangedAt, "A status transition must record its timestamp.");
   assert.equal(openElectionBody.data.election.eligibleVoterCountSnapshot, 1, "Opening must return the locked eligible-voter snapshot.");
   await adminElectionRow.getByLabel("Trạng thái").waitFor();
   assert.equal(await adminElectionRow.getByLabel("Trạng thái").inputValue(), "OPEN",
