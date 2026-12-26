@@ -82,6 +82,7 @@ function createMemoryDb() {
     },
     rule: { findMany: async () => [] },
     ruleExecution: {
+      findMany: async ({ where }: { where?: { electionId?: string; ruleSetId?: string; phase?: string; context?: unknown } } = {}) => state.executions.filter(item => (!where?.electionId || item.electionId === where.electionId) && (!where?.ruleSetId || item.ruleSetId === where.ruleSetId) && (!where?.phase || item.phase === where.phase) && (!where?.context || JSON.stringify(item.context) === JSON.stringify(where.context))),
       createMany: async ({ data }: { data: Array<Record<string, unknown>> }) => {
         state.executions.push(...structuredClone(data));
         return { count: data.length };
