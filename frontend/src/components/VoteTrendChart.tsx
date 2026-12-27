@@ -83,7 +83,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
             const last = snapshots[snapshots.length - 1];
             return (
               <g key={candidate.id}>
-                <path d={path} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
+                <path key={`${candidate.id}-${candidate.votes}`} d={path} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
                 {snapshots.map((point, index) => (
                   <circle key={`${candidate.id}-${point.at}-${index}`} cx={x(index)} cy={y(point.votes[candidate.id] ?? 0)} r={index === snapshots.length - 1 ? 6 : 2.5} fill={color} className={`vote-trend-point ${index === snapshots.length - 1 && status === "OPEN" ? "vote-trend-point-live" : ""}`}>
                     {index === snapshots.length - 1 && status === "OPEN" && (previousLastVotes.current[candidate.id] ?? candidate.votes) !== candidate.votes && <animate attributeName="cy" from={y(previousLastVotes.current[candidate.id] ?? candidate.votes)} to={y(candidate.votes)} dur="700ms" fill="freeze" />}
