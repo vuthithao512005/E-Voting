@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, test/real-browser-voting-flow]
   pull_request:
-    branches: [main]
+    branches: [main, fix/audit-recover-anchor-transaction, feature/bieu-do-phieu-bau-cap-nhat-lien-tuc-pr139]
 
 jobs:
   blockchain:
