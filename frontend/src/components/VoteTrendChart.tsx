@@ -30,18 +30,19 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     votes: Object.fromEntries(candidates.map(candidate => [candidate.id, candidate.votes]))
   }];
   const maxVotes = Math.max(1, ...snapshots.flatMap(point => candidates.map(candidate => point.votes[candidate.id] ?? 0)));
-  const chartWidth = 760;
-  const chartHeight = 310;
+  const chartWidth = 900;
+  const chartHeight = 240;
   const left = 48;
-  const right = 16;
-  const top = 18;
-  const bottom = 42;
+  const right = 18;
+  const top = 14;
+  const bottom = 34;
   const plotWidth = chartWidth - left - right;
   const plotHeight = chartHeight - top - bottom;
   const x = (index: number) => left + (snapshots.length <= 1 ? plotWidth : (index / (snapshots.length - 1)) * plotWidth);
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
   const formatTime = (value: string) => new Date(value).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  const gridValues = Array.from({ length: 5 }, (_, index) => Math.ceil(maxVotes * (index / 4)));
+  const gridCount = maxVotes <= 6 ? maxVotes + 1 : 5;
+  const gridValues = Array.from({ length: gridCount }, (_, index) => Math.round(maxVotes * (index / (gridCount - 1))));
   const tickIndexes = Array.from(new Set([0, Math.floor((snapshots.length - 1) / 4), Math.floor((snapshots.length - 1) / 2), Math.floor((3 * (snapshots.length - 1)) / 4), snapshots.length - 1]));
 
   return (
@@ -78,7 +79,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
           <div className="vote-trend-chart-wrap">
             <svg className="vote-trend-svg" viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label="Đường biểu diễn số phiếu tích lũy của từng ứng viên">
               {gridValues.map((value, index) => {
-                const gy = top + plotHeight - (index / 4) * plotHeight;
+                const gy = top + plotHeight - (index / (gridValues.length - 1)) * plotHeight;
                 return (
                   <g key={index}>
                     <line x1={left} x2={chartWidth - right} y1={gy} y2={gy} className="vote-trend-grid" />
