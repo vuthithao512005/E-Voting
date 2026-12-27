@@ -79,7 +79,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
               <g key={candidate.id}>
                 <path key={`${candidate.id}-${candidate.votes}`} d={path} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
                 {snapshots.map((point, index) => (
-                  <circle key={`${candidate.id}-${point.at}-${index}`} cx={x(index)} cy={y(point.votes[candidate.id] ?? 0)} r={index === snapshots.length - 1 ? 6 : 2.5} fill={color} className={`vote-trend-point ${index === snapshots.length - 1 && status === "OPEN" ? "vote-trend-point-live" : ""}`}>
+                  <circle key={`${candidate.id}-${point.at}-${index}-${index === snapshots.length - 1 ? candidate.votes : ""}`} cx={x(index)} cy={y(point.votes[candidate.id] ?? 0)} r={index === snapshots.length - 1 ? 6 : 2.5} fill={color} className={`vote-trend-point ${index === snapshots.length - 1 && status === "OPEN" ? "vote-trend-point-live" : ""}`}>
                     <title>{candidate.fullName}: {point.votes[candidate.id] ?? 0} phiếu · {formatTime(point.at)}</title>
                   </circle>
                 ))}
@@ -95,7 +95,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
           <div className="vote-trend-legend-item" key={candidate.id}>
             <span className="vote-trend-legend-dot" style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />
             <span className="vote-trend-candidate-name">{candidate.fullName}<small>{candidate.candidateCode}</small></span>
-            <strong className="vote-trend-vote-count">{candidate.votes.toLocaleString("vi-VN")} <small>phiếu</small></strong>
+            <strong key={`${candidate.id}-${candidate.votes}`} className="vote-trend-vote-count">{candidate.votes.toLocaleString("vi-VN")} <small>phiếu</small></strong>
             <em>{candidate.percentage}%</em>
           </div>
         ))}
