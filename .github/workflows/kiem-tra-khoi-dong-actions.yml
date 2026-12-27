@@ -8,6 +8,8 @@ on:
   pull_request:
     branches:
       - main
+      - fix/audit-recover-anchor-transaction
+      - feature/bieu-do-phieu-bau-cap-nhat-lien-tuc-pr139
 
 jobs:
   kiem-tra:
