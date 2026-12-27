@@ -1153,7 +1153,7 @@ router.get("/:id/live-results", authenticate, requireAdmin, async (req, res) => 
   });
   return res.json({
     data: {
-      election: { id: election.id, title: election.title, status: election.status, resultDecision: election.resultDecision, resultDecisionAt: election.resultDecisionAt, resultDecidedById: election.resultDecidedById },
+      election: { id: election.id, title: election.title, status: election.status },
       summary: {
         eligibleCount, participationCount, totalVotes: ballotCount,
         turnoutPercentage: eligibleCount > 0 ? Number(((participationCount / eligibleCount) * 100).toFixed(2)) : 0
@@ -1254,7 +1254,7 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
 
   return res.json({
     data: {
-      election: { id: election.id, title: election.title, status: election.status },
+      election: { id: election.id, title: election.title, status: election.status, resultDecision: election.resultDecision, resultDecisionAt: election.resultDecisionAt, resultDecidedById: election.resultDecidedById },
       summary: {
         eligibleCount,
         participationCount,
