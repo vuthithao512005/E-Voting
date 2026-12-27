@@ -227,8 +227,16 @@ export default function RulesManagement({ token, elections }: Props) {
   }, [selectedElectionId, elections]);
 
   useEffect(() => {
-    if (!selectedElectionId) return;
+    if (!selectedElectionId) {
+      setOpenGroupId("");
+      setResultGroupId("");
+      setRulesLocked(false);
+      return;
+    }
     let active = true;
+    setRulesLocked(true);
+    setOpenGroupId("");
+    setResultGroupId("");
     (async () => {
       try {
         const data = await request(`/api/rules/elections/${selectedElectionId}`);
@@ -571,7 +579,7 @@ export default function RulesManagement({ token, elections }: Props) {
       <div className="rules-section-title"><h4>Gắn bộ luật vào cuộc bầu cử</h4><span>Bộ luật được chốt phiên bản khi cuộc bầu cử chuyển sang trạng thái Đang mở.</span></div>
       <form className="rules-form" onSubmit={saveElectionRules}>
         {rulesLocked && <div className="alert-error">Bộ luật đã được khóa theo snapshot khi cuộc bầu cử bắt đầu. Không thể thay đổi cấu hình của cuộc bầu cử này.</div>}
-        <label>Cuộc bầu cử<select disabled={rulesLocked} value={selectedElectionId} onChange={event => setSelectedElectionId(event.target.value)}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(election => <option key={election.id} value={election.id}>{election.title} ({election.status})</option>)}</select></label>
+        <label>Cuộc bầu cử<select value={selectedElectionId} onChange={event => setSelectedElectionId(event.target.value)}><option value="">-- Chọn cuộc bầu cử --</option>{elections.map(election => <option key={election.id} value={election.id}>{election.title} ({election.status})</option>)}</select></label>
         <div className="rules-form-grid">
           <label>Nhóm luật trước khi mở<select disabled={rulesLocked} value={openGroupId} onChange={event => setOpenGroupId(event.target.value)}><option value="">Không áp dụng</option>{availableGroups.filter(group => group.phase === "BEFORE_ELECTION_OPEN").map(group => <option key={group.id} value={group.id}>{group.name} · {group.operator}</option>)}</select></label>
           <label>Nhóm luật trước khi công bố kết quả<select disabled={rulesLocked} value={resultGroupId} onChange={event => setResultGroupId(event.target.value)}><option value="">Không áp dụng</option>{availableGroups.filter(group => group.phase === "BEFORE_RESULT_PUBLICATION").map(group => <option key={group.id} value={group.id}>{group.name} · {group.operator}</option>)}</select></label>
