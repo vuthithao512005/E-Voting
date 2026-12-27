@@ -802,16 +802,6 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
     const aggregatedVoteCount = groupedBallots.reduce((sum, item) => sum + item._count._all, 0);
     if (aggregatedVoteCount !== ballotCount) return { error: "AGGREGATE_MISMATCH" as const };
 
-    const ruleCheck = await evaluateElectionRules(tx, electionId, "BEFORE_RESULT_PUBLICATION", {
-      election: {
-        participationCount,
-        eligibleVoterCount: eligibleCount,
-        ballotCount,
-        turnoutPercentage: eligibleCount > 0 ? (participationCount / eligibleCount) * 100 : 0
-      }
-    });
-    if (!ruleCheck.passed) return { error: "RULES_FAILED" as const, ruleResults: ruleCheck.evaluations };
-
     const candidateVotes = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
     const candidates = await tx.candidate.findMany({
       where: { electionId },
@@ -1220,18 +1210,6 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
     return res.status(409).json({
       message: "Du lieu tham gia va so phieu bau khong khop. Ket qua tam thoi bi khoa de kiem tra tinh toan ven."
     });
-  }
-
-  const ruleCheck = await evaluateElectionRules(prisma, electionId, "BEFORE_RESULT_PUBLICATION", {
-    election: {
-      participationCount,
-      eligibleVoterCount: eligibleCount,
-      ballotCount,
-      turnoutPercentage: eligibleCount > 0 ? (participationCount / eligibleCount) * 100 : 0
-    }
-  });
-  if (!ruleCheck.passed) {
-    return res.status(403).json({ message: ruleCheck.message, ruleResults: ruleCheck.evaluations });
   }
 
   const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
