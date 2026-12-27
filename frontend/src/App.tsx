@@ -1082,6 +1082,34 @@ function App() {
     }
   }
 
+  async function decideElectionResult(decision: "RECOGNIZED" | "REJECTED") {
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token || !resultElectionId) return;
+    const confirmation = decision === "RECOGNIZED"
+      ? "Bạn xác nhận công nhận kết quả cuộc bầu cử này?"
+      : "Bạn xác nhận không công nhận kết quả cuộc bầu cử này?";
+    if (!window.confirm(confirmation)) return;
+    setActionError("");
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${resultElectionId}/result-decision`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ decision })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Không thể lưu quyết định công nhận kết quả.");
+      setElectionResults((current: any) => current ? {
+        ...current,
+        election: { ...current.election, resultDecision: data.data.resultDecision, resultDecisionAt: data.data.resultDecisionAt, resultDecidedById: data.data.resultDecidedById }
+      } : current);
+      setElections((current: any[]) => current.map(item => item.id === resultElectionId ? {
+        ...item, resultDecision: data.data.resultDecision, resultDecisionAt: data.data.resultDecisionAt, resultDecidedById: data.data.resultDecidedById
+      } : item));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không thể lưu quyết định công nhận kết quả.");
+    }
+  }
+
   async function loadDashboardData() {
     const token = sessionStorage.getItem("evoting_token");
     if (!token) return;
@@ -1908,6 +1936,16 @@ function App() {
                   <div className="table-wrap"><table><thead><tr><th>ỨNG VIÊN</th><th>SỐ PHIẾU</th><th>TỶ LỆ</th></tr></thead><tbody>
                     {electionResults.candidates.map((candidate: any) => <tr key={candidate.id}><td><strong>{candidate.fullName}</strong><small>{candidate.candidateCode}</small></td><td>{candidate.votes}</td><td>{candidate.percentage}%</td></tr>)}
                   </tbody></table></div>
+                  {electionResults.election.status === "CLOSED" && <div className="panel-card result-decision-panel">
+                    <div className="panel-heading"><div><h3>Quyết định kết quả</h3><p>Việc xem kết quả và Blockchain Audit không tự động công nhận kết quả bầu cử.</p></div>
+                      <strong>{electionResults.election.resultDecision === "RECOGNIZED" ? "Đã công nhận" : electionResults.election.resultDecision === "REJECTED" ? "Không công nhận" : "Chưa công nhận"}</strong>
+                    </div>
+                    <div className="form-actions">
+                      <button type="button" className="primary-button" onClick={() => void decideElectionResult("RECOGNIZED")}>Công nhận kết quả</button>
+                      <button type="button" className="secondary-button" onClick={() => void decideElectionResult("REJECTED")}>Không công nhận</button>
+                    </div>
+                    {electionResults.election.resultDecisionAt && <p className="muted-note">Quyết định gần nhất: {new Date(electionResults.election.resultDecisionAt).toLocaleString("vi-VN")}. Admin có thể cập nhật lại quyết định nếu cần.</p>}
+                  </div>}
                   <p className="muted-note">{electionResults.election.status === "OPEN" ? "Số liệu trực tiếp được cập nhật mỗi 5 giây khi trang đang mở. Chỉ hiển thị số phiếu tổng hợp, không hiển thị danh tính hoặc lựa chọn của từng cử tri." : "Kết quả cuối cùng được tổng hợp từ bảng phiếu bầu sau khi cuộc bầu cử đóng; dữ liệu không chứa danh tính người bỏ phiếu."}</p>
                 </>}
                 <div className="panel-heading"><div><h3>Báo cáo quản trị tổng quan</h3><p>Thống kê số lượng cuộc bầu cử, sinh viên và ứng viên.</p></div><button className="secondary-button" onClick={()=>{const rows=[["Cuộc bầu cử","Trạng thái","Ứng viên","Cử tri đủ điều kiện"],...elections.map(e=>[e.title,e.status,String(e.candidates?.length||0),String(e._count?.eligibilities||0)])];const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="bao-cao-e-voting.csv";a.click();URL.revokeObjectURL(url);}}>Xuất CSV</button></div>
