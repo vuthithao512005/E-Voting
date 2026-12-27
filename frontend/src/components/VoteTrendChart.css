@@ -20,7 +20,7 @@
 .vote-trend-axis { stroke:rgba(100,116,139,.45); stroke-width:1.2; }
 .vote-trend-axis-label { fill:#94a3b8; font-size:11px; }
 .vote-trend-line { filter:drop-shadow(0 2px 3px rgba(15,23,42,.12)); stroke-dasharray:1200; stroke-dashoffset:0; animation:vote-trend-draw .7s ease-out both; }
-.vote-trend-point { stroke:#fff; stroke-width:1.5; transition:cx .35s ease,cy .35s ease; }\n.vote-trend-point-live { filter:drop-shadow(0 0 5px currentColor); }\n.vote-trend-vote-count { animation:vote-trend-count .65s ease-out; }
+.vote-trend-point { stroke:#fff; stroke-width:1.5; transition:cx .35s ease,cy .35s ease; }\n.vote-trend-point-live { filter:drop-shadow(0 0 5px currentColor); animation:vote-trend-new-point .8s ease-out; }\n.vote-trend-vote-count { animation:vote-trend-count .65s ease-out; }
 .vote-trend-legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; margin-top:12px; }
 .vote-trend-legend-item { display:grid; grid-template-columns:10px minmax(0,1fr) auto auto; align-items:center; gap:9px; padding:11px 12px; border-radius:12px; background:rgba(148,163,184,.09); }
 .vote-trend-legend-dot { width:9px; height:9px; border-radius:50%; box-shadow:0 0 0 3px rgba(148,163,184,.13); }
@@ -30,5 +30,5 @@
 .vote-trend-legend-item strong small { color:var(--muted-text,#64748b); font-size:.7rem; font-weight:500; }
 .vote-trend-legend-item em { color:var(--muted-text,#64748b); font-size:.75rem; font-style:normal; }
 .vote-trend-note { margin:12px 0 0; color:var(--muted-text,#64748b); font-size:.78rem; }
-@keyframes vote-trend-draw { from{stroke-dashoffset:1200} to{stroke-dashoffset:0} }\n@keyframes vote-trend-count { 0%{transform:scale(1);color:inherit} 45%{transform:scale(1.13);color:#059669} 100%{transform:scale(1);color:inherit} }\n@keyframes vote-trend-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.45)} 50%{box-shadow:0 0 0 6px rgba(16,185,129,0)} }
+@keyframes vote-trend-new-point { 0%{r:3;opacity:.55} 45%{r:10;opacity:1} 100%{r:6;opacity:1} }\n@keyframes vote-trend-draw { from{stroke-dashoffset:1200} to{stroke-dashoffset:0} }\n@keyframes vote-trend-count { 0%{transform:scale(1);color:inherit} 45%{transform:scale(1.13);color:#059669} 100%{transform:scale(1);color:inherit} }\n@keyframes vote-trend-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.45)} 50%{box-shadow:0 0 0 6px rgba(16,185,129,0)} }
 @media(max-width:640px){.vote-trend-card{padding:15px}.vote-trend-heading{flex-direction:column}.vote-trend-legend{grid-template-columns:1fr}.vote-trend-legend-item{grid-template-columns:10px minmax(0,1fr) auto}.vote-trend-legend-item em{grid-column:2;}}
