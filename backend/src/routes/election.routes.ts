@@ -1153,7 +1153,7 @@ router.get("/:id/live-results", authenticate, requireAdmin, async (req, res) => 
   });
   return res.json({
     data: {
-      election: { id: election.id, title: election.title, status: election.status },
+      election: { id: election.id, title: election.title, status: election.status, resultDecision: election.resultDecision, resultDecisionAt: election.resultDecisionAt, resultDecidedById: election.resultDecidedById },
       summary: {
         eligibleCount, participationCount, totalVotes: ballotCount,
         turnoutPercentage: eligibleCount > 0 ? Number(((participationCount / eligibleCount) * 100).toFixed(2)) : 0
@@ -1161,6 +1161,31 @@ router.get("/:id/live-results", authenticate, requireAdmin, async (req, res) => 
       candidates, updatedAt: new Date().toISOString()
     }
   });
+});
+
+router.patch("/:id/result-decision", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
+  const parsed = z.object({ decision: z.enum(["RECOGNIZED", "REJECTED"]) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Trạng thái công nhận kết quả không hợp lệ." });
+
+  const updated = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const election = await tx.election.findUnique({ where: { id: electionId }, select: { id: true, status: true } });
+    if (!election) return { error: "NOT_FOUND" as const };
+    if (election.status !== "CLOSED") return { error: "NOT_CLOSED" as const };
+    return tx.election.update({
+      where: { id: electionId },
+      data: { resultDecision: parsed.data.decision, resultDecisionAt: new Date(), resultDecidedById: req.user!.id },
+      select: { id: true, resultDecision: true, resultDecisionAt: true, resultDecidedById: true }
+    });
+  }, { isolationLevel: "Serializable" });
+
+  if ("error" in updated) {
+    if (updated.error === "NOT_FOUND") return res.status(404).json({ message: "Không tìm thấy cuộc bầu cử." });
+    return res.status(403).json({ message: "Chỉ được quyết định công nhận sau khi cuộc bầu cử đã kết thúc." });
+  }
+  return res.json({ message: updated.resultDecision === "RECOGNIZED" ? "Đã công nhận kết quả bầu cử." : "Đã ghi nhận quyết định không công nhận kết quả.", data: updated });
 });
 
 router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
@@ -1175,6 +1200,9 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
       id: true,
       title: true,
       status: true,
+      resultDecision: true,
+      resultDecisionAt: true,
+      resultDecidedById: true,
       eligibleVoterCountSnapshot: true,
       candidates: {
         select: { id: true, candidateCode: true, fullName: true },
