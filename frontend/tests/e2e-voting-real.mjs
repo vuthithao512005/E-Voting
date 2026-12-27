@@ -481,7 +481,7 @@ try {
   const resultElectionSelect = adminPage.getByLabel("Chọn cuộc bầu cử");
   await resultElectionSelect.selectOption(adminCreatedElectionId);
   await adminPage.getByText("Kết quả theo ứng viên", { exact: true }).waitFor();
-  await adminPage.getByText("Tổng số phiếu", { exact: true }).waitFor();
+  await adminPage.locator(".metric-label").getByText("Tổng số phiếu", { exact: true }).waitFor();
   await adminPage.getByText("1 phiếu · 100%", { exact: true }).waitFor();
   const resultResponse = await adminPage.request.get(apiUrl + "/api/elections/" + adminCreatedElectionId + "/results", {
     headers: { authorization: "Bearer " + adminToken }
