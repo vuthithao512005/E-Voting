@@ -1119,48 +1119,66 @@ router.post("/:id/audit-anchor/reconcile", authenticate, requireAdmin, async (re
 router.get("/:id/live-results", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
-  const election = await prisma.election.findUnique({
-    where: { id: electionId },
-    select: {
-      id: true, title: true, status: true, eligibleVoterCountSnapshot: true,
-      candidates: { select: { id: true, candidateCode: true, fullName: true }, orderBy: { candidateCode: "asc" } }
+
+  // Doc toan bo thong ke trong cung mot snapshot de tranh ghep so lieu
+  // truoc va sau mot giao dich bo phieu dang dien ra.
+  const result = await prisma.$transaction(async tx => {
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: {
+        id: true, title: true, status: true, eligibleVoterCountSnapshot: true,
+        candidates: { select: { id: true, candidateCode: true, fullName: true }, orderBy: { candidateCode: "asc" } }
+      }
+    });
+    if (!election) return { error: "NOT_FOUND" as const };
+    if (election.status !== "OPEN") return { error: "NOT_OPEN" as const };
+
+    const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
+      election.eligibleVoterCountSnapshot === null
+        ? tx.eligibility.count({ where: { electionId } })
+        : Promise.resolve(election.eligibleVoterCountSnapshot),
+      tx.voteParticipation.count({ where: { electionId } }),
+      tx.ballot.count({ where: { electionId } }),
+      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } })
+    ]);
+
+    const groupedVoteCount = groupedBallots.reduce((sum, item) => sum + item._count._all, 0);
+    if (participationCount !== ballotCount || groupedVoteCount !== ballotCount) {
+      return { error: "INTEGRITY_MISMATCH" as const };
     }
-  });
-  if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
-  if (election.status !== "OPEN") {
-    return res.status(409).json({ message: "Thong ke truc tiep chi kha dung khi cuoc bau cu dang dien ra." });
-  }
-  const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
-    election.eligibleVoterCountSnapshot === null
-      ? prisma.eligibility.count({ where: { electionId } })
-      : Promise.resolve(election.eligibleVoterCountSnapshot),
-    prisma.voteParticipation.count({ where: { electionId } }),
-    prisma.ballot.count({ where: { electionId } }),
-    prisma.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } })
-  ]);
-  if (participationCount !== ballotCount) {
+
+    const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
+    const candidates = election.candidates.map(candidate => {
+      const votes = counts.get(candidate.id) ?? 0;
+      return {
+        id: candidate.id, candidateCode: candidate.candidateCode, fullName: candidate.fullName,
+        votes, percentage: ballotCount > 0 ? Number(((votes / ballotCount) * 100).toFixed(2)) : 0
+      };
+    });
+
+    return {
+      data: {
+        election: { id: election.id, title: election.title, status: election.status },
+        summary: {
+          eligibleCount, participationCount, totalVotes: ballotCount,
+          turnoutPercentage: eligibleCount > 0 ? Number(((participationCount / eligibleCount) * 100).toFixed(2)) : 0
+        },
+        candidates, updatedAt: new Date().toISOString()
+      }
+    };
+  }, { isolationLevel: "RepeatableRead" });
+
+  if ("error" in result) {
+    if (result.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (result.error === "NOT_OPEN") {
+      return res.status(409).json({ message: "Thong ke truc tiep chi kha dung khi cuoc bau cu dang dien ra." });
+    }
     return res.status(409).json({
       message: "Du lieu tham gia va so phieu bau khong khop. Thong ke tam thoi bi an de kiem tra tinh toan ven."
     });
   }
-  const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
-  const candidates = election.candidates.map(candidate => {
-    const votes = counts.get(candidate.id) ?? 0;
-    return {
-      id: candidate.id, candidateCode: candidate.candidateCode, fullName: candidate.fullName,
-      votes, percentage: ballotCount > 0 ? Number(((votes / ballotCount) * 100).toFixed(2)) : 0
-    };
-  });
-  return res.json({
-    data: {
-      election: { id: election.id, title: election.title, status: election.status },
-      summary: {
-        eligibleCount, participationCount, totalVotes: ballotCount,
-        turnoutPercentage: eligibleCount > 0 ? Number(((participationCount / eligibleCount) * 100).toFixed(2)) : 0
-      },
-      candidates, updatedAt: new Date().toISOString()
-    }
-  });
+
+  return res.json({ data: result.data });
 });
 
 router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
