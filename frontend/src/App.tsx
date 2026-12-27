@@ -1187,7 +1187,7 @@ function App() {
           setElectionResults(data.data);
           setActionError("");
         }
-      } catch (error) {
+      } catch {
         // Giữ nguyên số liệu gần nhất khi mạng chập chờn; lần polling sau sẽ thử lại.
       } finally {
         inFlight = false;
