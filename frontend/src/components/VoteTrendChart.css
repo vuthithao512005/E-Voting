@@ -1,0 +1,34 @@
+.vote-trend-card {
+  margin: 22px 0;
+  padding: 22px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 18px;
+  background: var(--card-bg, #fff);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+}
+.vote-trend-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+.vote-trend-heading h3 { margin:0 0 6px; font-size:1.08rem; font-weight:750; }
+.vote-trend-heading p { margin:0; color:var(--muted-text, #64748b); font-size:.86rem; }
+.vote-trend-status { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; border-radius:999px; padding:7px 11px; font-size:.7rem; font-weight:800; letter-spacing:.04em; }
+.vote-trend-status i { width:8px; height:8px; border-radius:50%; background:currentColor; }
+.vote-trend-status.is-live { color:#047857; background:#d1fae5; }
+.vote-trend-status.is-live i { animation:vote-trend-pulse 1.6s infinite; }
+.vote-trend-status.is-closed { color:#475569; background:#e2e8f0; }
+.vote-trend-chart-wrap { width:100%; overflow-x:auto; }
+.vote-trend-svg { display:block; width:100%; min-width:560px; height:auto; overflow:visible; }
+.vote-trend-grid { stroke:rgba(148,163,184,.23); stroke-width:1; stroke-dasharray:4 6; }
+.vote-trend-axis { stroke:rgba(100,116,139,.45); stroke-width:1.2; }
+.vote-trend-axis-label { fill:#94a3b8; font-size:11px; }
+.vote-trend-line { filter:drop-shadow(0 2px 3px rgba(15,23,42,.12)); transition:all .35s ease; }
+.vote-trend-point { stroke:#fff; stroke-width:1.5; transition:cx .35s ease,cy .35s ease; }
+.vote-trend-legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; margin-top:12px; }
+.vote-trend-legend-item { display:grid; grid-template-columns:10px minmax(0,1fr) auto auto; align-items:center; gap:9px; padding:11px 12px; border-radius:12px; background:rgba(148,163,184,.09); }
+.vote-trend-legend-dot { width:9px; height:9px; border-radius:50%; box-shadow:0 0 0 3px rgba(148,163,184,.13); }
+.vote-trend-candidate-name { min-width:0; font-size:.84rem; font-weight:700; overflow-wrap:anywhere; }
+.vote-trend-candidate-name small { display:block; margin-top:2px; color:var(--muted-text,#64748b); font-size:.72rem; font-weight:500; }
+.vote-trend-legend-item strong { white-space:nowrap; font-size:.9rem; }
+.vote-trend-legend-item strong small { color:var(--muted-text,#64748b); font-size:.7rem; font-weight:500; }
+.vote-trend-legend-item em { color:var(--muted-text,#64748b); font-size:.75rem; font-style:normal; }
+.vote-trend-note { margin:12px 0 0; color:var(--muted-text,#64748b); font-size:.78rem; }
+@keyframes vote-trend-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.45)} 50%{box-shadow:0 0 0 6px rgba(16,185,129,0)} }
+@media(max-width:640px){.vote-trend-card{padding:15px}.vote-trend-heading{flex-direction:column}.vote-trend-legend{grid-template-columns:1fr}.vote-trend-legend-item{grid-template-columns:10px minmax(0,1fr) auto}.vote-trend-legend-item em{grid-column:2;}}
