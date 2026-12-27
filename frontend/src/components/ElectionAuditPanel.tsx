@@ -181,7 +181,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
             ? `Đã có ${history.length} bản ghi lịch sử neo kiểm toán. Chưa xác định được mạng đang hoạt động vì cấu hình Blockchain chưa đầy đủ.`
             : "Chưa có bản ghi neo kiểm toán và cấu hình Blockchain chưa đầy đủ."}
       </p>
-      <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
+      <button type="button" className="primary-button" disabled={busy !== null || !activeConfiguration?.chainId || !activeConfiguration.contractAddress || !activeConfiguration.contractCodeHash} onClick={() => void runAction("anchor")}>
         {busy === "anchor" ? "Đang gửi giao dịch..." : "Tạo và neo commitment"}
       </button>
     </> : <>
