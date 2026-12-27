@@ -1181,6 +1181,13 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
         });
         assert.equal(voteResponse.status, 201);
       }
+      const prematureDecision = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/result-decision", {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ decision: "RECOGNIZED" })
+      });
+      assert.equal(prematureDecision.status, 403, "A result decision must be rejected before the election is closed.");
+
       const closeResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/status", {
         method: "PATCH",
         headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
@@ -1212,6 +1219,39 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       assert.equal(studentResultsResponse.status, 403);
       const anonymousResultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results");
       assert.equal(anonymousResultsResponse.status, 401);
+
+      const studentDecision = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/result-decision", {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ decision: "RECOGNIZED" })
+      });
+      assert.equal(studentDecision.status, 403, "Students must not be allowed to decide election results.");
+
+      const expectedDecision = submitVote ? "RECOGNIZED" : "REJECTED";
+      const decisionResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/result-decision", {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + openingAdminToken, "content-type": "application/json" },
+        body: JSON.stringify({ decision: expectedDecision })
+      });
+      assert.equal(decisionResponse.status, 200);
+      const decisionBody = await decisionResponse.json() as {
+        data?: { resultDecision?: string; resultDecisionAt?: string | null; resultDecidedById?: string | null };
+      };
+      assert.equal(decisionBody.data?.resultDecision, expectedDecision);
+      assert.ok(decisionBody.data?.resultDecisionAt);
+      assert.ok(decisionBody.data?.resultDecidedById);
+
+      const decidedElection = await prisma.election.findUniqueOrThrow({ where: { id: resultElection.id } });
+      assert.equal(decidedElection.resultDecision, expectedDecision);
+      assert.equal(decidedElection.resultDecidedById, student.id);
+
+      const decidedResultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results", {
+        headers: { authorization: "Bearer " + openingAdminToken }
+      });
+      assert.equal(decidedResultsResponse.status, 200);
+      const decidedResultsBody = await decidedResultsResponse.json() as { data?: { election?: { resultDecision?: string } } };
+      assert.equal(decidedResultsBody.data?.election?.resultDecision, expectedDecision);
+
       const [resultRuleSet, resultVersion, resultExecution] = await Promise.all([
         prisma.electionRuleSet.findUniqueOrThrow({ where: { electionId: resultElection.id } }),
         prisma.ruleVersion.findFirst({ where: { ruleSet: { electionId: resultElection.id } }, orderBy: { version: "desc" } }),
