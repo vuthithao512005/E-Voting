@@ -11,6 +11,37 @@ import { publishElectionCommitment, readOnChainElectionCommitment, reconcileElec
 
 const router = Router();
 
+
+function buildVoteTimeline(
+  rows: Array<{ candidateId: string; createdAt: Date }>,
+  candidateIds: string[],
+  startAt: Date
+) {
+  const buckets = new Map<number, Map<string, number>>();
+  for (const row of rows) {
+    const minute = Math.floor(row.createdAt.getTime() / 60_000) * 60_000;
+    const counts = buckets.get(minute) ?? new Map<string, number>();
+    counts.set(row.candidateId, (counts.get(row.candidateId) ?? 0) + 1);
+    buckets.set(minute, counts);
+  }
+
+  const totals = new Map(candidateIds.map(id => [id, 0]));
+  const timeline: Array<{ at: string; votes: Record<string, number> }> = [{
+    at: startAt.toISOString(),
+    votes: Object.fromEntries(totals)
+  }];
+  for (const [minute, counts] of [...buckets.entries()].sort((a, b) => a[0] - b[0])) {
+    for (const [candidateId, count] of counts) {
+      totals.set(candidateId, (totals.get(candidateId) ?? 0) + count);
+    }
+    timeline.push({
+      at: new Date(minute).toISOString(),
+      votes: Object.fromEntries(totals)
+    });
+  }
+  return timeline;
+}
+
 function getElectionId(req: import("express").Request): string | null {
   const id = req.params.id;
   return typeof id === "string" && z.string().uuid().safeParse(id).success ? id : null;
@@ -790,13 +821,14 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
     if (!election) return { error: "NOT_FOUND" as const };
     if (election.status !== "CLOSED") return { error: "NOT_CLOSED" as const };
 
-    const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
+    const [eligibleCount, participationCount, ballotCount, groupedBallots, ballotTimelineRows] = await Promise.all([
       election.eligibleVoterCountSnapshot === null
         ? tx.eligibility.count({ where: { electionId } })
         : Promise.resolve(election.eligibleVoterCountSnapshot),
       tx.voteParticipation.count({ where: { electionId } }),
       tx.ballot.count({ where: { electionId } }),
-      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } })
+      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } }),
+      tx.ballot.findMany({ where: { electionId }, select: { candidateId: true, createdAt: true }, orderBy: { createdAt: "asc" } })
     ]);
     if (participationCount !== ballotCount) return { error: "COUNT_MISMATCH" as const };
     const aggregatedVoteCount = groupedBallots.reduce((sum, item) => sum + item._count._all, 0);
@@ -1125,14 +1157,14 @@ router.get("/:id/live-results", authenticate, requireAdmin, async (req, res) => 
     const election = await tx.election.findUnique({
       where: { id: electionId },
       select: {
-        id: true, title: true, status: true, eligibleVoterCountSnapshot: true,
+        id: true, title: true, status: true, startAt: true, eligibleVoterCountSnapshot: true,
         candidates: { select: { id: true, candidateCode: true, fullName: true }, orderBy: { candidateCode: "asc" } }
       }
     });
     if (!election) return { error: "NOT_FOUND" as const };
     if (election.status !== "OPEN") return { error: "NOT_OPEN" as const };
 
-    const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
+    const [eligibleCount, participationCount, ballotCount, groupedBallots, ballotTimelineRows] = await Promise.all([
       election.eligibleVoterCountSnapshot === null
         ? tx.eligibility.count({ where: { electionId } })
         : Promise.resolve(election.eligibleVoterCountSnapshot),
@@ -1162,7 +1194,9 @@ router.get("/:id/live-results", authenticate, requireAdmin, async (req, res) => 
           eligibleCount, participationCount, totalVotes: ballotCount,
           turnoutPercentage: eligibleCount > 0 ? Number(((participationCount / eligibleCount) * 100).toFixed(2)) : 0
         },
-        candidates, updatedAt: new Date().toISOString()
+        candidates,
+        timeline: buildVoteTimeline(ballotTimelineRows, election.candidates.map(candidate => candidate.id), election.startAt),
+        updatedAt: new Date().toISOString()
       }
     };
   }, { isolationLevel: "RepeatableRead" });
@@ -1225,6 +1259,7 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
       id: true,
       title: true,
       status: true,
+      startAt: true,
       resultDecision: true,
       resultDecisionAt: true,
       resultDecidedById: true,
@@ -1256,6 +1291,11 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
       by: ["candidateId"],
       where: { electionId },
       _count: { _all: true }
+    }),
+    prisma.ballot.findMany({
+      where: { electionId },
+      select: { candidateId: true, createdAt: true },
+      orderBy: { createdAt: "asc" }
     })
   ]);
 
@@ -1298,7 +1338,8 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
           ? Number(((participationCount / eligibleCount) * 100).toFixed(2))
           : 0
       },
-      candidates
+      candidates,
+      timeline: buildVoteTimeline(ballotTimelineRows, election.candidates.map(candidate => candidate.id), election.startAt)
     }
   });
 });
