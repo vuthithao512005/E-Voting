@@ -20,6 +20,11 @@ type AuditAnchor = {
   lastAttemptFailed?: boolean;
   confirmedAt?: string | null;
 };
+type AuditActiveConfiguration = {
+  chainId: string | null;
+  contractAddress: string | null;
+  contractCodeHash: string | null;
+};
 type AuditVerification = {
   offChainValid: boolean;
   onChainMatches: boolean;
@@ -43,6 +48,7 @@ const statusLabels: Record<AuditStatus, string> = {
 export default function ElectionAuditPanel({ token, electionId, electionTitle }: Props) {
   const [anchor, setAnchor] = useState<AuditAnchor | null>(null);
   const [history, setHistory] = useState<AuditAnchor[]>([]);
+  const [activeConfiguration, setActiveConfiguration] = useState<AuditActiveConfiguration | null>(null);
   const refreshRequestId = useRef(0);
   const currentElectionId = useRef(electionId);
   const [loading, setLoading] = useState(false);
@@ -67,7 +73,10 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
       });
       if (requestId !== refreshRequestId.current || currentElectionId.current !== requestedElectionId) return;
       const historyData = await historyResponse.json().catch(() => ({}));
-      if (historyResponse.ok && Array.isArray(historyData.data)) setHistory(historyData.data as AuditAnchor[]);
+      if (historyResponse.ok && Array.isArray(historyData.data)) {
+        setHistory(historyData.data as AuditAnchor[]);
+        setActiveConfiguration(historyData.activeConfiguration as AuditActiveConfiguration ?? null);
+      }
       if (response.status === 404) {
         setAnchor(null);
         return;
@@ -89,6 +98,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
     refreshRequestId.current += 1;
     setAnchor(null);
     setHistory([]);
+    setActiveConfiguration(null);
     setVerification(null);
     setMessage("");
     void refresh();
@@ -162,7 +172,15 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
     {error && <div className="alert-error audit-alert">{error}</div>}
 
     {loading ? <div className="empty-state">{"Đang tải trạng thái kiểm toán..."}</div> : !anchor ? <>
-      <p className="audit-empty-copy">{"Chưa có commitment nào được neo cho cuộc bầu cử này."}</p>
+      <p className="audit-empty-copy">
+        {activeConfiguration?.chainId
+          ? history.length > 0
+            ? `Đã có ${history.length} bản ghi lịch sử, nhưng chưa có commitment khớp với Chain ${activeConfiguration.chainId} và Smart Contract đang cấu hình.`
+            : `Chưa có commitment trên mạng đang cấu hình (Chain ${activeConfiguration.chainId}).`
+          : history.length > 0
+            ? `Đã có ${history.length} bản ghi lịch sử neo kiểm toán. Chưa xác định được mạng đang hoạt động vì cấu hình Blockchain chưa đầy đủ.`
+            : "Chưa có bản ghi neo kiểm toán và cấu hình Blockchain chưa đầy đủ."}
+      </p>
       <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
         {busy === "anchor" ? "Đang gửi giao dịch..." : "Tạo và neo commitment"}
       </button>
