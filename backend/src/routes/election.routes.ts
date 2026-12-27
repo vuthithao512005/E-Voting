@@ -821,14 +821,13 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
     if (!election) return { error: "NOT_FOUND" as const };
     if (election.status !== "CLOSED") return { error: "NOT_CLOSED" as const };
 
-    const [eligibleCount, participationCount, ballotCount, groupedBallots, ballotTimelineRows] = await Promise.all([
+    const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
       election.eligibleVoterCountSnapshot === null
         ? tx.eligibility.count({ where: { electionId } })
         : Promise.resolve(election.eligibleVoterCountSnapshot),
       tx.voteParticipation.count({ where: { electionId } }),
       tx.ballot.count({ where: { electionId } }),
-      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } }),
-      tx.ballot.findMany({ where: { electionId }, select: { candidateId: true, createdAt: true }, orderBy: { createdAt: "asc" } })
+      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } })
     ]);
     if (participationCount !== ballotCount) return { error: "COUNT_MISMATCH" as const };
     const aggregatedVoteCount = groupedBallots.reduce((sum, item) => sum + item._count._all, 0);
@@ -1170,7 +1169,8 @@ router.get("/:id/live-results", authenticate, requireAdmin, async (req, res) => 
         : Promise.resolve(election.eligibleVoterCountSnapshot),
       tx.voteParticipation.count({ where: { electionId } }),
       tx.ballot.count({ where: { electionId } }),
-      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } })
+      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } }),
+      tx.ballot.findMany({ where: { electionId }, select: { candidateId: true, createdAt: true }, orderBy: { createdAt: "asc" } })
     ]);
 
     const groupedVoteCount = groupedBallots.reduce((sum, item) => sum + item._count._all, 0);
