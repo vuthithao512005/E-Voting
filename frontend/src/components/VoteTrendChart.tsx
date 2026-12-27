@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import "./VoteTrendChart.css";
 
 type VoteCandidate = {
@@ -23,7 +22,6 @@ type Props = {
 const SERIES_COLORS = ["#6366f1", "#06b6d4", "#f59e0b", "#ec4899", "#22c55e", "#f97316", "#8b5cf6", "#14b8a6"];
 
 export default function VoteTrendChart({ candidates, timeline = [], status }: Props) {
-  const previousLastVotes = useRef<Record<string, number>>({});
   const snapshots = timeline.length ? timeline : [{
     at: new Date().toISOString(),
     votes: Object.fromEntries(candidates.map(candidate => [candidate.id, candidate.votes]))
@@ -43,9 +41,6 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
   });
   const gridValues = Array.from({ length: 5 }, (_, index) => Math.ceil(maxVotes * (index / 4)));
-  useEffect(() => {
-    previousLastVotes.current = Object.fromEntries(candidates.map(candidate => [candidate.id, candidate.votes]));
-  }, [candidates]);
 
   return (
     <section className="vote-trend-card" aria-label="Biểu đồ đường diễn biến phiếu bầu">
@@ -85,7 +80,6 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                 <path key={`${candidate.id}-${candidate.votes}`} d={path} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
                 {snapshots.map((point, index) => (
                   <circle key={`${candidate.id}-${point.at}-${index}`} cx={x(index)} cy={y(point.votes[candidate.id] ?? 0)} r={index === snapshots.length - 1 ? 6 : 2.5} fill={color} className={`vote-trend-point ${index === snapshots.length - 1 && status === "OPEN" ? "vote-trend-point-live" : ""}`}>
-                    {index === snapshots.length - 1 && status === "OPEN" && (previousLastVotes.current[candidate.id] ?? candidate.votes) !== candidate.votes && <animate attributeName="cy" from={y(previousLastVotes.current[candidate.id] ?? candidate.votes)} to={y(candidate.votes)} dur="700ms" fill="freeze" />}
                     <title>{candidate.fullName}: {point.votes[candidate.id] ?? 0} phiếu · {formatTime(point.at)}</title>
                   </circle>
                 ))}
