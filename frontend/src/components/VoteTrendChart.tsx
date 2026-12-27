@@ -43,10 +43,9 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
   });
   const gridValues = Array.from({ length: 5 }, (_, index) => Math.ceil(maxVotes * (index / 4)));
-  const latestVotes = Object.fromEntries(candidates.map(candidate => [candidate.id, candidate.votes]));
   useEffect(() => {
-    previousLastVotes.current = latestVotes;
-  }, [timeline, candidates]);
+    previousLastVotes.current = Object.fromEntries(candidates.map(candidate => [candidate.id, candidate.votes]));
+  }, [candidates]);
 
   return (
     <section className="vote-trend-card" aria-label="Biểu đồ đường diễn biến phiếu bầu">
