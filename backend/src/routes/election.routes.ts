@@ -1281,7 +1281,7 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
     });
   }
 
-  const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
+  const [eligibleCount, participationCount, ballotCount, groupedBallots, ballotTimelineRows] = await Promise.all([
     election.eligibleVoterCountSnapshot === null
       ? prisma.eligibility.count({ where: { electionId } })
       : Promise.resolve(election.eligibleVoterCountSnapshot),
