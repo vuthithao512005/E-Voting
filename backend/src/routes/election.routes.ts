@@ -831,7 +831,6 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
     if (resultData.error === "NOT_CLOSED") return res.status(403).json({ message: "Chỉ được neo kết quả sau khi cuộc bầu cử đã đóng." });
     if (resultData.error === "COUNT_MISMATCH") return res.status(409).json({ message: "Số lượt tham gia và số lá phiếu không khớp. Đã khóa thao tác neo kết quả." });
     if (resultData.error === "AGGREGATE_MISMATCH") return res.status(409).json({ message: "Tổng phiếu theo ứng viên không khớp tổng số lá phiếu. Đã khóa thao tác neo kết quả." });
-    if (resultData.error === "RULES_FAILED") return res.status(403).json({ message: "Kết quả chưa đáp ứng Rules Engine.", ruleResults: resultData.ruleResults });
   }
 
   let anchor = existing;
