@@ -1174,6 +1174,13 @@ router.patch("/:id/result-decision", authenticate, requireAdmin, async (req, res
     const election = await tx.election.findUnique({ where: { id: electionId }, select: { id: true, status: true } });
     if (!election) return { error: "NOT_FOUND" as const };
     if (election.status !== "CLOSED") return { error: "NOT_CLOSED" as const };
+
+    const [participationCount, ballotCount] = await Promise.all([
+      tx.voteParticipation.count({ where: { electionId } }),
+      tx.ballot.count({ where: { electionId } })
+    ]);
+    if (participationCount !== ballotCount) return { error: "INTEGRITY_MISMATCH" as const };
+
     return tx.election.update({
       where: { id: electionId },
       data: { resultDecision: parsed.data.decision, resultDecisionAt: new Date(), resultDecidedById: req.user!.id },
@@ -1183,6 +1190,7 @@ router.patch("/:id/result-decision", authenticate, requireAdmin, async (req, res
 
   if ("error" in updated) {
     if (updated.error === "NOT_FOUND") return res.status(404).json({ message: "Không tìm thấy cuộc bầu cử." });
+    if (updated.error === "INTEGRITY_MISMATCH") return res.status(409).json({ message: "Dữ liệu tham gia và số phiếu bầu không khớp. Hệ thống khóa quyết định công nhận để kiểm tra tính toàn vẹn." });
     return res.status(403).json({ message: "Chỉ được quyết định công nhận sau khi cuộc bầu cử đã kết thúc." });
   }
   return res.json({ message: updated.resultDecision === "RECOGNIZED" ? "Đã công nhận kết quả bầu cử." : "Đã ghi nhận quyết định không công nhận kết quả.", data: updated });
