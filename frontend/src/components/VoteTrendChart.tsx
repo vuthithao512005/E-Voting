@@ -19,7 +19,7 @@ type Props = {
   status: "OPEN" | "CLOSED" | string;
 };
 
-const SERIES_COLORS = ["#5b9bea", "#62bd83", "#f08b59", "#9876d7", "#e2b84e", "#e477a5", "#42aeb0", "#8b9baa"];
+const SERIES_COLORS = ["#3978d4", "#169b72", "#e28a36", "#8b65c8", "#c39a25", "#d45c83", "#249ba5", "#718096"];
 
 export default function VoteTrendChart({ candidates, timeline = [], status }: Props) {
   const sortedCandidates = [...candidates].sort((a, b) => b.votes - a.votes);
@@ -31,47 +31,54 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   }];
   const maxVotes = Math.max(1, ...snapshots.flatMap(point => candidates.map(candidate => point.votes[candidate.id] ?? 0)));
   const chartWidth = 900;
-  const chartHeight = 240;
-  const left = 48;
-  const right = 18;
-  const top = 14;
-  const bottom = 34;
+  const chartHeight = 250;
+  const left = 54;
+  const right = 20;
+  const top = 18;
+  const bottom = 38;
   const plotWidth = chartWidth - left - right;
   const plotHeight = chartHeight - top - bottom;
-  const x = (index: number) => left + (snapshots.length <= 1 ? plotWidth : (index / (snapshots.length - 1)) * plotWidth);
+  const x = (index: number) => left + (snapshots.length <= 1 ? plotWidth / 2 : (index / (snapshots.length - 1)) * plotWidth);
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
   const formatTime = (value: string) => new Date(value).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  const gridCount = maxVotes <= 6 ? maxVotes + 1 : 5;
-  const gridValues = Array.from({ length: gridCount }, (_, index) => Math.round(maxVotes * (index / (gridCount - 1))));
-  const tickIndexes = Array.from(new Set([0, Math.floor((snapshots.length - 1) / 4), Math.floor((snapshots.length - 1) / 2), Math.floor((3 * (snapshots.length - 1)) / 4), snapshots.length - 1]));
+  const gridCount = maxVotes <= 5 ? maxVotes + 1 : 5;
+  const gridValues = Array.from({ length: Math.max(2, gridCount) }, (_, index) => Math.round(maxVotes * (index / (Math.max(2, gridCount) - 1))));
+  const tickCount = Math.min(7, snapshots.length);
+  const tickIndexes = Array.from({ length: tickCount }, (_, index) =>
+    tickCount <= 1 ? 0 : Math.round(index * (snapshots.length - 1) / (tickCount - 1))
+  );
 
   return (
     <section className="vote-trend-card" aria-label="Biểu đồ đường diễn biến phiếu bầu">
-      <div className="vote-trend-heading">
-        <div>
-          <h3>DIỄN BIẾN PHIẾU BẦU</h3>
-          <p>{status === "OPEN" ? "Theo dõi số phiếu của từng ứng viên theo thời gian" : "Thống kê diễn biến phiếu bầu trong cuộc bầu cử"}</p>
+      <header className="vote-trend-heading">
+        <div className="vote-trend-heading-copy">
+          <span className="vote-trend-eyebrow">BÁO CÁO BẦU CỬ</span>
+          <h3>Diễn biến phiếu bầu</h3>
+          <p>Theo dõi số phiếu tích lũy của từng ứng viên theo thời gian.</p>
         </div>
         <span className={`vote-trend-status ${status === "OPEN" ? "is-live" : "is-closed"}`}>
           {status === "OPEN" && <i />}
-          {status === "OPEN" ? "LIVE" : "ĐÃ KẾT THÚC"}
+          {status === "OPEN" ? "ĐANG DIỄN RA" : "ĐÃ KẾT THÚC"}
         </span>
-      </div>
+      </header>
 
       <div className="vote-trend-summary">
         <div className="vote-trend-summary-item">
-          <span>Ứng viên dẫn đầu</span>
+          <span className="vote-trend-summary-label">Ứng viên dẫn đầu</span>
           <strong className="vote-trend-leader">{leader ? leader.fullName : "Chưa có dữ liệu"}</strong>
-          {leader && <small>{leader.votes.toLocaleString("vi-VN")} phiếu bầu</small>}
+          <small>{leader ? `${leader.votes.toLocaleString("vi-VN")} phiếu bầu` : "Chưa ghi nhận phiếu"}</small>
         </div>
         <div className="vote-trend-summary-item">
-          <span>Tổng số phiếu</span>
-          <strong>{totalVotes.toLocaleString("vi-VN")}</strong>
-          <small>Phiếu hợp lệ</small>
+          <span className="vote-trend-summary-label">Tổng số phiếu</span>
+          <strong className="vote-trend-total">{totalVotes.toLocaleString("vi-VN")}</strong>
+          <small>Phiếu đã ghi nhận</small>
         </div>
       </div>
 
-      <div className="vote-trend-chart-title">Số phiếu theo thời gian</div>
+      <div className="vote-trend-chart-heading">
+        <strong>Số phiếu theo thời gian</strong>
+        <span>Đơn vị: phiếu</span>
+      </div>
       {candidates.length === 0 ? (
         <div className="vote-trend-empty">Chưa có dữ liệu ứng viên để hiển thị biểu đồ.</div>
       ) : (
@@ -88,7 +95,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                 );
               })}
               {tickIndexes.map(index => (
-                <text key={index} x={x(index)} y={chartHeight - 12} textAnchor={index === 0 ? "start" : index === snapshots.length - 1 ? "end" : "middle"} className="vote-trend-axis-label">
+                <text key={index} x={x(index)} y={chartHeight - 11} textAnchor={index === 0 ? "start" : index === snapshots.length - 1 ? "end" : "middle"} className="vote-trend-axis-label">
                   {formatTime(snapshots[index].at)}
                 </text>
               ))}
@@ -98,9 +105,9 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                 const last = snapshots[snapshots.length - 1];
                 return (
                   <g key={candidate.id}>
-                    <path key={`${candidate.id}-${candidate.votes}`} d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
+                    <path d={path} fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
                     {snapshots.map((point, index) => (
-                      <circle key={`${candidate.id}-${point.at}-${index}-${index === snapshots.length - 1 ? candidate.votes : ""}`} cx={x(index)} cy={y(point.votes[candidate.id] ?? 0)} r={index === snapshots.length - 1 ? 4.5 : 2.8} fill={color} className={`vote-trend-point ${index === snapshots.length - 1 && status === "OPEN" ? "vote-trend-point-live" : ""}`}>
+                      <circle key={`${candidate.id}-${point.at}-${index}`} cx={x(index)} cy={y(point.votes[candidate.id] ?? 0)} r={index === snapshots.length - 1 ? 4.8 : 2.7} fill={color} className={`vote-trend-point ${index === snapshots.length - 1 && status === "OPEN" ? "vote-trend-point-live" : ""}`}>
                         <title>{candidate.fullName}: {point.votes[candidate.id] ?? 0} phiếu · {formatTime(point.at)}</title>
                       </circle>
                     ))}
@@ -110,10 +117,10 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
               })}
             </svg>
           </div>
-          <div className="vote-trend-legend">
+          <div className="vote-trend-legend" aria-label="Chú giải ứng viên">
             {candidates.map((candidate, index) => (
               <div className="vote-trend-legend-item" key={candidate.id}>
-                <span className="vote-trend-legend-dot" style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />
+                <span className="vote-trend-legend-line" style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />
                 <span>{candidate.fullName}</span>
               </div>
             ))}
