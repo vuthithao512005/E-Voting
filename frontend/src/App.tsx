@@ -3,6 +3,7 @@ import "./App.css";
 import RulesManagement from "./components/RulesManagement";
 import ClassesManagement from "./components/ClassesManagement";
 import VoteReceipt, { type VoteReceiptData } from "./components/VoteReceipt";
+import VoteTrendChart from "./components/VoteTrendChart";
 import ElectionAuditPanel from "./components/ElectionAuditPanel";
 import { downloadXlsxTemplate, parseXlsx } from "./utils/spreadsheet";
 import logo from "./assets/logo.svg";
@@ -1903,6 +1904,11 @@ function App() {
                     <article className="metric-card"><strong>{electionResults.summary.participationCount}</strong><span className="metric-label">Số người đã tham gia</span></article>
                     <article className="metric-card"><strong>{electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">Tỷ lệ tham gia</span></article>
                   </div>
+                  <VoteTrendChart
+                    candidates={electionResults.candidates}
+                    timeline={electionResults.timeline}
+                    status={electionResults.election.status}
+                  />
                   <div className="panel-heading"><div><h3>Kết quả theo ứng viên</h3><p>{electionResults.election.title}</p></div><button type="button" className="secondary-button" onClick={() => {
                     const csvRows = [
                       ["Loại dữ liệu", "Nội dung", "Giá trị"],
