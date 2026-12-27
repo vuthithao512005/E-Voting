@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - test/real-browser-voting-flow
+      - feature/cong-nhan-ket-qua-bau-cu
   pull_request:
     branches:
       - main
