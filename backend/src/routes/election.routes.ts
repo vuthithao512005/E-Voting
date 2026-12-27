@@ -907,30 +907,37 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
     const confirmed = await prisma.electionAuditAnchor.update({
       where: { id: anchor.id },
       data: {
-        status: "CONFIRMED",
+        status: published.confirmed ? "CONFIRMED" : "PENDING",
         transactionHash: published.transactionHash ?? anchor.transactionHash,
         blockNumber: published.blockNumber === null ? anchor.blockNumber : BigInt(published.blockNumber),
         blockHash: published.blockHash ?? anchor.blockHash,
         errorMessage: null,
-        confirmedAt: new Date()
+        confirmedAt: published.confirmed ? new Date() : null
       }
     });
+    const responseData = {
+      status: confirmed.status,
+      electionRef: confirmed.electionRef,
+      commitment: confirmed.commitment,
+      chainId: confirmed.chainId.toString(),
+      contractAddress: confirmed.contractAddress,
+      contractCodeHash: confirmed.contractCodeHash,
+      transactionHash: confirmed.transactionHash,
+      blockNumber: confirmed.blockNumber?.toString() ?? null,
+      blockHash: confirmed.blockHash,
+      confirmedAt: confirmed.confirmedAt
+    };
+    if (!published.confirmed) {
+      return res.status(202).json({
+        message: "Đã tìm thấy giao dịch neo commitment nhưng chưa đủ số xác nhận. Bản ghi tiếp tục ở trạng thái PENDING.",
+        data: responseData
+      });
+    }
     return res.json({
       message: published.alreadyAnchored
-        ? "Commitment đã tồn tại trên Blockchain; trạng thái kiểm toán đã được đồng bộ."
+        ? "Đã khôi phục thông tin giao dịch neo commitment từ sự kiện Blockchain và xác nhận thành công."
         : "Đã neo commitment kết quả lên Blockchain và nhận đủ xác nhận.",
-      data: {
-        status: confirmed.status,
-        electionRef: confirmed.electionRef,
-        commitment: confirmed.commitment,
-        chainId: confirmed.chainId.toString(),
-        contractAddress: confirmed.contractAddress,
-        contractCodeHash: confirmed.contractCodeHash,
-        transactionHash: confirmed.transactionHash,
-        blockNumber: confirmed.blockNumber?.toString() ?? null,
-        blockHash: confirmed.blockHash,
-        confirmedAt: confirmed.confirmedAt
-      }
+      data: responseData
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Không thể gửi giao dịch kiểm toán.";
@@ -942,7 +949,7 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
       "AUDIT_CONTRACT_NOT_DEPLOYED",
       "AUDIT_PUBLISHER_NOT_OWNER"
     ].some(code => message.includes(code));
-    const keepPending = hasSubmittedTransaction && !terminalFailure;
+    const keepPending = (hasSubmittedTransaction || message.includes("AUDIT_ANCHOR_EVENT_NOT_FOUND")) && !terminalFailure;
     const updated = await prisma.electionAuditAnchor.update({
       where: { id: anchor.id },
       data: {

@@ -22,6 +22,7 @@ export type AuditPublishResult = {
   blockNumber: number | null;
   blockHash: string | null;
   alreadyAnchored: boolean;
+  confirmed: boolean;
 };
 
 export async function publishElectionCommitment(
@@ -55,7 +56,73 @@ export async function publishElectionCommitment(
       if (existing.toLowerCase() !== commitment.toLowerCase()) {
         throw new Error("AUDIT_COMMITMENT_CONFLICT: Blockchain already stores a different commitment for this election reference.");
       }
-      return { transactionHash: null, blockNumber: null, blockHash: null, alreadyAnchored: true };
+
+      // Recover the original transaction from the contract event instead of
+      // marking the database record CONFIRMED with missing transaction metadata.
+      const eventTopic = AUDIT_INTERFACE.getEvent("CommitmentAnchored")!.topicHash;
+      const logs = await provider.getLogs({
+        address: config.contractAddress,
+        topics: [eventTopic, electionRef],
+        fromBlock: 0,
+        toBlock: "latest"
+      });
+
+      for (const log of logs.reverse()) {
+        let parsed;
+        try {
+          parsed = AUDIT_INTERFACE.parseLog(log);
+        } catch {
+          continue;
+        }
+        if (
+          !parsed ||
+          parsed.name !== "CommitmentAnchored" ||
+          String(parsed.args.electionRef).toLowerCase() !== electionRef.toLowerCase() ||
+          String(parsed.args.commitment).toLowerCase() !== commitment.toLowerCase()
+        ) continue;
+
+        const receipt = await provider.getTransactionReceipt(log.transactionHash);
+        const transaction = await provider.getTransaction(log.transactionHash);
+        if (
+          !receipt ||
+          receipt.status !== 1 ||
+          !transaction?.to ||
+          getAddress(transaction.to) !== getAddress(config.contractAddress) ||
+          receipt.blockHash.toLowerCase() !== log.blockHash.toLowerCase()
+        ) continue;
+
+        const canonicalBlock = await provider.getBlock(receipt.blockNumber);
+        if (!canonicalBlock?.hash || canonicalBlock.hash.toLowerCase() !== receipt.blockHash.toLowerCase()) continue;
+
+        const matchingReceiptEvent = receipt.logs.some(receiptLog => {
+          if (getAddress(receiptLog.address) !== getAddress(config.contractAddress)) return false;
+          try {
+            const receiptParsed = AUDIT_INTERFACE.parseLog(receiptLog);
+            return Boolean(
+              receiptParsed &&
+              receiptParsed.name === "CommitmentAnchored" &&
+              String(receiptParsed.args.electionRef).toLowerCase() === electionRef.toLowerCase() &&
+              String(receiptParsed.args.commitment).toLowerCase() === commitment.toLowerCase()
+            );
+          } catch {
+            return false;
+          }
+        });
+        if (!matchingReceiptEvent) continue;
+
+        await onSubmitted(receipt.hash);
+        const latestBlock = await provider.getBlockNumber();
+        const confirmations = Math.max(0, latestBlock - receipt.blockNumber + 1);
+        return {
+          transactionHash: receipt.hash,
+          blockNumber: receipt.blockNumber,
+          blockHash: receipt.blockHash,
+          alreadyAnchored: true,
+          confirmed: confirmations >= config.confirmations
+        };
+      }
+
+      throw new Error("AUDIT_ANCHOR_EVENT_NOT_FOUND: Commitment exists on-chain, but its original confirmed transaction could not be recovered. No transaction metadata was fabricated.");
     }
 
     const transaction = await contract.getFunction("publishCommitment")(electionRef, commitment);
@@ -66,7 +133,8 @@ export async function publishElectionCommitment(
       transactionHash: transaction.hash,
       blockNumber: receipt.blockNumber,
       blockHash: receipt.blockHash,
-      alreadyAnchored: false
+      alreadyAnchored: false,
+      confirmed: true
     };
   } finally {
     provider.destroy();
