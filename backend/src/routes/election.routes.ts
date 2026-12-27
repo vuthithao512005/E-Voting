@@ -1229,6 +1229,16 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
     });
   }
 
+  // Luu lich su danh gia Rules nhung khong dung ket qua Rules de chan Admin xem ket qua da dong.
+  await evaluateElectionRules(prisma, electionId, "BEFORE_RESULT_PUBLICATION", {
+    election: {
+      participationCount,
+      eligibleVoterCount: eligibleCount,
+      ballotCount,
+      turnoutPercentage: eligibleCount > 0 ? (participationCount / eligibleCount) * 100 : 0
+    }
+  });
+
   const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
   const candidates = election.candidates.map(candidate => {
     const votes = counts.get(candidate.id) ?? 0;
