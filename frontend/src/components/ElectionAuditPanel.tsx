@@ -150,6 +150,13 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
     }
   }
 
+  const activeHistory = activeConfiguration?.chainId && activeConfiguration.contractAddress && activeConfiguration.contractCodeHash
+    ? history.filter(item =>
+        item.chainId === activeConfiguration.chainId &&
+        item.contractAddress.toLowerCase() === activeConfiguration.contractAddress!.toLowerCase() &&
+        item.contractCodeHash.toLowerCase() === activeConfiguration.contractCodeHash!.toLowerCase()
+      )
+    : history;
   const status = anchor?.status;
   const statusLabel = status ? statusLabels[status] : "";
 
@@ -166,9 +173,9 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
       <strong>{"Mạng đang cấu hình: " + getNetworkLabel(activeConfiguration.chainId)}</strong>
       <span>{"Chain ID: " + (activeConfiguration.chainId || "Chưa cấu hình")}</span>
     </div>}
-    {history.length > 0 && <div className="audit-history">
-      <strong>Lịch sử neo kiểm toán ({history.length})</strong>
-      {history.map((item, index) => <div className="audit-history-item" key={item.id || item.electionRef + "-" + index}>
+    {activeHistory.length > 0 && <div className="audit-history">
+      <strong>Lịch sử neo kiểm toán ({activeHistory.length})</strong>
+      {activeHistory.map((item, index) => <div className="audit-history-item" key={item.id || item.electionRef + "-" + index}>
         <div className="audit-history-heading">
           <b>{"Chain " + item.chainId + " · " + getNetworkLabel(item.chainId)}</b>
           <span className={"audit-status-pill audit-status-" + item.status.toLowerCase()}>{statusLabels[item.status]}</span>
@@ -183,8 +190,8 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
 
     {loading ? <div className="empty-state">{"Đang tải trạng thái kiểm toán..."}</div> : !anchor ? <>
       <p className="audit-empty-copy">
-        {history.length > 0
-          ? "Chưa có commitment trên mạng đang cấu hình (" + getNetworkLabel(activeConfiguration?.chainId) + "). Các bản ghi lịch sử không khớp cấu hình mạng và Smart Contract đang hoạt động nên không được dùng thay thế để xác minh."
+        {history.length > 0 && activeHistory.length === 0
+          ? "Chưa có commitment nào được neo trên mạng đang cấu hình (" + getNetworkLabel(activeConfiguration?.chainId) + ")."
           : "Chưa có commitment nào được neo trên mạng đang cấu hình."}
       </p>
       <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
