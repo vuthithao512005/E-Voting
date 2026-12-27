@@ -184,7 +184,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
     {loading ? <div className="empty-state">{"Đang tải trạng thái kiểm toán..."}</div> : !anchor ? <>
       <p className="audit-empty-copy">
         {history.length > 0
-          ? "Chưa có commitment trên mạng đang cấu hình (" + getNetworkLabel(activeConfiguration?.chainId) + "). Các bản ghi ở lịch sử thuộc mạng khác và không được dùng thay thế để xác minh."
+          ? "Chưa có commitment trên mạng đang cấu hình (" + getNetworkLabel(activeConfiguration?.chainId) + "). Các bản ghi lịch sử không khớp cấu hình mạng và Smart Contract đang hoạt động nên không được dùng thay thế để xác minh."
           : "Chưa có commitment nào được neo trên mạng đang cấu hình."}
       </p>
       <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
