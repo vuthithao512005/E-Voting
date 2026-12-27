@@ -1213,8 +1213,8 @@ function App() {
       selectedElection?.status === "CLOSED" &&
       electionResults?.election?.status === "OPEN"
     ) {
-      // Khi cuộc bầu cử vừa đóng, chuyển từ số liệu trực tiếp sang kết quả cuối
-      // có kiểm tra Rules như quy trình công bố hiện tại.
+      // Khi cuộc bầu cử vừa đóng, chuyển từ số liệu trực tiếp sang bảng kết quả cuối
+      // để Admin xem xét và tự quyết định.
       void loadElectionResults(resultElectionId, false);
     }
   }, [user?.id, user?.role, activeSection, resultElectionId, elections, electionResults?.election?.status]);
