@@ -1206,6 +1206,20 @@ function App() {
   }, [user?.id, user?.role, activeSection, resultElectionId, elections]);
 
   useEffect(() => {
+    const selectedElection = elections.find((item: any) => item.id === resultElectionId);
+    if (
+      user?.role === "ADMIN" &&
+      activeSection === "Báo cáo" &&
+      selectedElection?.status === "CLOSED" &&
+      electionResults?.election?.status === "OPEN"
+    ) {
+      // Khi cuộc bầu cử vừa đóng, chuyển từ số liệu trực tiếp sang kết quả cuối
+      // có kiểm tra Rules như quy trình công bố hiện tại.
+      void loadElectionResults(resultElectionId, false);
+    }
+  }, [user?.id, user?.role, activeSection, resultElectionId, elections, electionResults?.election?.status]);
+
+  useEffect(() => {
     if (user?.role !== "STUDENT" || activeSection !== "Lịch sử bỏ phiếu" || voteHistoryLoadedForUser.current === user?.id) return;
     const token = sessionStorage.getItem("evoting_token");
     if (token) void loadMyVoteHistory(token);
