@@ -802,16 +802,6 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
     const aggregatedVoteCount = groupedBallots.reduce((sum, item) => sum + item._count._all, 0);
     if (aggregatedVoteCount !== ballotCount) return { error: "AGGREGATE_MISMATCH" as const };
 
-    const ruleCheck = await evaluateElectionRules(tx, electionId, "BEFORE_RESULT_PUBLICATION", {
-      election: {
-        participationCount,
-        eligibleVoterCount: eligibleCount,
-        ballotCount,
-        turnoutPercentage: eligibleCount > 0 ? (participationCount / eligibleCount) * 100 : 0
-      }
-    });
-    if (!ruleCheck.passed) return { error: "RULES_FAILED" as const, ruleResults: ruleCheck.evaluations };
-
     const candidateVotes = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
     const candidates = await tx.candidate.findMany({
       where: { electionId },
@@ -841,7 +831,6 @@ router.post("/:id/audit-anchor", authenticate, requireAdmin, async (req, res) =>
     if (resultData.error === "NOT_CLOSED") return res.status(403).json({ message: "Chỉ được neo kết quả sau khi cuộc bầu cử đã đóng." });
     if (resultData.error === "COUNT_MISMATCH") return res.status(409).json({ message: "Số lượt tham gia và số lá phiếu không khớp. Đã khóa thao tác neo kết quả." });
     if (resultData.error === "AGGREGATE_MISMATCH") return res.status(409).json({ message: "Tổng phiếu theo ứng viên không khớp tổng số lá phiếu. Đã khóa thao tác neo kết quả." });
-    if (resultData.error === "RULES_FAILED") return res.status(403).json({ message: "Kết quả chưa đáp ứng Rules Engine.", ruleResults: resultData.ruleResults });
   }
 
   let anchor = existing;
@@ -1126,6 +1115,71 @@ router.post("/:id/audit-anchor/reconcile", authenticate, requireAdmin, async (re
   });
 });
 
+router.get("/:id/live-results", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+
+  // Doc toan bo thong ke trong cung mot snapshot de tranh ghep so lieu
+  // truoc va sau mot giao dich bo phieu dang dien ra.
+  const result = await prisma.$transaction(async tx => {
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: {
+        id: true, title: true, status: true, eligibleVoterCountSnapshot: true,
+        candidates: { select: { id: true, candidateCode: true, fullName: true }, orderBy: { candidateCode: "asc" } }
+      }
+    });
+    if (!election) return { error: "NOT_FOUND" as const };
+    if (election.status !== "OPEN") return { error: "NOT_OPEN" as const };
+
+    const [eligibleCount, participationCount, ballotCount, groupedBallots] = await Promise.all([
+      election.eligibleVoterCountSnapshot === null
+        ? tx.eligibility.count({ where: { electionId } })
+        : Promise.resolve(election.eligibleVoterCountSnapshot),
+      tx.voteParticipation.count({ where: { electionId } }),
+      tx.ballot.count({ where: { electionId } }),
+      tx.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } })
+    ]);
+
+    const groupedVoteCount = groupedBallots.reduce((sum, item) => sum + item._count._all, 0);
+    if (participationCount !== ballotCount || groupedVoteCount !== ballotCount) {
+      return { error: "INTEGRITY_MISMATCH" as const };
+    }
+
+    const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
+    const candidates = election.candidates.map(candidate => {
+      const votes = counts.get(candidate.id) ?? 0;
+      return {
+        id: candidate.id, candidateCode: candidate.candidateCode, fullName: candidate.fullName,
+        votes, percentage: ballotCount > 0 ? Number(((votes / ballotCount) * 100).toFixed(2)) : 0
+      };
+    });
+
+    return {
+      data: {
+        election: { id: election.id, title: election.title, status: election.status },
+        summary: {
+          eligibleCount, participationCount, totalVotes: ballotCount,
+          turnoutPercentage: eligibleCount > 0 ? Number(((participationCount / eligibleCount) * 100).toFixed(2)) : 0
+        },
+        candidates, updatedAt: new Date().toISOString()
+      }
+    };
+  }, { isolationLevel: "RepeatableRead" });
+
+  if ("error" in result) {
+    if (result.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (result.error === "NOT_OPEN") {
+      return res.status(409).json({ message: "Thong ke truc tiep chi kha dung khi cuoc bau cu dang dien ra." });
+    }
+    return res.status(409).json({
+      message: "Du lieu tham gia va so phieu bau khong khop. Thong ke tam thoi bi an de kiem tra tinh toan ven."
+    });
+  }
+
+  return res.json({ data: result.data });
+});
+
 router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) {
@@ -1175,7 +1229,8 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
     });
   }
 
-  const ruleCheck = await evaluateElectionRules(prisma, electionId, "BEFORE_RESULT_PUBLICATION", {
+  // Luu lich su danh gia Rules nhung khong dung ket qua Rules de chan Admin xem ket qua da dong.
+  await evaluateElectionRules(prisma, electionId, "BEFORE_RESULT_PUBLICATION", {
     election: {
       participationCount,
       eligibleVoterCount: eligibleCount,
@@ -1183,9 +1238,6 @@ router.get("/:id/results", authenticate, requireAdmin, async (req, res) => {
       turnoutPercentage: eligibleCount > 0 ? (participationCount / eligibleCount) * 100 : 0
     }
   });
-  if (!ruleCheck.passed) {
-    return res.status(403).json({ message: ruleCheck.message, ruleResults: ruleCheck.evaluations });
-  }
 
   const counts = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
   const candidates = election.candidates.map(candidate => {

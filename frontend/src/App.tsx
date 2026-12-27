@@ -1060,15 +1060,17 @@ function App() {
   }
 
 
-  async function loadElectionResults(electionId: string) {
+  async function loadElectionResults(electionId: string, live = false) {
     const token = sessionStorage.getItem("evoting_token");
     if (!token || !electionId) return;
     setResultsLoading(true);
     setElectionResults(null);
     setActionError("");
     try {
-      const response = await fetch(`${API_URL}/api/elections/${electionId}/results`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const endpoint = live ? "live-results" : "results";
+      const response = await fetch(`${API_URL}/api/elections/${electionId}/${endpoint}`, {
+        headers: { Authorization: `Bearer ${token}`, "Cache-Control": "no-cache" },
+        cache: "no-store"
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể tải kết quả bầu cử.");
@@ -1156,6 +1158,66 @@ function App() {
       electionListRefreshRequested.current = false;
     };
   }, [user?.id, user?.role]);
+
+  useEffect(() => {
+    const selectedElection = elections.find((item: any) => item.id === resultElectionId);
+    if (
+      user?.role !== "ADMIN" ||
+      activeSection !== "Báo cáo" ||
+      !resultElectionId ||
+      selectedElection?.status !== "OPEN"
+    ) return;
+
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) return;
+    let active = true;
+    let inFlight = false;
+
+    const refreshLiveResults = async () => {
+      if (!active || inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
+      try {
+        const response = await fetch(`${API_URL}/api/elections/${resultElectionId}/live-results`, {
+          headers: { Authorization: `Bearer ${token}`, "Cache-Control": "no-cache" },
+          cache: "no-store"
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Không thể cập nhật thống kê trực tiếp.");
+        if (active) {
+          setElectionResults(data.data);
+          setActionError("");
+        }
+      } catch {
+        // Giữ nguyên số liệu gần nhất khi mạng chập chờn; lần polling sau sẽ thử lại.
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    void refreshLiveResults();
+    const interval = window.setInterval(() => { void refreshLiveResults(); }, 5_000);
+    const handleVisibility = () => { if (document.visibilityState === "visible") void refreshLiveResults(); };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [user?.id, user?.role, activeSection, resultElectionId, elections]);
+
+  useEffect(() => {
+    const selectedElection = elections.find((item: any) => item.id === resultElectionId);
+    if (
+      user?.role === "ADMIN" &&
+      activeSection === "Báo cáo" &&
+      selectedElection?.status === "CLOSED" &&
+      electionResults?.election?.status === "OPEN"
+    ) {
+      // Khi cuộc bầu cử vừa đóng, chuyển từ số liệu trực tiếp sang bảng kết quả cuối
+      // để Admin xem xét và tự quyết định.
+      void loadElectionResults(resultElectionId, false);
+    }
+  }, [user?.id, user?.role, activeSection, resultElectionId, elections, electionResults?.election?.status]);
 
   useEffect(() => {
     if (user?.role !== "STUDENT" || activeSection !== "Lịch sử bỏ phiếu" || voteHistoryLoadedForUser.current === user?.id) return;
@@ -1783,21 +1845,27 @@ function App() {
               {activeSection === "Quản lý Rules" && isAdmin && <RulesManagement token={sessionStorage.getItem("evoting_token") || ""} elections={elections.map(item => ({ id: item.id, title: item.title, status: item.status }))} />}
 
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
-                <div className="panel-heading"><div><h3>{"Kết quả bầu cử"}</h3><p>{"Thống kê tổng phiếu và số phiếu của từng ứng viên. Kết quả chỉ hiển thị sau khi cuộc bầu cử đóng."}</p></div></div>
+                <div className="panel-heading"><div><h3>{"Biểu đồ và thống kê phiếu bầu"}</h3><p>{"Theo dõi số phiếu của từng ứng viên; cuộc bầu cử đang diễn ra tự cập nhật mỗi 5 giây."}</p></div></div>
                 <div className="election-form">
-                  <label>Chọn cuộc bầu cử đã kết thúc
-                    <select value={resultElectionId} onChange={(e) => { setResultElectionId(e.target.value); setElectionResults(null); if (e.target.value) loadElectionResults(e.target.value); }}>
+                  <label>Chọn cuộc bầu cử
+                    <select value={resultElectionId} onChange={(e) => {
+                      const electionId = e.target.value;
+                      const selected = elections.find((item) => item.id === electionId);
+                      setResultElectionId(electionId);
+                      setElectionResults(null);
+                      if (electionId) loadElectionResults(electionId, selected?.status === "OPEN");
+                    }}>
                       <option value="">-- Chọn cuộc bầu cử --</option>
-                      {elections.filter((item) => item.status === "CLOSED").map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                      {elections.filter((item) => item.status === "OPEN" || item.status === "CLOSED").map((item) => <option key={item.id} value={item.id}>{item.title} · {item.status === "OPEN" ? "Đang diễn ra" : "Đã kết thúc"}</option>)}
                     </select>
                   </label>
                 </div>
-                {resultElectionId && <ElectionAuditPanel
+                {resultElectionId && elections.find(item => item.id === resultElectionId)?.status === "CLOSED" && <ElectionAuditPanel
                   token={sessionStorage.getItem("evoting_token") || ""}
                   electionId={resultElectionId}
                   electionTitle={elections.find(item => item.id === resultElectionId)?.title || ""}
                 />}
-                {elections.every((item) => item.status !== "CLOSED") && <div className="empty-state">Chưa có cuộc bầu cử nào ở trạng thái Đã đóng. Kết quả chưa được công bố.</div>}
+                {elections.every((item) => item.status !== "CLOSED" && item.status !== "OPEN") && <div className="empty-state">Chưa có cuộc bầu cử nào đang diễn ra hoặc đã kết thúc.</div>}
                 {resultsLoading && <div className="empty-state">Đang tải kết quả...</div>}
                 {electionResults && <>
                   <div className="stats-grid report-stats-grid">
@@ -1840,7 +1908,7 @@ function App() {
                   <div className="table-wrap"><table><thead><tr><th>ỨNG VIÊN</th><th>SỐ PHIẾU</th><th>TỶ LỆ</th></tr></thead><tbody>
                     {electionResults.candidates.map((candidate: any) => <tr key={candidate.id}><td><strong>{candidate.fullName}</strong><small>{candidate.candidateCode}</small></td><td>{candidate.votes}</td><td>{candidate.percentage}%</td></tr>)}
                   </tbody></table></div>
-                  <p className="muted-note">Kết quả được tổng hợp từ bảng phiếu bầu. API chỉ cho phép quản trị viên xem khi trạng thái cuộc bầu cử là CLOSED; dữ liệu không chứa danh tính người bỏ phiếu.</p>
+                  <p className="muted-note">{electionResults.election.status === "OPEN" ? "Số liệu trực tiếp được cập nhật mỗi 5 giây khi trang đang mở. Chỉ hiển thị số phiếu tổng hợp, không hiển thị danh tính hoặc lựa chọn của từng cử tri." : "Kết quả cuối cùng được tổng hợp từ bảng phiếu bầu sau khi cuộc bầu cử đóng; dữ liệu không chứa danh tính người bỏ phiếu."}</p>
                 </>}
                 <div className="panel-heading"><div><h3>Báo cáo quản trị tổng quan</h3><p>Thống kê số lượng cuộc bầu cử, sinh viên và ứng viên.</p></div><button className="secondary-button" onClick={()=>{const rows=[["Cuộc bầu cử","Trạng thái","Ứng viên","Cử tri đủ điều kiện"],...elections.map(e=>[e.title,e.status,String(e.candidates?.length||0),String(e._count?.eligibilities||0)])];const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="bao-cao-e-voting.csv";a.click();URL.revokeObjectURL(url);}}>Xuất CSV</button></div>
                 <div className="stats-grid report-stats-grid"><article className="metric-card"><strong>{elections.length}</strong><span className="metric-label">Tổng cuộc bầu cử</span></article><article className="metric-card"><strong>{students.length}</strong><span className="metric-label">Tài khoản sinh viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e.candidates?.length||0),0)}</strong><span className="metric-label">Ứng viên</span></article><article className="metric-card"><strong>{elections.reduce((n,e)=>n+(e._count?.eligibilities||0),0)}</strong><span className="metric-label">Lượt đủ điều kiện</span></article></div>

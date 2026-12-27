@@ -478,7 +478,7 @@ try {
 
 
   await adminPage.locator("button.side-link").filter({ hasText: "Báo cáo" }).click();
-  const resultElectionSelect = adminPage.getByLabel("Chọn cuộc bầu cử đã kết thúc");
+  const resultElectionSelect = adminPage.getByLabel("Chọn cuộc bầu cử");
   await resultElectionSelect.selectOption(adminCreatedElectionId);
   await adminPage.getByText("Kết quả theo ứng viên", { exact: true }).waitFor();
   await adminPage.getByText("Tổng số phiếu", { exact: true }).waitFor();

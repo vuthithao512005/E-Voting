@@ -1205,7 +1205,7 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
       const resultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results", {
         headers: { authorization: "Bearer " + openingAdminToken }
       });
-      assert.equal(resultsResponse.status, submitVote ? 200 : 403);
+      assert.equal(resultsResponse.status, 200);
       const studentResultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results", {
         headers: { authorization: "Bearer " + token }
       });
