@@ -1243,7 +1243,7 @@ test("PostgreSQL enforces voting uniqueness, candidate ownership and transaction
 
       const decidedElection = await prisma.election.findUniqueOrThrow({ where: { id: resultElection.id } });
       assert.equal(decidedElection.resultDecision, expectedDecision);
-      assert.equal(decidedElection.resultDecidedById, openingAdminId);
+      assert.equal(decidedElection.resultDecidedById, student.id);
 
       const decidedResultsResponse = await fetch(apiBaseUrl + "/api/elections/" + resultElection.id + "/results", {
         headers: { authorization: "Bearer " + openingAdminToken }
