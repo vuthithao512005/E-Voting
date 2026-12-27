@@ -62,6 +62,12 @@ enum AuditAnchorStatus {
   FAILED
 }
 
+enum ElectionResultDecision {
+  PENDING
+  RECOGNIZED
+  REJECTED
+}
+
 model Student {
   id             String              @id @default(uuid()) @db.Uuid
   classId        String?             @db.Uuid
@@ -102,6 +108,9 @@ model Election {
   statusChangeSource String?           @db.VarChar(20)
   statusChangedAt    DateTime?
   eligibleVoterCountSnapshot Int?
+  resultDecision ElectionResultDecision @default(PENDING)
+  resultDecisionAt DateTime?
+  resultDecidedById String? @db.Uuid
   createdById    String              @db.Uuid
   candidates     Candidate[]
   eligibilities  Eligibility[]
