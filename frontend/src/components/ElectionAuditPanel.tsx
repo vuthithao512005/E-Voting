@@ -32,7 +32,18 @@ type AuditVerification = {
   blockNumber: string | null;
   blockHash: string | null;
 };
+type ActiveAuditConfiguration = {
+  chainId: string | null;
+  contractAddress: string | null;
+  contractCodeHash: string | null;
+};
 type Props = { token: string; electionId: string; electionTitle: string };
+
+function getNetworkLabel(chainId: string | null | undefined): string {
+  if (chainId === "31337") return "Hardhat Local";
+  if (chainId === "11155111") return "Ethereum Sepolia";
+  return chainId ? "Mạng tùy chỉnh" : "Chưa cấu hình";
+}
 
 const statusLabels: Record<AuditStatus, string> = {
   PENDING: "Đang chờ xác nhận",
@@ -43,6 +54,7 @@ const statusLabels: Record<AuditStatus, string> = {
 export default function ElectionAuditPanel({ token, electionId, electionTitle }: Props) {
   const [anchor, setAnchor] = useState<AuditAnchor | null>(null);
   const [history, setHistory] = useState<AuditAnchor[]>([]);
+  const [activeConfiguration, setActiveConfiguration] = useState<ActiveAuditConfiguration | null>(null);
   const refreshRequestId = useRef(0);
   const currentElectionId = useRef(electionId);
   const [loading, setLoading] = useState(false);
@@ -68,6 +80,9 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
       if (requestId !== refreshRequestId.current || currentElectionId.current !== requestedElectionId) return;
       const historyData = await historyResponse.json().catch(() => ({}));
       if (historyResponse.ok && Array.isArray(historyData.data)) setHistory(historyData.data as AuditAnchor[]);
+      if (historyResponse.ok && historyData.activeConfiguration) {
+        setActiveConfiguration(historyData.activeConfiguration as ActiveAuditConfiguration);
+      }
       if (response.status === 404) {
         setAnchor(null);
         return;
@@ -89,6 +104,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
     refreshRequestId.current += 1;
     setAnchor(null);
     setHistory([]);
+    setActiveConfiguration(null);
     setVerification(null);
     setMessage("");
     void refresh();
@@ -146,11 +162,15 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
       {status && <span className={"audit-status-pill audit-status-" + status.toLowerCase()}>{statusLabel}</span>}
     </div>
     <div className="audit-election-name">{electionTitle}</div>
+    {activeConfiguration && <div className="audit-network-note">
+      <strong>{"Mạng đang cấu hình: " + getNetworkLabel(activeConfiguration.chainId)}</strong>
+      <span>{"Chain ID: " + (activeConfiguration.chainId || "Chưa cấu hình")}</span>
+    </div>}
     {history.length > 0 && <div className="audit-history">
       <strong>Lịch sử neo kiểm toán ({history.length})</strong>
       {history.map((item, index) => <div className="audit-history-item" key={item.id || item.electionRef + "-" + index}>
         <div className="audit-history-heading">
-          <b>{"Chain " + item.chainId}</b>
+          <b>{"Chain " + item.chainId + " · " + getNetworkLabel(item.chainId)}</b>
           <span className={"audit-status-pill audit-status-" + item.status.toLowerCase()}>{statusLabels[item.status]}</span>
         </div>
         <small>{item.contractAddress}</small>
@@ -162,7 +182,11 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
     {error && <div className="alert-error audit-alert">{error}</div>}
 
     {loading ? <div className="empty-state">{"Đang tải trạng thái kiểm toán..."}</div> : !anchor ? <>
-      <p className="audit-empty-copy">{"Chưa có commitment nào được neo cho cuộc bầu cử này."}</p>
+      <p className="audit-empty-copy">
+        {history.length > 0
+          ? "Chưa có commitment trên mạng đang cấu hình (" + getNetworkLabel(activeConfiguration?.chainId) + "). Các bản ghi lịch sử không khớp cấu hình mạng và Smart Contract đang hoạt động nên không được dùng thay thế để xác minh."
+          : "Chưa có commitment nào được neo trên mạng đang cấu hình."}
+      </p>
       <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
         {busy === "anchor" ? "Đang gửi giao dịch..." : "Tạo và neo commitment"}
       </button>
