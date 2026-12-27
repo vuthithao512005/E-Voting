@@ -1,10 +1,10 @@
 .vote-trend-card {
   margin: 22px 0;
-  padding: 20px 22px 18px;
+  padding: 24px 26px 20px;
   border: 1px solid #e6e8eb;
-  border-radius: 15px;
+  border-radius: 16px;
   background: #fff;
-  box-shadow: 0 2px 9px rgba(15, 23, 42, .035);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, .045);
   color: #202124;
 }
 .vote-trend-heading {
@@ -12,7 +12,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 .vote-trend-heading h3 {
   margin: 0 0 7px;
@@ -33,7 +33,7 @@
   gap: 6px;
   flex-shrink: 0;
   border-radius: 999px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   font-size: .68rem;
   font-weight: 750;
   letter-spacing: .025em;
@@ -49,14 +49,19 @@
 .vote-trend-status.is-closed { color: #64748b; background: #edf0f3; }
 .vote-trend-summary {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin: 0 8px 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  max-width: 680px;
+  margin: 0 8px 20px;
+  padding: 16px 18px;
+  border: 1px solid #edf0f2;
+  border-radius: 12px;
+  background: #fafbfc;
 }
 .vote-trend-summary-item { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
-.vote-trend-summary-item > span { color: #777e87; font-size: .84rem; }
-.vote-trend-summary-item > strong { color: #202124; font-size: 1.55rem; line-height: 1.25; font-weight: 700; }
-.vote-trend-summary-item > strong.vote-trend-leader { color: #177245; font-size: 1.18rem; overflow-wrap: anywhere; }
+.vote-trend-summary-item > span { color: #777e87; font-size: .82rem; }
+.vote-trend-summary-item > strong { color: #202124; font-size: 1.5rem; line-height: 1.25; font-weight: 700; }
+.vote-trend-summary-item > strong.vote-trend-leader { color: #177245; font-size: 1.12rem; overflow-wrap: anywhere; }
 .vote-trend-summary-item > small { color: #9298a0; font-size: .76rem; }
 .vote-trend-chart-title { margin: 0 0 8px; color: #30343a; font-size: .86rem; font-weight: 700; }
 .vote-trend-chart-wrap { width: 100%; overflow-x: auto; }
@@ -66,19 +71,32 @@
 .vote-trend-line { filter: drop-shadow(0 1px 1px rgba(30, 50, 70, .08)); stroke-dasharray: 1200; stroke-dashoffset: 0; animation: vote-trend-draw .7s ease-out both; }
 .vote-trend-point { stroke: #fff; stroke-width: 1.4; transition: cx .45s ease, cy .45s ease; }
 .vote-trend-point-live { animation: vote-trend-new-point .8s ease-out; }
-.vote-trend-legend { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 22px; margin-top: 12px; }
+.vote-trend-legend {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin-top: 8px;
+  padding: 14px 8px 0;
+  border-top: 1px solid #f0f2f4;
+}
 .vote-trend-legend-item { display: inline-flex; align-items: center; gap: 7px; color: #656c75; font-size: .78rem; }
-.vote-trend-legend-dot { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; }
+.vote-trend-legend-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; }
 .vote-trend-note { margin: 13px 0 0; color: #9298a0; font-size: .75rem; }
 .vote-trend-empty { display: grid; min-height: 180px; place-items: center; color: #9298a0; font-size: .86rem; }
 @keyframes vote-trend-new-point { 0% { transform: scale(.65); opacity: .6; } 45% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes vote-trend-draw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
 @keyframes vote-trend-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(24,131,77,.35); } 50% { box-shadow: 0 0 0 5px rgba(24,131,77,0); } }
 @media (max-width: 640px) {
-  .vote-trend-card { padding: 16px 14px; }
-  .vote-trend-heading { margin-bottom: 18px; }
-  .vote-trend-summary { gap: 14px; margin: 0 2px 20px; }
-  .vote-trend-summary-item > strong { font-size: 1.3rem; }
-  .vote-trend-summary-item > strong.vote-trend-leader { font-size: 1rem; }
-  .vote-trend-legend { gap: 12px 18px; }
+  .vote-trend-card { padding: 17px 14px; }
+  .vote-trend-heading { margin-bottom: 16px; }
+  .vote-trend-summary { gap: 14px; margin: 0 0 18px; padding: 13px 12px; }
+  .vote-trend-summary-item > strong { font-size: 1.25rem; }
+  .vote-trend-summary-item > strong.vote-trend-leader { font-size: .98rem; }
+  .vote-trend-legend { gap: 11px 16px; padding-left: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-trend-status i, .vote-trend-line, .vote-trend-point-live { animation: none; }
+  .vote-trend-point { transition: none; }
 }
