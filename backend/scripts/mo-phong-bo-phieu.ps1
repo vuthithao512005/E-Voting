@@ -52,12 +52,12 @@ foreach ($id in $candidateIds) {
 }
 
 Write-Host ""
-Write-Host "Nhap dung 10 tai khoan sinh vien du dieu kien bo phieu." -ForegroundColor Yellow
-Write-Host "Gioi han nay phu hop voi login rate limit hien tai: toi da 10 lan/IP/15 phut."
+Write-Host "Nhap dung 15 tai khoan sinh vien du dieu kien bo phieu." -ForegroundColor Yellow
+Write-Host "Mo phong 15 tai khoan; local/test cho phep toi da 20 lan dang nhap/IP/15 phut. Production van giu gioi han 10."
 $accounts = @()
 $seen = @{}
-for ($i = 1; $i -le 10; $i++) {
-    $code = (Read-Host "Ma sinh vien [$i/10]").Trim()
+for ($i = 1; $i -le 15; $i++) {
+    $code = (Read-Host "Ma sinh vien [$i/15]").Trim()
     if ([string]::IsNullOrWhiteSpace($code) -or $seen.ContainsKey($code.ToLowerInvariant())) {
         throw "Ma sinh vien bi trong hoac trung lap."
     }
@@ -74,7 +74,7 @@ if ($health.status -ne "ok" -or $health.database -ne "ok") {
     throw "Backend hoac PostgreSQL chua san sang."
 }
 
-Write-Host "Dang nhap 10 tai khoan (khong thu lai neu sai mat khau)..." -ForegroundColor Cyan
+Write-Host "Dang nhap 15 tai khoan (khong thu lai neu sai mat khau)..." -ForegroundColor Cyan
 foreach ($account in $accounts) {
     try {
         $login = Invoke-Api -Uri "$apiBase/auth/login" -Method "POST" -Body @{
@@ -107,8 +107,8 @@ foreach ($account in $accounts) {
 }
 
 Write-Host ""
-Write-Host "Da xac thuc 10 tai khoan va kiem tra du dieu kien." -ForegroundColor Green
-Write-Host "Luu y: 10 phieu se duoc ghi that vao co so du lieu cua cuoc bau cu nay."
+Write-Host "Da xac thuc 15 tai khoan va kiem tra du dieu kien." -ForegroundColor Green
+Write-Host "Luu y: 15 phieu se duoc ghi that vao co so du lieu cua cuoc bau cu nay."
 Write-Host "Hay dam bao day la cuoc bau cu THU NGHIEM, dang OPEN va con it nhat 5 phut."
 $confirm = Read-Host "Go CHAY_MO_PHONG de bat dau"
 if ($confirm -cne "CHAY_MO_PHONG") {
@@ -120,7 +120,7 @@ if ($confirm -cne "CHAY_MO_PHONG") {
 $start = Get-Date
 $results = @()
 Write-Host ""
-Write-Host ("Bat dau luc " + $start.ToString("HH:mm:ss") + ". Moi phut 2 sinh vien bo phieu.") -ForegroundColor Cyan
+Write-Host ("Bat dau luc " + $start.ToString("HH:mm:ss") + ". Moi phut 3 sinh vien bo phieu.") -ForegroundColor Cyan
 
 for ($minute = 0; $minute -lt 5; $minute++) {
     $target = $start.AddMinutes($minute)
@@ -129,8 +129,8 @@ for ($minute = 0; $minute -lt 5; $minute++) {
 
     Write-Host ""
     Write-Host ("PHUT " + ($minute + 1) + "/5") -ForegroundColor Cyan
-    for ($slot = 0; $slot -lt 2; $slot++) {
-        $index = ($minute * 2) + $slot
+    for ($slot = 0; $slot -lt 3; $slot++) {
+        $index = ($minute * 3) + $slot
         $account = $accounts[$index]
         $candidateId = $candidateIds[$index % $candidateIds.Count]
         try {
@@ -156,7 +156,7 @@ for ($minute = 0; $minute -lt 5; $minute++) {
             }
             Write-Host ("  LOI - " + $account.StudentCode + ": " + $message) -ForegroundColor Red
         }
-        if ($slot -eq 0) { Start-Sleep -Seconds 8 }
+        if ($slot -lt 2) { Start-Sleep -Seconds 8 }
     }
 }
 
@@ -165,5 +165,5 @@ Write-Host ""
 Write-Host "=== KET QUA MO PHONG ===" -ForegroundColor Cyan
 $results | Format-Table -AutoSize
 $success = @($results | Where-Object { $_.Status -eq "THANH_CONG" }).Count
-Write-Host ("Tong phieu gui thanh cong: " + $success + "/10") -ForegroundColor Green
+Write-Host ("Tong phieu gui thanh cong: " + $success + "/15") -ForegroundColor Green
 Write-Host "Mo trang ket qua truc tiep cua Admin de quan sat bieu do."
