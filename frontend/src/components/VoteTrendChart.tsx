@@ -32,6 +32,7 @@ const SERIES_COLORS = ["#5B9DF9", "#66C18C", "#F28E56", "#A78BFA", "#D9B64E"];
 export default function VoteTrendChart({ candidates, timeline = [], status }: Props) {
   const [hiddenCandidateIds, setHiddenCandidateIds] = useState<string[]>([]);
   const [activeTooltip, setActiveTooltip] = useState<ActiveTooltip | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const sortedCandidates = [...candidates].sort((a, b) => b.votes - a.votes);
   const leader = sortedCandidates[0];
   const totalVotes = candidates.reduce((sum, candidate) => sum + candidate.votes, 0);
@@ -71,7 +72,12 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     const index = snapshots.length <= 1 ? 0 : Math.max(0, Math.min(snapshots.length - 1, Math.round(((chartX - left) / plotWidth) * (snapshots.length - 1))));
     const point = snapshots[index];
     const visibleCandidates = candidates.filter(candidate => !hiddenCandidateIds.includes(candidate.id));
-    if (!point || visibleCandidates.length === 0) { setActiveTooltip(null); return; }
+    if (!point || visibleCandidates.length === 0) {
+      setActiveIndex(null);
+      setActiveTooltip(null);
+      return;
+    }
+    setActiveIndex(index);
     const items = visibleCandidates.map(candidate => ({ candidateName: candidate.fullName, votes: point.votes[candidate.id] ?? 0, color: SERIES_COLORS[candidates.indexOf(candidate) % SERIES_COLORS.length] }));
     const maxY = Math.min(...visibleCandidates.map(candidate => y(point.votes[candidate.id] ?? 0)));
     setActiveTooltip({ x: Math.max(8, Math.min(92, (x(index) / chartWidth) * 100)), y: Math.max(10, (maxY / chartHeight) * 100), at: point.at, items });
@@ -114,9 +120,18 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
             <div className="vote-trend-chart-wrap"
               onPointerMove={updateTooltip}
               onPointerDown={event => { if (event.pointerType !== "mouse") updateTooltip(event); }}
-              onPointerLeave={event => { if (event.pointerType === "mouse") setActiveTooltip(null); }}
+              onPointerLeave={event => {
+                if (event.pointerType === "mouse") {
+                  setActiveIndex(null);
+                  setActiveTooltip(null);
+                }
+              }}
+              onPointerCancel={() => {
+                setActiveIndex(null);
+                setActiveTooltip(null);
+              }}
             >
-              <svg className="vote-trend-svg" viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label="Đường biểu diễn số phiếu tích lũy của từng ứng viên">
+              <svg className="vote-trend-svg" viewBox={`0 0 ${chartWidth} ${chartHeight}`} preserveAspectRatio="none" role="img" aria-label="Đường biểu diễn số phiếu tích lũy của từng ứng viên">
                 {gridValues.map((value, index) => {
                   const gy = top + plotHeight - (index / (gridValues.length - 1)) * plotHeight;
                   return (
@@ -131,6 +146,15 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                     {formatTime(snapshots[index].at)}
                   </text>
                 ))}
+                {activeIndex !== null && (
+                  <line
+                    x1={x(activeIndex)}
+                    x2={x(activeIndex)}
+                    y1={top}
+                    y2={top + plotHeight}
+                    className="vote-trend-hover-line"
+                  />
+                )}
                 {candidates.map((candidate, candidateIndex) => {
                   if (hiddenCandidateIds.includes(candidate.id)) return null;
                   const color = SERIES_COLORS[candidateIndex % SERIES_COLORS.length];
@@ -149,11 +173,11 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                             <circle
                               cx={pointX}
                               cy={pointY}
-                              r={isLast ? 5 : 3.8}
-                              fill={isLast ? color : "#FFFFFF"}
+                              r={activeIndex === index ? 5.5 : isLast ? 5 : 3.8}
+                              fill={activeIndex === index || isLast ? color : "#FFFFFF"}
                               stroke={color}
                               strokeWidth="1.6"
-                              className="vote-trend-point"
+                              className={`vote-trend-point ${activeIndex === index ? "is-active" : ""}`}
                               pointerEvents="none"
                             />
                           </g>
