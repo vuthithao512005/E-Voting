@@ -194,7 +194,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
           ? "Chưa có commitment nào được neo trên mạng đang cấu hình (" + getNetworkLabel(activeConfiguration?.chainId) + ")."
           : "Chưa có commitment nào được neo trên mạng đang cấu hình."}
       </p>
-      <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
+      <button type="button" className="primary-button" disabled={busy !== null || !activeConfiguration?.chainId || !activeConfiguration.contractAddress || !activeConfiguration.contractCodeHash} onClick={() => void runAction("anchor")}>
         {busy === "anchor" ? "Đang gửi giao dịch..." : "Tạo và neo commitment"}
       </button>
     </> : <>
@@ -210,7 +210,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
         <div><span>{"Thời điểm xác nhận"}</span><strong>{anchor.confirmedAt ? new Date(anchor.confirmedAt).toLocaleString("vi-VN") : "—"}</strong></div>
       </div>
       <div className="audit-actions">
-        {(status === "FAILED" || (status === "PENDING" && !anchor.transactionHash)) && <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
+        {(status === "FAILED" || (status === "PENDING" && !anchor.transactionHash)) && <button type="button" className="primary-button" disabled={busy !== null || !activeConfiguration?.chainId || !activeConfiguration.contractAddress || !activeConfiguration.contractCodeHash} onClick={() => void runAction("anchor")}>
           {busy === "anchor" ? "Đang gửi..." : status === "FAILED" ? "Thử neo lại" : "Gửi commitment"}
         </button>}
         {status === "PENDING" && anchor.transactionHash && <button type="button" className="secondary-button" disabled={busy !== null} onClick={() => void runAction("reconcile")}>
