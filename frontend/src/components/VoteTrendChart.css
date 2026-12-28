@@ -140,3 +140,35 @@
 .vote-trend-tooltip-row i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
 .vote-trend-tooltip-row span { min-width: 0; flex: 1; color: #374151; overflow-wrap: anywhere; }
 .vote-trend-tooltip-row b { color: #111827; font-weight: 700; white-space: nowrap; }
+
+/* Hieu ung tuong tac theo prototype */
+.vote-trend-status.is-live::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 0 rgb(5 150 105 / 35%);
+  animation: vote-trend-live-pulse 1.8s ease-out infinite;
+}
+@keyframes vote-trend-live-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(5 150 105 / 35%); }
+  70% { box-shadow: 0 0 0 6px rgb(5 150 105 / 0%); }
+  100% { box-shadow: 0 0 0 0 rgb(5 150 105 / 0%); }
+}
+.vote-trend-hover-line {
+  stroke: #cbd5e1;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+.vote-trend-point {
+  transition: cx .35s ease, cy .35s ease, r .16s ease, fill .16s ease;
+}
+.vote-trend-point.is-active {
+  filter: drop-shadow(0 1px 2px rgb(17 24 39 / 18%));
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-trend-status.is-live::before { animation: none; }
+}
