@@ -20,10 +20,20 @@ type Props = {
   status: "OPEN" | "CLOSED" | string;
 };
 
+type ActiveTooltip = {
+  x: number;
+  y: number;
+  candidateName: string;
+  votes: number;
+  at: string;
+  color: string;
+};
+
 const SERIES_COLORS = ["#5B9DF9", "#66C18C", "#F28E56", "#A78BFA", "#D9B64E"];
 
 export default function VoteTrendChart({ candidates, timeline = [], status }: Props) {
   const [hiddenCandidateIds, setHiddenCandidateIds] = useState<string[]>([]);
+  const [activeTooltip, setActiveTooltip] = useState<ActiveTooltip | null>(null);
   const sortedCandidates = [...candidates].sort((a, b) => b.votes - a.votes);
   const leader = sortedCandidates[0];
   const totalVotes = candidates.reduce((sum, candidate) => sum + candidate.votes, 0);
@@ -54,6 +64,13 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     setHiddenCandidateIds(current => current.includes(candidateId)
       ? current.filter(id => id !== candidateId)
       : [...current, candidateId]);
+    setActiveTooltip(null);
+  };
+
+  const showTooltip = (event: React.PointerEvent<SVGCircleElement>, tooltip: ActiveTooltip) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setActiveTooltip(tooltip);
   };
 
   return (
@@ -90,7 +107,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
           <div className="vote-trend-empty">Chưa có dữ liệu ứng viên để hiển thị biểu đồ.</div>
         ) : (
           <>
-            <div className="vote-trend-chart-wrap">
+            <div className="vote-trend-chart-wrap" onPointerDown={() => setActiveTooltip(null)}>
               <svg className="vote-trend-svg" viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label="Đường biểu diễn số phiếu tích lũy của từng ứng viên">
                 {gridValues.map((value, index) => {
                   const gy = top + plotHeight - (index / (gridValues.length - 1)) * plotHeight;
@@ -115,20 +132,49 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                     <g key={candidate.id}>
                       <path d={path} fill="none" stroke={color} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
                       {snapshots.map((point, index) => {
+                        const pointX = x(index);
+                        const pointY = y(point.votes[candidate.id] ?? 0);
                         const isLast = index === snapshots.length - 1;
+                        const tooltip = {
+                          x: pointX,
+                          y: pointY,
+                          candidateName: candidate.fullName,
+                          votes: point.votes[candidate.id] ?? 0,
+                          at: point.at,
+                          color
+                        };
                         return (
-                          <circle
-                            key={`${candidate.id}-${point.at}-${index}`}
-                            cx={x(index)}
-                            cy={y(point.votes[candidate.id] ?? 0)}
-                            r={isLast ? 5 : 3.8}
-                            fill={isLast ? color : "#FFFFFF"}
-                            stroke={color}
-                            strokeWidth="1.6"
-                            className="vote-trend-point"
-                          >
-                            <title>{`${candidate.fullName}: ${point.votes[candidate.id] ?? 0} phiếu · ${formatTime(point.at)}`}</title>
-                          </circle>
+                          <g key={`${candidate.id}-${point.at}-${index}`}>
+                            <circle
+                              cx={pointX}
+                              cy={pointY}
+                              r="14"
+                              fill="transparent"
+                              className="vote-trend-point-hit-area"
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`${candidate.fullName}, ${tooltip.votes} phiếu, lúc ${formatTime(point.at)}`}
+                              onPointerDown={event => showTooltip(event, tooltip)}
+                              onFocus={() => setActiveTooltip(tooltip)}
+                              onKeyDown={event => {
+                                if (event.key === "Enter" || event.key === " ") {
+                                  event.preventDefault();
+                                  setActiveTooltip(tooltip);
+                                }
+                                if (event.key === "Escape") setActiveTooltip(null);
+                              }}
+                            />
+                            <circle
+                              cx={pointX}
+                              cy={pointY}
+                              r={isLast ? 5 : 3.8}
+                              fill={isLast ? color : "#FFFFFF"}
+                              stroke={color}
+                              strokeWidth="1.6"
+                              className="vote-trend-point"
+                              pointerEvents="none"
+                            />
+                          </g>
                         );
                       })}
                       <title>{candidate.fullName}: {last.votes[candidate.id] ?? candidate.votes} phiếu</title>
@@ -136,6 +182,21 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                   );
                 })}
               </svg>
+              {activeTooltip && (
+                <div
+                  className="vote-trend-tooltip"
+                  style={{
+                    left: `${(activeTooltip.x / chartWidth) * 100}%`,
+                    top: `${(activeTooltip.y / chartHeight) * 100}%`,
+                    "--tooltip-color": activeTooltip.color
+                  } as React.CSSProperties}
+                  role="status"
+                >
+                  <strong>{activeTooltip.candidateName}</strong>
+                  <span>{activeTooltip.votes.toLocaleString("vi-VN")} phiếu</span>
+                  <small>{new Date(activeTooltip.at).toLocaleString("vi-VN")}</small>
+                </div>
+              )}
             </div>
             <div className="vote-trend-legend" aria-label="Chú giải ứng viên">
               {candidates.map((candidate, index) => {
