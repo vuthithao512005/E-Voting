@@ -154,7 +154,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                   const last = snapshots[snapshots.length - 1];
                   return (
                     <g key={candidate.id}>
-                      <path d={path} fill="none" stroke={color} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
+                      <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
                       {snapshots.map((point, index) => {
                         const pointX = x(index);
                         const pointY = y(point.votes[candidate.id] ?? 0);
