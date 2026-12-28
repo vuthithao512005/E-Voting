@@ -147,15 +147,6 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                     {formatTime(snapshots[index].at)}
                   </text>
                 ))}
-                {activeIndex !== null && (
-                  <line
-                    x1={x(activeIndex)}
-                    x2={x(activeIndex)}
-                    y1={top}
-                    y2={top + plotHeight}
-                    className="vote-trend-hover-line"
-                  />
-                )}
                 {candidates.map((candidate, candidateIndex) => {
                   if (hiddenCandidateIds.includes(candidate.id)) return null;
                   const color = SERIES_COLORS[candidateIndex % SERIES_COLORS.length];
@@ -175,9 +166,9 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                               cx={pointX}
                               cy={pointY}
                               r={activeIndex === index ? 5.5 : isLast ? 5 : 3.8}
-                              fill={activeIndex === index || isLast ? color : "#FFFFFF"}
-                              stroke={color}
-                              strokeWidth="1.6"
+                              fill={color}
+                              stroke="#FFFFFF"
+                              strokeWidth="1.5"
                               className={`vote-trend-point ${activeIndex === index ? "is-active" : ""}`}
                               pointerEvents="none"
                             />
