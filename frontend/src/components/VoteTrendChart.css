@@ -3,8 +3,8 @@
   width: 100%;
   max-width: 1000px;
   min-width: 0;
-  margin: 22px auto;
-  padding: 24px 22px 18px;
+  margin: 0 auto;
+  padding: 36px 28px;
   color: #111827;
   background: #fff;
   font-family: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -57,21 +57,21 @@
 .vote-trend-summary-item > strong.vote-trend-total { color: #111827; font-size: 24px; font-weight: 700; }
 .vote-trend-summary-item > small { color: #6b7280; font-size: 13px; }
 .vote-trend-chart-section { margin-top: 0; }
-.vote-trend-chart-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.vote-trend-chart-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
 .vote-trend-chart-heading strong { color: #111827; font-size: 15px; font-weight: 700; }
 .vote-trend-chart-heading span { color: #9ca3af; font-size: 13px; }
 .vote-trend-chart-wrap { width: 100%; height: 310px; min-width: 0; }
 .vote-trend-svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.vote-trend-grid { stroke: #eef2f6; stroke-width: 1; stroke-dasharray: 4 4; }
-.vote-trend-axis-label { fill: #6b7280; font-size: 12px; font-weight: 400; }
-.vote-trend-line { transition: opacity .15s ease; }
-.vote-trend-point { transition: cx .35s ease, cy .35s ease; }
+.vote-trend-grid { stroke: #eef2f6; stroke-width: 1; }
+.vote-trend-axis-label { fill: #6b7280; font-size: 12.5px; font-weight: 400; }
+.vote-trend-line { stroke-linecap: butt; stroke-linejoin: miter; }
+.vote-trend-point { transition: r .16s ease, filter .16s ease; }
 .vote-trend-legend {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px 18px;
+  gap: 10px 24px;
   margin-top: 18px;
 }
 .vote-trend-legend-item {
@@ -95,12 +95,12 @@
 .vote-trend-note { margin: 11px 0 0; color: #9ca3af; font-size: 12px; }
 .vote-trend-empty { display: grid; min-height: 170px; place-items: center; color: #9ca3af; font-size: 13px; text-align: center; }
 @media (max-width: 600px) {
-  .vote-trend { margin: 16px auto; padding: 20px 8px 14px; }
+  .vote-trend { margin: 0 auto; padding: 24px 16px; }
   .vote-trend-heading { align-items: flex-start; gap: 10px; }
   .vote-trend-heading h3 { font-size: 18px; }
   .vote-trend-heading p { max-width: 270px; font-size: 12.5px; }
   .vote-trend-status { padding: 4px 9px; font-size: 11px; }
-  .vote-trend-summary { grid-template-columns: 1.2fr 1fr; gap: 14px; margin: 24px 0; }
+  .vote-trend-summary { grid-template-columns: 1fr; gap: 20px; margin: 24px 0; }
   .vote-trend-summary-label { font-size: 12px; }
   .vote-trend-summary-item > strong.vote-trend-leader { font-size: 17px; }
   .vote-trend-summary-item > strong.vote-trend-total { font-size: 21px; }
@@ -115,7 +115,7 @@
 }
 
 
-.vote-trend-chart-wrap { position: relative; }
+.vote-trend-chart-wrap { position: relative; touch-action: pan-y; }
 .vote-trend-tooltip {
   position: absolute;
   z-index: 2;
