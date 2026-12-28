@@ -23,10 +23,8 @@ type Props = {
 type ActiveTooltip = {
   x: number;
   y: number;
-  candidateName: string;
-  votes: number;
   at: string;
-  color: string;
+  items: Array<{ candidateName: string; votes: number; color: string }>;
 };
 
 const SERIES_COLORS = ["#5B9DF9", "#66C18C", "#F28E56", "#A78BFA", "#D9B64E"];
@@ -67,10 +65,16 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     setActiveTooltip(null);
   };
 
-  const showTooltip = (event: React.PointerEvent<SVGCircleElement>, tooltip: ActiveTooltip) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setActiveTooltip(tooltip);
+  const updateTooltip = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const chartX = ((event.clientX - rect.left) / rect.width) * chartWidth;
+    const index = snapshots.length <= 1 ? 0 : Math.max(0, Math.min(snapshots.length - 1, Math.round(((chartX - left) / plotWidth) * (snapshots.length - 1))));
+    const point = snapshots[index];
+    const visibleCandidates = candidates.filter(candidate => !hiddenCandidateIds.includes(candidate.id));
+    if (!point || visibleCandidates.length === 0) { setActiveTooltip(null); return; }
+    const items = visibleCandidates.map(candidate => ({ candidateName: candidate.fullName, votes: point.votes[candidate.id] ?? 0, color: SERIES_COLORS[candidates.indexOf(candidate) % SERIES_COLORS.length] }));
+    const maxY = Math.min(...visibleCandidates.map(candidate => y(point.votes[candidate.id] ?? 0)));
+    setActiveTooltip({ x: Math.max(8, Math.min(92, (x(index) / chartWidth) * 100)), y: Math.max(10, (maxY / chartHeight) * 100), at: point.at, items });
   };
 
   return (
@@ -107,7 +111,11 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
           <div className="vote-trend-empty">Chưa có dữ liệu ứng viên để hiển thị biểu đồ.</div>
         ) : (
           <>
-            <div className="vote-trend-chart-wrap" onPointerDown={() => setActiveTooltip(null)}>
+            <div className="vote-trend-chart-wrap"
+              onPointerMove={updateTooltip}
+              onPointerDown={event => { if (event.pointerType !== "mouse") updateTooltip(event); }}
+              onPointerLeave={event => { if (event.pointerType === "mouse") setActiveTooltip(null); }}
+            >
               <svg className="vote-trend-svg" viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label="Đường biểu diễn số phiếu tích lũy của từng ứng viên">
                 {gridValues.map((value, index) => {
                   const gy = top + plotHeight - (index / (gridValues.length - 1)) * plotHeight;
@@ -135,35 +143,9 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                         const pointX = x(index);
                         const pointY = y(point.votes[candidate.id] ?? 0);
                         const isLast = index === snapshots.length - 1;
-                        const tooltip = {
-                          x: pointX,
-                          y: pointY,
-                          candidateName: candidate.fullName,
-                          votes: point.votes[candidate.id] ?? 0,
-                          at: point.at,
-                          color
-                        };
                         return (
                           <g key={`${candidate.id}-${point.at}-${index}`}>
-                            <circle
-                              cx={pointX}
-                              cy={pointY}
-                              r="14"
-                              fill="transparent"
-                              className="vote-trend-point-hit-area"
-                              role="button"
-                              tabIndex={0}
-                              aria-label={`${candidate.fullName}, ${tooltip.votes} phiếu, lúc ${formatTime(point.at)}`}
-                              onPointerDown={event => showTooltip(event, tooltip)}
-                              onFocus={() => setActiveTooltip(tooltip)}
-                              onKeyDown={event => {
-                                if (event.key === "Enter" || event.key === " ") {
-                                  event.preventDefault();
-                                  setActiveTooltip(tooltip);
-                                }
-                                if (event.key === "Escape") setActiveTooltip(null);
-                              }}
-                            />
+
                             <circle
                               cx={pointX}
                               cy={pointY}
@@ -183,18 +165,15 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                 })}
               </svg>
               {activeTooltip && (
-                <div
-                  className="vote-trend-tooltip"
-                  style={{
-                    left: `${(activeTooltip.x / chartWidth) * 100}%`,
-                    top: `${(activeTooltip.y / chartHeight) * 100}%`,
-                    "--tooltip-color": activeTooltip.color
-                  } as React.CSSProperties}
-                  role="status"
-                >
-                  <strong>{activeTooltip.candidateName}</strong>
-                  <span>{activeTooltip.votes.toLocaleString("vi-VN")} phiếu</span>
-                  <small>{new Date(activeTooltip.at).toLocaleString("vi-VN")}</small>
+                <div className="vote-trend-tooltip" style={{ left: activeTooltip.x + "%", top: activeTooltip.y + "%" }} role="status">
+                  <strong>{new Date(activeTooltip.at).toLocaleString("vi-VN")}</strong>
+                  {activeTooltip.items.map(item => (
+                    <div className="vote-trend-tooltip-row" key={item.candidateName}>
+                      <i style={{ backgroundColor: item.color }} />
+                      <span>{item.candidateName}</span>
+                      <b>{item.votes.toLocaleString("vi-VN")}</b>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
