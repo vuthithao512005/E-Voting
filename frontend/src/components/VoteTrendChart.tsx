@@ -63,6 +63,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     setHiddenCandidateIds(current => current.includes(candidateId)
       ? current.filter(id => id !== candidateId)
       : [...current, candidateId]);
+    setActiveIndex(null);
     setActiveTooltip(null);
   };
 
