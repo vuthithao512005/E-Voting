@@ -114,29 +114,29 @@
   .vote-trend-point, .vote-trend-legend-item { transition: none; }
 }
 
+
 .vote-trend-chart-wrap { position: relative; }
-.vote-trend-point-hit-area { cursor: pointer; pointer-events: all; outline: none; touch-action: manipulation; }
-.vote-trend-point-hit-area:focus-visible { stroke: #1f2937; stroke-width: 2; }
 .vote-trend-tooltip {
   position: absolute;
   z-index: 2;
   display: flex;
-  min-width: 150px;
-  max-width: min(230px, 75%);
+  min-width: 160px;
+  max-width: min(280px, 80%);
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
+  gap: 7px;
+  padding: 12px;
   border: 1px solid #e5e7eb;
-  border-left: 3px solid var(--tooltip-color, #5B9DF9);
   border-radius: 8px;
   color: #111827;
   background: #fff;
-  box-shadow: 0 4px 14px rgb(15 23 42 / 12%);
+  box-shadow: 0 2px 8px rgb(17 24 39 / 10%);
   font-size: 12px;
   line-height: 1.4;
   pointer-events: none;
-  transform: translate(-50%, calc(-100% - 12px));
+  transform: translate(-50%, calc(-100% - 10px));
 }
-.vote-trend-tooltip strong { overflow-wrap: anywhere; font-size: 12.5px; }
-.vote-trend-tooltip span { font-weight: 700; }
-.vote-trend-tooltip small { color: #6b7280; font-size: 11px; }
+.vote-trend-tooltip > strong { padding-bottom: 3px; font-size: 12px; font-weight: 700; }
+.vote-trend-tooltip-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.vote-trend-tooltip-row i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
+.vote-trend-tooltip-row span { min-width: 0; flex: 1; color: #374151; overflow-wrap: anywhere; }
+.vote-trend-tooltip-row b { color: #111827; font-weight: 700; white-space: nowrap; }
