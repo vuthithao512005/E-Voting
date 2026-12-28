@@ -1,0 +1,169 @@
+# Mo phong bo phieu qua API that cua E-Voting.
+# Tuong thich Windows PowerShell 5.1. Khong luu mat khau/token vao tep.
+$ErrorActionPreference = "Stop"
+
+function Read-PlainPassword {
+    param([string]$Prompt)
+    $secure = Read-Host -Prompt $Prompt -AsSecureString
+    $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    try {
+        return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    }
+    finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+        $secure.Dispose()
+    }
+}
+
+function Invoke-Api {
+    param(
+        [string]$Uri,
+        [string]$Method = "GET",
+        [hashtable]$Headers = @{},
+        [object]$Body = $null
+    )
+    $params = @{
+        Uri = $Uri
+        Method = $Method
+        Headers = $Headers
+        TimeoutSec = 20
+        ErrorAction = "Stop"
+    }
+    if ($null -ne $Body) {
+        $params.ContentType = "application/json; charset=utf-8"
+        $params.Body = ($Body | ConvertTo-Json -Depth 8 -Compress)
+    }
+    return Invoke-RestMethod @params
+}
+
+Write-Host ""
+Write-Host "=== MO PHONG BO PHIEU E-VOTING: 5 PHUT ===" -ForegroundColor Cyan
+$apiBase = Read-Host "Backend API (Enter = http://localhost:3000/api)"
+if ([string]::IsNullOrWhiteSpace($apiBase)) { $apiBase = "http://localhost:3000/api" }
+$apiBase = $apiBase.TrimEnd("/")
+$electionId = (Read-Host "ID cuoc bau cu thu nghiem").Trim()
+if ($electionId -notmatch '^[0-9a-fA-F-]{36}$') { throw "Election ID khong hop le." }
+
+$candidateInput = Read-Host "Nhap 1 hoac nhieu Candidate ID, cach nhau boi dau phay"
+$candidateIds = @($candidateInput.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if ($candidateIds.Count -eq 0) { throw "Can it nhat mot Candidate ID." }
+foreach ($id in $candidateIds) {
+    if ($id -notmatch '^[0-9a-fA-F-]{36}$') { throw "Candidate ID khong hop le: $id" }
+}
+
+Write-Host ""
+Write-Host "Nhap dung 10 tai khoan sinh vien du dieu kien bo phieu." -ForegroundColor Yellow
+Write-Host "Gioi han nay phu hop voi login rate limit hien tai: toi da 10 lan/IP/15 phut."
+$accounts = @()
+$seen = @{}
+for ($i = 1; $i -le 10; $i++) {
+    $code = (Read-Host "Ma sinh vien [$i/10]").Trim()
+    if ([string]::IsNullOrWhiteSpace($code) -or $seen.ContainsKey($code.ToLowerInvariant())) {
+        throw "Ma sinh vien bi trong hoac trung lap."
+    }
+    $seen[$code.ToLowerInvariant()] = $true
+    $password = Read-PlainPassword "Mat khau tai khoan $code"
+    if ([string]::IsNullOrEmpty($password)) { throw "Mat khau khong duoc de trong." }
+    $accounts += [pscustomobject]@{ StudentCode = $code; Password = $password; Token = $null }
+}
+
+Write-Host ""
+Write-Host "Kiem tra backend..." -ForegroundColor Cyan
+$health = Invoke-Api -Uri "$apiBase/health"
+if ($health.status -ne "ok" -or $health.database -ne "ok") {
+    throw "Backend hoac PostgreSQL chua san sang."
+}
+
+Write-Host "Dang nhap 10 tai khoan (khong thu lai neu sai mat khau)..." -ForegroundColor Cyan
+foreach ($account in $accounts) {
+    try {
+        $login = Invoke-Api -Uri "$apiBase/auth/login" -Method "POST" -Body @{
+            studentCode = $account.StudentCode
+            password = $account.Password
+        }
+        if (-not $login.token -or $login.user.role -ne "STUDENT") {
+            throw "Tai khoan khong co quyen STUDENT."
+        }
+        $account.Token = $login.token
+        $account.Password = $null
+        Write-Host ("  Dang nhap OK: " + $account.StudentCode) -ForegroundColor Green
+
+        $headers = @{ Authorization = "Bearer $($account.Token)" }
+        $eligibility = Invoke-Api -Uri "$apiBase/elections/$electionId/eligibility/me" -Headers $headers
+        if (-not $eligibility.eligible) {
+            throw "Tai khoan $($account.StudentCode) khong nam trong danh sach du dieu kien."
+        }
+        if ($eligibility.hasVoted) {
+            throw "Tai khoan $($account.StudentCode) da bo phieu trong cuoc bau cu nay."
+        }
+    }
+    catch {
+        foreach ($item in $accounts) {
+            $item.Password = $null
+            $item.Token = $null
+        }
+        throw ("Dung truoc khi bo phieu. Tai khoan " + $account.StudentCode + ": " + $_.Exception.Message)
+    }
+}
+
+Write-Host ""
+Write-Host "Da xac thuc 10 tai khoan va kiem tra du dieu kien." -ForegroundColor Green
+Write-Host "Luu y: 10 phieu se duoc ghi that vao co so du lieu cua cuoc bau cu nay."
+Write-Host "Hay dam bao day la cuoc bau cu THU NGHIEM, dang OPEN va con it nhat 5 phut."
+$confirm = Read-Host "Go CHAY_MO_PHONG de bat dau"
+if ($confirm -cne "CHAY_MO_PHONG") {
+    foreach ($item in $accounts) { $item.Password = $null; $item.Token = $null }
+    Write-Host "Da huy. Chua gui phieu nao." -ForegroundColor Yellow
+    exit 0
+}
+
+$start = Get-Date
+$results = @()
+Write-Host ""
+Write-Host ("Bat dau luc " + $start.ToString("HH:mm:ss") + ". Moi phut 2 sinh vien bo phieu.") -ForegroundColor Cyan
+
+for ($minute = 0; $minute -lt 5; $minute++) {
+    $target = $start.AddMinutes($minute)
+    $wait = ($target - (Get-Date)).TotalSeconds
+    if ($wait -gt 0) { Start-Sleep -Seconds ([int][Math]::Ceiling($wait)) }
+
+    Write-Host ""
+    Write-Host ("PHUT " + ($minute + 1) + "/5") -ForegroundColor Cyan
+    for ($slot = 0; $slot -lt 2; $slot++) {
+        $index = ($minute * 2) + $slot
+        $account = $accounts[$index]
+        $candidateId = $candidateIds[$index % $candidateIds.Count]
+        try {
+            $headers = @{ Authorization = "Bearer $($account.Token)" }
+            $vote = Invoke-Api -Uri "$apiBase/elections/$electionId/vote" -Method "POST" -Headers $headers -Body @{
+                candidateId = $candidateId
+            }
+            $results += [pscustomobject]@{
+                StudentCode = $account.StudentCode
+                Status = "THANH_CONG"
+                Time = (Get-Date).ToString("HH:mm:ss")
+                Message = $vote.message
+            }
+            Write-Host ("  OK - " + $account.StudentCode + " da bo phieu.") -ForegroundColor Green
+        }
+        catch {
+            $message = $_.Exception.Message
+            $results += [pscustomobject]@{
+                StudentCode = $account.StudentCode
+                Status = "THAT_BAI"
+                Time = (Get-Date).ToString("HH:mm:ss")
+                Message = $message
+            }
+            Write-Host ("  LOI - " + $account.StudentCode + ": " + $message) -ForegroundColor Red
+        }
+        if ($slot -eq 0) { Start-Sleep -Seconds 8 }
+    }
+}
+
+foreach ($item in $accounts) { $item.Password = $null; $item.Token = $null }
+Write-Host ""
+Write-Host "=== KET QUA MO PHONG ===" -ForegroundColor Cyan
+$results | Format-Table -AutoSize
+$success = @($results | Where-Object { $_.Status -eq "THANH_CONG" }).Count
+Write-Host ("Tong phieu gui thanh cong: " + $success + "/10") -ForegroundColor Green
+Write-Host "Mo trang ket qua truc tiep cua Admin de quan sat bieu do."
