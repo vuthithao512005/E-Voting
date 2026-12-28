@@ -194,7 +194,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
           ? "Chưa có commitment nào được neo trên mạng đang cấu hình (" + getNetworkLabel(activeConfiguration?.chainId) + ")."
           : "Chưa có commitment nào được neo trên mạng đang cấu hình."}
       </p>
-      <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void runAction("anchor")}>
+      <button type="button" className="primary-button" disabled={busy !== null || !activeConfiguration?.chainId || !activeConfiguration.contractAddress || !activeConfiguration.contractCodeHash} onClick={() => void runAction("anchor")}>
         {busy === "anchor" ? "Đang gửi giao dịch..." : "Tạo và neo commitment"}
       </button>
     </> : <>
