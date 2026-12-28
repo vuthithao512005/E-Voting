@@ -73,9 +73,13 @@ export function createRateLimiter(options: RateLimitOptions) {
 
 const loginWindowMs = 15 * 60 * 1000;
 
+const loginIpRateLimit = process.env.NODE_ENV === "production" ? 10 : 20;
+
+// Giữ nguyên 10 lần/IP ở production; môi trường local/test cho phép 20 lần
+// để mô phỏng nhiều tài khoản sinh viên mà không phải tắt rate limit.
 const loginIpRateLimiter = createRateLimiter({
   windowMs: loginWindowMs,
-  maxRequests: 10
+  maxRequests: loginIpRateLimit
 });
 
 const loginAccountRateLimiter = createRateLimiter({
