@@ -18,25 +18,17 @@ function buildVoteTimeline(
   candidateIds: string[],
   startAt: Date
 ) {
-  const buckets = new Map<number, Map<string, number>>();
-  for (const row of rows) {
-    const minute = Math.floor(row.createdAt.getTime() / 60_000) * 60_000;
-    const counts = buckets.get(minute) ?? new Map<string, number>();
-    counts.set(row.candidateId, (counts.get(row.candidateId) ?? 0) + 1);
-    buckets.set(minute, counts);
-  }
-
   const totals = new Map(candidateIds.map(id => [id, 0]));
   const timeline: Array<{ at: string; votes: Record<string, number> }> = [{
     at: startAt.toISOString(),
     votes: Object.fromEntries(totals)
   }];
-  for (const [minute, counts] of [...buckets.entries()].sort((a, b) => a[0] - b[0])) {
-    for (const [candidateId, count] of counts) {
-      totals.set(candidateId, (totals.get(candidateId) ?? 0) + count);
-    }
+
+  // Mỗi phiếu là một mốc riêng theo createdAt; không gom theo phút vì sẽ làm đường biểu đồ nhảy bậc.
+  for (const row of [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+    totals.set(row.candidateId, (totals.get(row.candidateId) ?? 0) + 1);
     timeline.push({
-      at: new Date(minute).toISOString(),
+      at: row.createdAt.toISOString(),
       votes: Object.fromEntries(totals)
     });
   }
