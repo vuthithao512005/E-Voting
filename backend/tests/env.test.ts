@@ -87,24 +87,13 @@ test("envSchema rejects ports outside the TCP port range", () => {
   assert.throws(() => envSchema.parse({ ...base, PORT: "0" }));
 });
 
-test("envSchema disables vote simulation by default and validates its allowlisted election", () => {
+test("envSchema disables vote simulation by default and enables it with a single switch", () => {
   const disabled = envSchema.parse(base);
   assert.equal(disabled.VOTE_SIMULATION_ENABLED, false);
-  assert.equal(disabled.VOTE_SIMULATION_ELECTION_ID, undefined);
 
   const enabled = envSchema.parse({
     ...base,
-    VOTE_SIMULATION_ENABLED: "true",
-    VOTE_SIMULATION_ELECTION_ID: "a5220000-0000-4000-8000-000000000001"
+    VOTE_SIMULATION_ENABLED: "true"
   });
   assert.equal(enabled.VOTE_SIMULATION_ENABLED, true);
-  assert.equal(enabled.VOTE_SIMULATION_ELECTION_ID, "a5220000-0000-4000-8000-000000000001");
-});
-
-test("envSchema rejects an invalid vote simulation election ID", () => {
-  assert.throws(() => envSchema.parse({
-    ...base,
-    VOTE_SIMULATION_ENABLED: "true",
-    VOTE_SIMULATION_ELECTION_ID: "not-a-uuid"
-  }));
 });
