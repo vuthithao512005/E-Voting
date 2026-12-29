@@ -105,6 +105,38 @@ function App() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [passwordSaving, setPasswordSaving] = useState(false);
+  const [observationEndsAt, setObservationEndsAt] = useState<number | null>(null);
+  const [observationNow, setObservationNow] = useState(() => Date.now());
+  const [studentWindowOpened, setStudentWindowOpened] = useState(false);
+
+  useEffect(() => {
+    if (!observationEndsAt) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setObservationNow(now);
+      if (now >= observationEndsAt) setObservationEndsAt(null);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [observationEndsAt]);
+
+  function openStudentLoginWindow() {
+    const opened = window.open(window.location.origin, "evoting-student-session");
+    setStudentWindowOpened(Boolean(opened));
+    if (!opened) setActionError("Trình duyệt đã chặn cửa sổ mới. Hãy cho phép mở cửa sổ bật lên rồi thử lại.");
+  }
+
+  function startFiveMinuteObservation() {
+    const selected = elections.find(item => item.id === resultElectionId);
+    if (!selected || selected.status !== "OPEN") {
+      setActionError("Chỉ có thể bắt đầu theo dõi khi cuộc bầu cử đang ở trạng thái Đang diễn ra.");
+      return;
+    }
+    setActionError("");
+    setObservationNow(Date.now());
+    setObservationEndsAt(Date.now() + 5 * 60 * 1000);
+    setActiveSection("Báo cáo");
+    void loadElectionResults(selected.id, true);
+  }
 
   const [voteHistory, setVoteHistory] = useState<any[]>([]);
   const [voteHistoryLoading, setVoteHistoryLoading] = useState(false);
@@ -1876,6 +1908,16 @@ function App() {
 
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{"Biểu đồ và thống kê phiếu bầu"}</h3><p>{"Theo dõi số phiếu của từng ứng viên; cuộc bầu cử đang diễn ra tự cập nhật mỗi 5 giây."}</p></div></div>
+                <div className="panel-card" style={{ marginBottom: 18 }}>
+                  <div className="panel-heading"><div><h3>Phiên theo dõi kiểm thử · 5 phút</h3><p>Mở cửa sổ đăng nhập Student riêng, sau đó theo dõi số liệu trực tiếp tại trang Admin. Sinh viên tự đăng nhập và xác nhận lựa chọn của mình.</p></div></div>
+                  <div className="form-actions">
+                    <button type="button" className="secondary-button" onClick={openStudentLoginWindow}>Mở cửa sổ Student</button>
+                    <button type="button" className="primary-button" disabled={!resultElectionId || elections.find(item => item.id === resultElectionId)?.status !== "OPEN"} onClick={startFiveMinuteObservation}>Bắt đầu theo dõi 5 phút</button>
+                  </div>
+                  {studentWindowOpened && <p className="election-inline-success" role="status">Đã mở cửa sổ Student. Đăng nhập bằng tài khoản sinh viên tại cửa sổ đó.</p>}
+                  {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi 5 giây.</p>}
+                  {!observationEndsAt && observationNow > Date.now() - 1000 && <p className="election-lock-notice">Phiên theo dõi đã kết thúc hoặc chưa được khởi chạy.</p>}
+                </div>
                 <div className="election-form">
                   <label>Chọn cuộc bầu cử
                     <select value={resultElectionId} onChange={(e) => {
