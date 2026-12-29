@@ -149,7 +149,7 @@ function App() {
       });
     }, 60000);
     return () => window.clearInterval(simulationTimer);
-  }, [observationEndsAt, Boolean(simulationData)]);
+  }, [observationEndsAt, simulationData?.remainingEligible, Boolean(simulationData)]);
 
   async function startFiveMinuteObservation() {
     const selected = elections.find(item => item.id === observationElectionId);
