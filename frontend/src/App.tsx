@@ -105,6 +105,7 @@ function App() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [passwordSaving, setPasswordSaving] = useState(false);
+  const [observationElectionId, setObservationElectionId] = useState("");
   const [observationEndsAt, setObservationEndsAt] = useState<number | null>(null);
   const [observationNow, setObservationNow] = useState(() => Date.now());
   const [observationCompleted, setObservationCompleted] = useState(false);
@@ -130,7 +131,7 @@ function App() {
   }
 
   function startFiveMinuteObservation() {
-    const selected = elections.find(item => item.id === resultElectionId);
+    const selected = elections.find(item => item.id === observationElectionId);
     if (!selected || selected.status !== "OPEN") {
       setActionError("Chỉ có thể bắt đầu theo dõi khi cuộc bầu cử đang ở trạng thái Đang diễn ra.");
       return;
