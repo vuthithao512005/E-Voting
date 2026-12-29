@@ -140,7 +140,9 @@
 .vote-trend-tooltip-row i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
 .vote-trend-tooltip-row span { min-width: 0; flex: 1; color: #374151; overflow-wrap: anywhere; }
 .vote-trend-tooltip-row b { color: #111827; font-weight: 700; white-space: nowrap; }
-\n\n/* Đường nối của lượt phiếu mới được vẽ tiến về điểm dữ liệu mới, không nháy hoặc tải lại biểu đồ. */
+
+
+/* Đường nối của lượt phiếu mới được vẽ tiến về điểm dữ liệu mới, không nháy hoặc tải lại biểu đồ. */
 .vote-trend-live-segment {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
