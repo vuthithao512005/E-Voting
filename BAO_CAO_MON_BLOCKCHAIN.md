@@ -304,16 +304,28 @@ Sự khác biệt này ảnh hưởng trực tiếp đến thiết kế giao di�
 
 Commitment là giá trị được tạo ra từ dữ liệu theo một quy tắc đã xác định. Để việc đối chiếu có ý nghĩa, hai phía phải thống nhất cách biểu diễn dữ liệu trước khi băm. Ví dụ, cùng một nội dung nhưng khác thứ tự trường, khác cách mã hóa ký tự, khác định dạng ngày giờ hoặc khác quy tắc xử lý khoảng trắng có thể tạo ra đầu vào khác nhau và dẫn đến commitment khác nhau.
 
-Để tạo commitment có thể xác minh về sau, hệ thống phải thống nhất các trường dữ liệu, thứ tự trường, kiểu mã hóa, quy tắc chuẩn hóa và thuật toán băm. Cùng một dữ liệu nhưng khác cách biểu diễn có thể tạo ra commitment khác nhau.
+Một quy trình tạo commitment cần quy định tối thiểu:
+
+1. Những trường dữ liệu nào được đưa vào đầu vào.
+2. Thứ tự sắp xếp các trường.
+3. Kiểu dữ liệu và cách chuyển đổi sang byte.
+4. Quy tắc chuẩn hóa chuỗi và ký tự Unicode.
+5. Cách biểu diễn số, ngày giờ và giá trị rỗng.
+6. Thuật toán băm được sử dụng.
+7. Cách lưu phiên bản quy tắc để có thể xác minh về sau.
+
+Ví dụ minh họa ở mức khái niệm:
 
 ```text
 record = normalize(fieldA, fieldB, fieldC)
 commitment = HASH(encode(record))
 ```
 
-Dữ liệu đầu vào phải được chuẩn hóa và mã hóa thống nhất ở cả bước ghi lẫn bước xác minh.
+Trong hệ thống, dữ liệu đầu vào phải được chuẩn hóa và mã hóa thống nhất trước khi tính Commitment. Nếu hai lần xử lý sử dụng cách chuẩn hóa khác nhau, kết quả đối chiếu sẽ không trùng khớp.
 
-Một số thiết kế bổ sung salt (giá trị ngẫu nhiên) trước khi băm để hạn chế việc dò đoán dữ liệu. Salt phải được lưu giữ an toàn vì quá trình xác minh cần sử dụng đúng giá trị đã tạo commitment.
+Trong một số thiết kế commitment, hệ thống bổ sung một giá trị ngẫu nhiên bí mật (salt) trước khi băm nhằm hạn chế việc đoán dữ liệu bằng cách thử các giá trị phổ biến. Salt cần được tạo đủ ngẫu nhiên và lưu giữ phù hợp để phục vụ xác minh. Nếu mất salt, việc tái tạo commitment có thể không thực hiện được; nếu salt bị lộ trong bối cảnh dữ liệu có ít khả năng, lợi ích bảo vệ có thể giảm.
+
+Salt có thể được thêm vào dữ liệu trước khi băm để hạn chế việc dò đoán. Giá trị này phải được lưu giữ an toàn vì quá trình xác minh cần sử dụng đúng salt đã tạo Commitment.
 
 Hàm băm không phải là mã hóa hai chiều. Từ giá trị băm, người kiểm tra không thể giải mã trực tiếp để thu lại dữ liệu ban đầu. Tuy nhiên, với dữ liệu đầu vào có không gian giá trị nhỏ hoặc dễ đoán, đối tượng khác có thể thử nhiều khả năng rồi so sánh kết quả băm. Vì vậy, chỉ băm dữ liệu không đồng nghĩa dữ liệu đã được ẩn danh an toàn.
 
@@ -333,7 +345,13 @@ Hàm băm không phải là mã hóa hai chiều. Từ giá trị băm, người
 
 Những thông tin này giúp xác định bản ghi được gửi lên mạng nào, thông qua hợp đồng nào và giao dịch đã được xử lý đến trạng thái nào.
 
-Có ba phương án lưu trữ: đưa toàn bộ dữ liệu lên Blockchain, chỉ dùng cơ sở dữ liệu tập trung hoặc kết hợp lưu nghiệp vụ ngoài chuỗi với bằng chứng trên chuỗi. Đề tài chọn phương án kết hợp: cơ sở dữ liệu phục vụ xử lý nghiệp vụ, Blockchain lưu commitment cần đối chiếu. Cách làm này hạn chế chi phí giao dịch và tránh công khai nội dung lá phiếu.
+Có ba hướng tiếp cận phổ biến khi thiết kế hệ thống có sử dụng Blockchain:
+
+- Lưu toàn bộ dữ liệu nghiệp vụ trên Blockchain.
+- Lưu toàn bộ dữ liệu trong cơ sở dữ liệu tập trung, không dùng Blockchain.
+- Lưu dữ liệu nghiệp vụ ngoài chuỗi và lưu bằng chứng cần thiết trên Blockchain.
+
+Đề tài lựa chọn hướng thứ ba. Hướng này phù hợp hơn với dữ liệu bầu cử có thông tin cá nhân và yêu cầu xử lý linh hoạt. Cơ sở dữ liệu tập trung vẫn đảm nhiệm truy vấn nghiệp vụ, còn Blockchain đóng vai trò bổ sung một lớp bằng chứng. Cách tiếp cận này giảm lượng dữ liệu phải ghi lên chuỗi và tránh công khai trực tiếp nội dung lá phiếu.
 
 **Bảng 2.4. So sánh các phương án lưu trữ dữ liệu**
 | Tiêu chí | Toàn bộ on-chain | Chỉ cơ sở dữ liệu | Kết hợp off-chain/on-chain |
@@ -344,7 +362,15 @@ Có ba phương án lưu trữ: đưa toàn bộ dữ liệu lên Blockchain, ch
 | Khả năng đối chiếu độc lập | Có nếu thiết kế đúng | Phụ thuộc đơn vị vận hành | Có thêm bằng chứng on-chain |
 | Độ phức tạp | Cao | Thấp hơn | Cao hơn hệ thống thuần tập trung |
 
-Các rủi ro chính khi tích hợp Blockchain gồm cấu hình sai Chain ID hoặc địa chỉ hợp đồng, ABI không tương thích, RPC gián đoạn, giao dịch pending hoặc thiếu gas, lộ khóa riêng và dữ liệu nguồn không chính xác. Ứng dụng cần kiểm tra mạng, hợp đồng và quyền truy cập trước khi ghi; phân biệt rõ trạng thái giao dịch; quản lý khóa bằng biến môi trường hoặc công cụ lưu trữ bí mật. Blockchain chỉ ghi nhận dữ liệu được gửi lên, không tự bảo đảm dữ liệu nguồn là đúng.
+Ứng dụng có thể gửi giao dịch đến một mạng khác với mạng dự kiến nếu cấu hình RPC và Chain ID không đồng bộ. Biện pháp giảm thiểu là kiểm tra Chain ID khi khởi tạo kết nối, hiển thị mạng hiện tại trên trang quản trị và từ chối thao tác ghi nếu mạng không khớp cấu hình.
+
+Địa chỉ hợp đồng có thể bị nhập sai hoặc trỏ đến hợp đồng không tương thích ABI. Ứng dụng cần quản lý địa chỉ theo từng mạng, kiểm tra mã bytecode tại địa chỉ cấu hình và lưu thông tin phiên bản triển khai. Không dùng chung một địa chỉ cho Local EVM và Sepolia nếu chưa có căn cứ xác nhận.
+
+RPC có thể mất kết nối, giao dịch có thể chờ lâu, hết gas hoặc bị từ chối. Giao diện cần phân biệt trạng thái chưa gửi, đang chờ, đã xác nhận và thất bại. Cơ chế thử lại phải tránh tạo nhiều bản ghi trùng lặp ngoài ý muốn.
+
+Khóa riêng đặt trong mã nguồn hoặc log có thể bị lộ khi đẩy repository công khai. Cần sử dụng biến môi trường, secret manager hoặc ví phần cứng trong môi trường phù hợp; giới hạn quyền truy cập; thay khóa khi có dấu hiệu lộ lọt; không gửi khóa qua tin nhắn hoặc đưa vào báo cáo.
+
+Blockchain chỉ ghi nhận dữ liệu mà ứng dụng gửi lên. Nếu dữ liệu nguồn đã sai, commitment vẫn có thể được ghi nhận bình thường. Vì vậy cần kiểm tra dữ liệu, quyền người thao tác, quy trình phê duyệt và lưu vết thay đổi trước khi tạo commitment.
 
 
 # CHƯƠNG 3. TRIỂN KHAI, GIAO DIỆN VÀ KIỂM THỬ BLOCKCHAIN
@@ -500,7 +526,18 @@ Quy trình chuẩn bị tổng quát:
 
 Các bước trên là quy trình triển khai/kiểm tra khuyến nghị. Khi trình bày kết quả thực hiện, chỉ đánh dấu hoàn thành những bước đã được chạy và có bằng chứng.
 
-Quy trình triển khai hợp đồng gồm biên dịch mã nguồn, chạy unit test trên Local EVM, kiểm tra quyền truy cập và dữ liệu không hợp lệ, sau đó triển khai lên testnet. Cần lưu transaction hash triển khai, địa chỉ hợp đồng và Chain ID; đồng thời cập nhật cấu hình ứng dụng theo đúng mạng.
+Triển khai hợp đồng thông minh cần được thực hiện cẩn thận vì địa chỉ hợp đồng phụ thuộc mạng và giao dịch triển khai. Một quy trình thông thường gồm:
+
+- Chuẩn bị mã nguồn hợp đồng và cấu hình compiler.
+- Cài đặt các thư viện phụ thuộc đúng phiên bản.
+- Biên dịch và kiểm tra cảnh báo.
+- Chạy unit test trên mạng cục bộ.
+- Kiểm tra các điều kiện truy cập và trường hợp dữ liệu không hợp lệ.
+- Chuẩn bị RPC, tài khoản triển khai và số dư test ETH.
+- Thực hiện giao dịch triển khai lên testnet.
+- Lưu transaction hash triển khai, địa chỉ hợp đồng và Chain ID.
+- Xác minh mã nguồn hợp đồng nếu quy trình và công cụ hỗ trợ.
+- Cập nhật cấu hình ứng dụng để trỏ đến đúng địa chỉ trên đúng mạng.
 
 Địa chỉ hợp đồng Sepolia được ghi nhận trong quá trình thực hiện đề tài là `0xaf291ea976a8db7c8ea9d3942adbea52d57f48de`. Trước khi nộp, cần mở explorer và đối chiếu địa chỉ, mã hợp đồng, giao dịch triển khai và mạng. Nếu hợp đồng được triển khai lại, phải cập nhật địa chỉ mới và không trộn minh chứng giữa hai phiên bản.
 
@@ -518,7 +555,18 @@ Một thao tác ghi commitment không nên được xem là hoàn tất ngay sau
 
 Nếu RPC trả về lỗi sau khi giao dịch có thể đã được phát đi, ứng dụng cần kiểm tra transaction hash hoặc trạng thái trước khi gửi lại. Gửi lặp một thao tác ghi có thể tạo ra bản ghi trùng nếu hợp đồng không có cơ chế chống trùng. Do đó, thiết kế idempotency ở lớp ứng dụng và kiểm tra trạng thái on-chain là những vấn đề cần được xem xét.
 
-Khi xác minh, ứng dụng kiểm tra Chain ID và địa chỉ hợp đồng, chuẩn hóa dữ liệu theo đúng quy tắc đã dùng để tạo commitment, sau đó gọi hàm đọc và so sánh kết quả với dữ liệu cần kiểm tra. Kết quả cùng thời điểm và nguồn truy vấn cần được lưu lại.
+Khi cần xác minh, hệ thống cần xác định đúng mạng và hợp đồng trước khi truy vấn. Sau đó, ứng dụng sử dụng giá trị định danh hoặc commitment để gọi hàm đọc tương ứng. Kết quả cần được so sánh với dữ liệu ứng dụng đang quản lý.
+
+Quy trình khái quát:
+
+1. Lấy thông tin mạng và hợp đồng đã dùng khi ghi.
+2. Kiểm tra Chain ID hiện tại có khớp hay không.
+3. Chuẩn hóa dữ liệu đầu vào theo đúng phiên bản quy tắc tạo commitment.
+4. Tính lại commitment nếu quy trình xác minh yêu cầu.
+5. Gọi hàm đọc của hợp đồng.
+6. Kiểm tra bản ghi có tồn tại hay không.
+7. So sánh giá trị trả về với giá trị tính toán.
+8. Ghi lại kết quả, thời điểm và nguồn truy vấn.
 
 Có thể phân loại kết quả xác minh thành ba trường hợp:
 
@@ -544,9 +592,22 @@ Trong thực tế, kết nối Blockchain có thể gặp nhiều tình huống 
 | Commitment không khớp | Dữ liệu hoặc quy tắc chuẩn hóa khác nhau | Kiểm tra phiên bản dữ liệu và thuật toán |
 | Worker bị tắt | Thiếu biến môi trường hoặc cấu hình | Hiển thị trạng thái cấu hình, không báo đã đối chiếu |
 
-Worker đối chiếu chỉ hoạt động khi có đủ AUDIT_RPC_URL, CHAIN_ID, CONTRACT_ADDRESS và CODE_HASH. Vì vậy, cần kiểm tra trạng thái worker riêng; việc trang quản trị có lịch sử không chứng minh worker đang chạy.
+Trong quá trình vận hành dự án, đã có ghi nhận worker đối chiếu không được kích hoạt nếu thiếu các biến cấu hình như AUDIT_RPC_URL, CHAIN_ID, CONTRACT_ADDRESS và CODE_HASH. Vì vậy, khi chụp ảnh hoặc ghi nhận kết quả, cần kiểm tra worker thực sự đang hoạt động thay vì suy luận từ việc trang quản trị có hiển thị lịch sử.
 
-Màn hình giám sát cần thể hiện mạng, Chain ID, địa chỉ hợp đồng, trạng thái RPC/worker, commitment, transaction hash, block number và trạng thái xác nhận. Giao diện phải phân biệt giao dịch đã gửi với giao dịch đã xác nhận, đồng thời không hiển thị khóa hoặc thông tin bí mật.
+Giao diện không trực tiếp tạo ra tính bất biến của Blockchain, nhưng đóng vai trò quan trọng trong việc giúp người quản trị hiểu đúng trạng thái. Nếu giao diện chỉ hiển thị một nhãn “Thành công” mà không cho biết giao dịch đã được gửi hay đã được xác nhận, người sử dụng có thể hiểu sai mức độ hoàn tất.
+
+Một giao diện giám sát phù hợp nên cung cấp tối thiểu:
+
+- Tên mạng và Chain ID.
+- Địa chỉ hợp đồng đang được sử dụng.
+- Trạng thái kết nối RPC.
+- Trạng thái worker nếu có cơ chế đồng bộ nền.
+- Danh sách commitment/audit record.
+- Transaction hash và liên kết explorer khi có.
+- Block number và trạng thái xác nhận.
+- Thông báo rõ ràng khi dữ liệu chưa đủ để kết luận.
+
+Thông tin kỹ thuật nên được trình bày theo mức độ ưu tiên. Người quản trị cần nhìn thấy kết quả tổng quát trước; các trường như transaction hash, block number và địa chỉ hợp đồng có thể được mở rộng khi cần kiểm tra sâu. Không nên hiển thị lỗi kỹ thuật dài hoặc thông tin bí mật trên màn hình thông thường.
 
 Bộ kiểm thử Blockchain nên bao gồm kiểm thử đơn vị, kiểm thử tích hợp và kiểm thử trên testnet. Mỗi loại kiểm thử trả lời một câu hỏi khác nhau:
 
@@ -555,7 +616,7 @@ Bộ kiểm thử Blockchain nên bao gồm kiểm thử đơn vị, kiểm th�
 - Testnet test kiểm tra hành vi khi tương tác với mạng công khai.
 - End-to-end test kiểm tra quy trình từ thao tác giao diện đến kết quả có thể truy vấn trên mạng.
 
-Kiểm thử Local EVM không thay thế kiểm thử Sepolia; một giao dịch thành công trên Sepolia cũng không thay thế kiểm thử lỗi và điều kiện biên.
+Một bộ kiểm thử chỉ chạy trên Local EVM chưa đủ để kết luận ứng dụng hoạt động ổn định trên Sepolia. Ngược lại, một giao dịch thành công trên Sepolia cũng không thay thế cho kiểm thử các nhánh lỗi và điều kiện biên.
 
 **Bảng 3.6. Các trường hợp kiểm thử Blockchain**
 | Mã | Tiền điều kiện | Thao tác | Kết quả mong đợi |
@@ -578,7 +639,18 @@ Kiểm thử Local EVM không thay thế kiểm thử Sepolia; một giao dịch
 
 Bảng 3.6 tổng hợp các trường hợp kiểm thử được xây dựng cho phần tích hợp Blockchain. Trạng thái của từng trường hợp cần được ghi nhận theo kết quả thực hiện thực tế; các trường hợp chưa chạy không được tính là đạt.
 
-Việc đánh giá tập trung vào nhận diện đúng mạng và hợp đồng, gửi và đọc lại commitment, đối chiếu dữ liệu, xử lý lỗi, bảo mật khóa và khả năng truy vết. Kết quả đã ghi nhận: hệ thống phân biệt Local EVM và Sepolia, nhận diện hợp đồng ElectionAuditRegistry và truy vấn được một commitment thử nghiệm trên Sepolia với **exists: true**, **confirmed: true**, tại block **12424055**. Các trường hợp khác cần được đánh giá theo kết quả kiểm thử thực tế.
+Để đánh giá khách quan, nhóm sử dụng các tiêu chí:
+
+1. **Đúng mạng:** ứng dụng nhận diện chính xác Chain ID.
+2. **Đúng hợp đồng:** địa chỉ và ABI tương ứng với bản triển khai.
+3. **Gửi giao dịch:** có transaction hash và giao dịch được mạng xử lý.
+4. **Đọc dữ liệu:** có thể truy vấn lại dữ liệu đã ghi.
+5. **Đối chiếu:** giá trị được truy vấn khớp với giá trị cần kiểm tra.
+6. **Xử lý lỗi:** lỗi cấu hình, RPC và giao dịch được phân loại đúng.
+7. **Bảo mật:** không lộ khóa và không đưa dữ liệu nhạy cảm lên chuỗi.
+8. **Khả năng truy vết:** có đủ thông tin để người khác kiểm tra độc lập.
+
+Kết quả kiểm thử ghi nhận hệ thống phân biệt được Local EVM và Ethereum Sepolia, nhận diện hợp đồng ElectionAuditRegistry, đồng thời truy vấn được một Commitment thử nghiệm trên Sepolia với kết quả **exists: true**, **confirmed: true** tại block **12424055**. Các trường hợp kiểm thử khác được đánh giá riêng theo minh chứng thực tế.
 
 ## 3.5. Chi phí, hiệu năng, bảo mật và giới hạn
 
@@ -588,13 +660,30 @@ Trong kiến trúc kết hợp, dữ liệu nghiệp vụ vẫn được xử l�
 
 Đề tài chưa thực hiện đo gas và thời gian xử lý trên cùng một tập kiểm thử. Vì vậy, báo cáo không đưa ra số liệu định lượng về hiệu năng. Khi tiếp tục kiểm thử, cần ghi nhận gas used, thời gian xác nhận giao dịch, thời gian truy vấn, số lần lỗi RPC và tỷ lệ giao dịch thành công.
 
-Bảo mật cần được thực hiện ở toàn bộ hệ thống: phân quyền tại Backend, kiểm tra dữ liệu trước khi tạo commitment, không đưa nội dung lá phiếu hoặc thông tin định danh lên chuỗi, bảo vệ khóa ký và token, kiểm tra quyền quản trị của hợp đồng, sao lưu cơ sở dữ liệu và lưu vết thao tác.
+Bảo mật của một ứng dụng bỏ phiếu điện tử không thể chỉ dựa vào Blockchain. Cần bảo vệ toàn bộ chuỗi xử lý từ tài khoản đăng nhập, phân quyền, API, cơ sở dữ liệu, máy chủ, khóa ký giao dịch đến hợp đồng thông minh.
+
+Các nguyên tắc cần áp dụng:
+
+- Chỉ cấp quyền cần thiết cho từng vai trò.
+- Kiểm tra quyền ở Backend, không chỉ ẩn nút trên giao diện.
+- Xác thực dữ liệu đầu vào trước khi tạo commitment.
+- Không ghi nội dung lá phiếu hoặc thông tin định danh trực tiếp lên chuỗi công khai.
+- Không ghi khóa riêng, mnemonic hoặc token vào log.
+- Quản lý biến môi trường riêng cho từng môi trường triển khai.
+- Kiểm tra mã nguồn hợp đồng và thư viện phụ thuộc.
+- Kiểm thử các hàm có quyền quản trị và các trường hợp gọi trái phép.
+- Sao lưu dữ liệu nghiệp vụ và có quy trình phục hồi.
+- Lưu vết thao tác quản trị để phục vụ điều tra khi cần.
 
 Một điểm cần nhấn mạnh là commitment không tự động bảo đảm tính bí mật tuyệt đối. Nếu dữ liệu gốc có thể đoán được hoặc quy tắc tạo commitment không có biện pháp chống dò đoán, người khác có thể thử các đầu vào khả dĩ. Do đó, thiết kế dữ liệu đưa lên chuỗi phải được đánh giá riêng về quyền riêng tư.
 
 Quá trình nghiên cứu và triển khai cho thấy mục đích sử dụng Blockchain cần được xác định từ yêu cầu nghiệp vụ. Trong đề tài này, Blockchain được sử dụng có trọng tâm để ghi nhận bằng chứng và hỗ trợ đối chiếu, thay vì thay thế toàn bộ cơ sở dữ liệu hoặc quy trình xử lý của ứng dụng.
 
-Nhóm rút ra ba kinh nghiệm: xác định rõ dữ liệu nào cần ghi lên Blockchain; tách biệt Local EVM với Sepolia khi cấu hình và đánh giá; lưu transaction hash, Chain ID, địa chỉ hợp đồng cùng kết quả kiểm tra ngay trong quá trình thử nghiệm. Gửi giao dịch thành công chưa đồng nghĩa dữ liệu đã được xác minh, vì vậy cần truy vấn lại hợp đồng trước khi kết luận.
+Thứ hai, cần phân biệt môi trường phát triển với testnet công khai. Local EVM thuận tiện cho việc thử nghiệm nhanh và kiểm soát dữ liệu, trong khi Sepolia giúp kiểm tra tương tác trên mạng công khai. Hai môi trường có Chain ID, dữ liệu và lịch sử giao dịch riêng biệt. Mọi kết quả kiểm tra phải gắn với mạng tương ứng.
+
+Thứ ba, cần theo dõi trạng thái giao dịch theo từng giai đoạn. Việc gửi được yêu cầu đến RPC không đồng nghĩa giao dịch đã được xác nhận. Việc giao dịch được xác nhận cũng chưa tự động chứng minh dữ liệu ứng dụng đã được đối chiếu chính xác. Mỗi kết luận cần có bằng chứng tương ứng.
+
+Thứ tư, tài liệu kỹ thuật và minh chứng phải được chuẩn bị song song với quá trình triển khai. Nếu chỉ đến cuối kỳ mới thu thập transaction hash, ảnh explorer hoặc thông tin cấu hình, nhóm có thể gặp khó khăn khi truy xuất lại đúng phiên bản và đúng mạng đã kiểm thử.
 
 Với phạm vi phù hợp, mô hình kết hợp ứng dụng web và Blockchain có thể được nghiên cứu cho các quy trình cần lưu vết hoặc kiểm tra tính toàn vẹn. Tuy nhiên, trước khi áp dụng thực tế trong một tổ chức, cần đánh giá quy mô người dùng, yêu cầu pháp lý, quy trình quản trị, khả năng vận hành hạ tầng và phương án bảo vệ dữ liệu cá nhân.
 
@@ -622,11 +711,26 @@ Các công việc cần ưu tiên trong giai đoạn tiếp theo được tổng
 
 Đề tài **“Hệ thống bỏ phiếu điện tử minh bạch (E-Voting) ứng dụng Blockchain cho bầu cử lớp, Đoàn, Hội sinh viên”** nghiên cứu và triển khai hướng tiếp cận kết hợp ứng dụng quản lý bầu cử với Blockchain. Trong kiến trúc này, hệ thống nghiệp vụ đảm nhiệm quản lý và xử lý quy trình; Blockchain được sử dụng để ghi nhận bằng chứng commitment/audit nhằm hỗ trợ kiểm tra tính toàn vẹn.
 
-Đề tài đã xây dựng hướng tích hợp ứng dụng E-Voting với Blockchain, phân biệt Local EVM (Chain ID 31337) và Sepolia (Chain ID 11155111), sử dụng hợp đồng ElectionAuditRegistry và truy vấn được một commitment thử nghiệm trên Sepolia với **exists: true**, **confirmed: true**, tại block **12424055**. Transaction hash đầy đủ và minh chứng kiểm thử đầu-cuối vẫn cần bổ sung; do đó, chưa thể kết luận toàn bộ luồng tích hợp đã hoàn tất.
+Các kết quả đã ghi nhận gồm việc phân biệt hai môi trường Local EVM và Ethereum Sepolia, xác định hợp đồng ElectionAuditRegistry và kiểm tra một commitment thử nghiệm có thể truy vấn lại trên Sepolia. Đây là cơ sở thực nghiệm cho hướng tích hợp Blockchain của đề tài.
+
+Minh chứng giao dịch hiện cần được hoàn thiện bằng transaction hash đầy đủ và liên kết Explorer. Luồng kiểm thử đầu-cuối từ giao diện đến hợp đồng trên Sepolia cũng cần được thực hiện và ghi nhận riêng trước khi đánh giá mức độ hoàn thiện tổng thể.
+
+- Phân tích bài toán bỏ phiếu điện tử trong phạm vi lớp, Đoàn và Hội sinh viên.
+- Xây dựng định hướng kiến trúc kết hợp ứng dụng web, Backend, cơ sở dữ liệu và Blockchain.
+- Tìm hiểu Ethereum, EVM, hợp đồng thông minh, hàm băm và Commitment.
+- Phân biệt Local EVM (Chain ID 31337) và Ethereum Sepolia (Chain ID 11155111).
+- Ghi nhận hợp đồng ElectionAuditRegistry được sử dụng cho chức năng Commitment/Audit.
+- Có kết quả kiểm tra một Commitment thử nghiệm trên Sepolia với trạng thái truy vấn **exists: true**, trạng thái xác nhận được ghi nhận **confirmed: true** và block **12424055**.
+
+Các kết quả trên phản ánh phạm vi đã có thông tin kiểm tra. Những nội dung chưa đủ minh chứng, đặc biệt là kiểm thử đầu-cuối và đối chiếu tự động định kỳ, không được xem là đã hoàn tất.
 
 ## 4.2. Hạn chế và bài học kinh nghiệm
 
-Hạn chế hiện tại gồm thiếu transaction hash đầy đủ và minh chứng kiểm thử đầu-cuối; worker đối chiếu phụ thuộc cấu hình RPC, Chain ID, địa chỉ và mã hash hợp đồng. Kết quả trên testnet không đại diện hoàn toàn cho Mainnet, còn bảo mật vẫn phụ thuộc cả Frontend, Backend và cơ sở dữ liệu.
+- Kết quả kiểm thử Blockchain cần được bổ sung minh chứng đầy đủ như transaction hash và liên kết explorer.
+- Chưa có đủ bằng chứng trong tài liệu hiện tại để xác nhận toàn bộ luồng từ thao tác trên giao diện đến khi dữ liệu được xác nhận trên Sepolia.
+- Việc vận hành worker đối chiếu phụ thuộc cấu hình RPC, Chain ID, địa chỉ hợp đồng và mã hash hợp đồng.
+- Testnet không bảo đảm các đặc tính vận hành, chi phí và độ ổn định giống Mainnet.
+- Blockchain không thay thế các biện pháp bảo mật ở frontend, backend và cơ sở dữ liệu.
 
 ## 4.3. Khả năng áp dụng và hướng phát triển
 
