@@ -106,63 +106,9 @@ function App() {
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [observationElectionId, setObservationElectionId] = useState("");
-  const [observationEndsAt, setObservationEndsAt] = useState<number | null>(null);
-  const [observationNow, setObservationNow] = useState(() => Date.now());
-  const [observationCompleted, setObservationCompleted] = useState(false);
-  const [simulationData, setSimulationData] = useState<{ candidates: any[]; timeline: Array<{ at: string; votes: Record<string, number> }>; remainingEligible: number; initialEligible: number; remainingStudents: Array<{ id: string; studentCode: string; fullName: string }>; activity: Array<{ studentCode: string; fullName: string; candidateName: string; at: string }> } | null>(null);
+  const [simulationRunning, setSimulationRunning] = useState(false);
 
-  useEffect(() => {
-    if (!observationEndsAt) return;
-    const timer = window.setInterval(() => {
-      const now = Date.now();
-      setObservationNow(now);
-      if (now >= observationEndsAt) {
-        setObservationEndsAt(null);
-        setObservationCompleted(true);
-      }
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [observationEndsAt]);
-
-  useEffect(() => {
-    if (!observationEndsAt || !simulationData || simulationData.candidates.length === 0 || simulationData.remainingEligible <= 0) return;
-    const simulationTimer = window.setInterval(() => {
-      setSimulationData(current => {
-        if (!current || Date.now() >= observationEndsAt || current.remainingEligible <= 0) return current;
-        const nextVotes = { ...current.timeline[current.timeline.length - 1].votes };
-        const available = [...current.remainingStudents];
-        const generatedVotes = Math.min(available.length, 2 + Math.floor(Math.random() * 2));
-        const newActivity = [];
-        for (let index = 0; index < generatedVotes; index += 1) {
-          const studentIndex = Math.floor(Math.random() * available.length);
-          const [student] = available.splice(studentIndex, 1);
-          const candidate = current.candidates[Math.floor(Math.random() * current.candidates.length)];
-          nextVotes[candidate.id] = (nextVotes[candidate.id] || 0) + 1;
-          newActivity.push({
-            studentCode: student.studentCode,
-            fullName: student.fullName,
-            candidateName: candidate.fullName,
-            at: new Date().toISOString()
-          });
-        }
-        const total = Object.values(nextVotes).reduce((sum, count) => sum + count, 0);
-        return {
-          candidates: current.candidates.map(candidate => ({
-            ...candidate, votes: nextVotes[candidate.id] || 0,
-            percentage: total ? Number((((nextVotes[candidate.id] || 0) / total) * 100).toFixed(2)) : 0
-          })),
-          timeline: [...current.timeline, { at: new Date().toISOString(), votes: nextVotes }],
-          remainingEligible: available.length,
-          initialEligible: current.initialEligible,
-          remainingStudents: available,
-          activity: [...newActivity, ...current.activity].slice(0, 20)
-        };
-      });
-    }, 60000);
-    return () => window.clearInterval(simulationTimer);
-  }, [observationEndsAt, simulationData?.remainingEligible, Boolean(simulationData)]);
-
-  async function startFiveMinuteObservation() {
+  async function runVoteSimulationFromReport() {
     const selected = elections.find(item => item.id === observationElectionId);
     if (!selected || selected.status !== "OPEN") {
       setActionError("Chỉ có thể chạy mô phỏng khi cuộc bầu cử đang diễn ra.");
@@ -173,12 +119,14 @@ function App() {
     );
     if (!confirmed) return;
 
-    setActionError("");
     const token = sessionStorage.getItem("evoting_token");
     if (!token) {
       setActionError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
       return;
     }
+
+    setActionError("");
+    setSimulationRunning(true);
     try {
       const response = await fetch(`${API_URL}/api/elections/${selected.id}/simulation-run`, {
         method: "POST",
@@ -190,16 +138,17 @@ function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Không thể chạy mô phỏng bỏ phiếu.");
+
       setResultElectionId(selected.id);
-      setSimulationData(null);
       setObservationElectionId(selected.id);
-      await loadElectionResults(selected.id, true);
+      const refreshedResults = await loadElectionResults(selected.id, true);
       const result = payload.data;
-      window.alert(
-        `Đã hoàn tất mô phỏng.\\nThành công: ${result.succeeded}\\nBỏ qua: ${result.skipped}\\nThất bại: ${result.failed}\\n\\nCác phiếu thành công đã được ghi vào dữ liệu bầu cử.`
-      );
+      const summary = `Đã hoàn tất mô phỏng.\nThành công: ${result.succeeded}\nBỏ qua: ${result.skipped}\nThất bại: ${result.failed}\n\nCác phiếu thành công đã được ghi vào dữ liệu bầu cử.`;
+      window.alert(refreshedResults ? summary : `${summary}\n\nKhông thể tải lại báo cáo; hãy tải lại trang hoặc chọn lại cuộc bầu cử.`);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Không thể chạy mô phỏng bỏ phiếu.");
+    } finally {
+      setSimulationRunning(false);
     }
   }
 
@@ -1976,17 +1925,15 @@ function App() {
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{"Biểu đồ và thống kê phiếu bầu"}</h3><p>{"Theo dõi số phiếu của từng ứng viên; cuộc bầu cử đang diễn ra tự cập nhật mỗi 5 giây."}</p></div></div>
                 <div className="panel-card" style={{ marginBottom: 18 }}>
-                  <div className="panel-heading"><div><h3>Phiên theo dõi kiểm thử · 5 phút</h3><p>Tự động xác thực sinh viên đủ điều kiện và gửi phiếu qua API bỏ phiếu hiện có. Phiếu thành công được ghi vào dữ liệu bầu cử.</p></div></div>
+                  <div className="panel-heading"><div><h3>Mô phỏng bỏ phiếu kiểm thử</h3><p>Hệ thống xác thực các tài khoản đủ điều kiện và gửi phiếu qua API bỏ phiếu thật. Các phiếu thành công được ghi vào cơ sở dữ liệu và tính vào kết quả bầu cử.</p></div></div>
                   <div className="form-actions">
-                    <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || Boolean(observationEndsAt)} onClick={startFiveMinuteObservation}>Chạy mô phỏng bỏ phiếu</button>
+                    <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || simulationRunning} onClick={runVoteSimulationFromReport}>{simulationRunning ? "Đang xử lý..." : "Chạy mô phỏng bỏ phiếu"}</button>
                   </div>
                   <p className="muted-note">Lưu ý: thao tác này tạo phiếu kiểm thử thật trong cơ sở dữ liệu và không có chức năng hoàn tác tự động.</p>
-                  {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi phút.</p>}
-                  {observationCompleted && !observationEndsAt && <p className="election-lock-notice">Phiên theo dõi 5 phút đã kết thúc.</p>}
                 </div>
                 <div className="election-form">
-                  <label>Cuộc bầu cử dùng để giả lập
-                    <select value={observationElectionId} onChange={(e) => setObservationElectionId(e.target.value)} disabled={Boolean(observationEndsAt)}>
+                  <label>Cuộc bầu cử dùng để kiểm thử
+                    <select value={observationElectionId} onChange={(e) => setObservationElectionId(e.target.value)} disabled={simulationRunning}>
                       <option value="">-- Chọn cuộc bầu cử đang diễn ra --</option>
                       {elections.filter(item => item.status === "OPEN").map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
                     </select>
@@ -2013,23 +1960,16 @@ function App() {
                 {resultsLoading && <div className="empty-state">Đang tải kết quả...</div>}
                 {electionResults && <>
                   <div className="stats-grid report-stats-grid">
-                    <article className="metric-card"><strong>{observationElectionId === resultElectionId && simulationData ? simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0) : electionResults.summary.totalVotes}</strong><span className="metric-label">{observationElectionId === resultElectionId && simulationData ? "Tổng phiếu mô phỏng" : "Tổng số phiếu"}</span></article>
-                    <article className="metric-card"><strong>{observationElectionId === resultElectionId && simulationData ? simulationData.initialEligible : electionResults.summary.eligibleCount}</strong><span className="metric-label">{observationElectionId === resultElectionId && simulationData ? "Sinh viên đủ điều kiện ban đầu" : "Cử tri đủ điều kiện"}</span></article>
-                    <article className="metric-card"><strong>{observationElectionId === resultElectionId && simulationData ? simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0) : electionResults.summary.participationCount}</strong><span className="metric-label">{observationElectionId === resultElectionId && simulationData ? "Lượt mô phỏng" : "Số người đã tham gia"}</span></article>
-                    <article className="metric-card"><strong>{observationElectionId === resultElectionId && simulationData ? (simulationData.initialEligible ? Number((simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0) / simulationData.initialEligible * 100).toFixed(2)) : 0) : electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">{observationElectionId === resultElectionId && simulationData ? "Tỷ lệ mô phỏng" : "Tỷ lệ tham gia"}</span></article>
+                    <article className="metric-card"><strong>{electionResults.summary.totalVotes}</strong><span className="metric-label">Tổng số phiếu</span></article>
+                    <article className="metric-card"><strong>{electionResults.summary.eligibleCount}</strong><span className="metric-label">Cử tri đủ điều kiện</span></article>
+                    <article className="metric-card"><strong>{electionResults.summary.participationCount}</strong><span className="metric-label">Số người đã tham gia</span></article>
+                    <article className="metric-card"><strong>{electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">Tỷ lệ tham gia</span></article>
                   </div>
                   <VoteTrendChart
-                    candidates={observationElectionId === resultElectionId && simulationData ? simulationData.candidates : electionResults.candidates}
-                    timeline={observationElectionId === resultElectionId && simulationData ? simulationData.timeline : electionResults.timeline}
+                    candidates={electionResults.candidates}
+                    timeline={electionResults.timeline}
                     status={electionResults.election.status}
                   />
-                  {observationElectionId === resultElectionId && simulationData && <>
-                    <p className="election-inline-success">{observationEndsAt ? "Đang hiển thị" : "Đã kết thúc"} dữ liệu giả lập · {simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0)} lượt mô phỏng · còn {simulationData.remainingEligible}/{simulationData.initialEligible} sinh viên đủ điều kiện · không ảnh hưởng kết quả thật.</p>
-                    <div className="panel-card" style={{ marginTop: 16 }}>
-                      <div className="panel-heading"><div><h3>Lịch sử lượt tham gia mô phỏng</h3><p>Mỗi sinh viên chỉ xuất hiện một lần trong phiên này.</p></div></div>
-                      {simulationData.activity.length === 0 ? <p className="muted-note">Chưa có lượt mô phỏng. Hệ thống sẽ tạo 2–3 lượt sau mỗi phút.</p> : <div className="table-responsive"><table><thead><tr><th>Mã sinh viên</th><th>Họ tên</th><th>Lựa chọn mô phỏng</th><th>Thời điểm</th></tr></thead><tbody>{simulationData.activity.map(item => <tr key={item.studentCode}><td>{item.studentCode}</td><td>{item.fullName}</td><td>{item.candidateName}</td><td>{new Date(item.at).toLocaleTimeString("vi-VN")}</td></tr>)}</tbody></table></div>}
-                    </div>
-                  </>}
                   <div className="panel-heading"><div><h3>Kết quả theo ứng viên</h3><p>{electionResults.election.title}</p></div><button type="button" className="secondary-button" onClick={() => {
                     const csvRows = [
                       ["Loại dữ liệu", "Nội dung", "Giá trị"],
