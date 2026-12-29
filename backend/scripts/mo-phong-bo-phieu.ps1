@@ -126,6 +126,20 @@ foreach ($account in $accounts) {
     }
 }
 
+# Kiem tra lai ngay truoc khi cho phep bat dau, vi qua trinh dang nhap co the mat thoi gian.
+$firstHeaders = @{ Authorization = "Bearer $($accounts[0].Token)" }
+$finalElectionResponse = Invoke-Api -Uri "$apiBase/elections/$electionId" -Headers $firstHeaders
+$finalElection = $finalElectionResponse.data
+if ($finalElection.status -ne "OPEN") {
+    foreach ($item in $accounts) { $item.Password = $null; $item.Token = $null }
+    throw "Cuoc bau cu khong con o trang thai OPEN. Chua gui phieu nao."
+}
+$finalEndAt = [DateTimeOffset]::Parse([string]$finalElection.endAt)
+if ($finalEndAt -le [DateTimeOffset]::UtcNow.AddMinutes(6)) {
+    foreach ($item in $accounts) { $item.Password = $null; $item.Token = $null }
+    throw "Thoi gian con lai khong du 6 phut de chay mo phong. Chua gui phieu nao."
+}
+
 Write-Host ""
 Write-Host "Da xac thuc 15 tai khoan va kiem tra du dieu kien." -ForegroundColor Green
 Write-Host "Luu y: 15 phieu se duoc ghi that vao co so du lieu cua cuoc bau cu nay."
