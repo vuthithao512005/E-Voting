@@ -2007,10 +2007,10 @@ function App() {
                 {resultsLoading && <div className="empty-state">Đang tải kết quả...</div>}
                 {electionResults && <>
                   <div className="stats-grid report-stats-grid">
-                    <article className="metric-card"><strong>{electionResults.summary.totalVotes}</strong><span className="metric-label">Tổng số phiếu</span></article>
-                    <article className="metric-card"><strong>{electionResults.summary.eligibleCount}</strong><span className="metric-label">Cử tri đủ điều kiện</span></article>
-                    <article className="metric-card"><strong>{electionResults.summary.participationCount}</strong><span className="metric-label">Số người đã tham gia</span></article>
-                    <article className="metric-card"><strong>{electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">Tỷ lệ tham gia</span></article>
+                    <article className="metric-card"><strong>{observationElectionId === resultElectionId && simulationData ? simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0) : electionResults.summary.totalVotes}</strong><span className="metric-label">{observationElectionId === resultElectionId && simulationData ? "Tổng phiếu mô phỏng" : "Tổng số phiếu"}</span></article>
+                    <article className="metric-card"><strong>{observationElectionId === resultElectionId && simulationData ? simulationData.initialEligible : electionResults.summary.eligibleCount}</strong><span className="metric-label">{observationElectionId === resultElectionId && simulationData ? "Sinh viên đủ điều kiện ban đầu" : "Cử tri đủ điều kiện"}</span></article>
+                    <article className="metric-card"><strong>{observationElectionId === resultElectionId && simulationData ? simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0) : electionResults.summary.participationCount}</strong><span className="metric-label">{observationElectionId === resultElectionId && simulationData ? "Lượt mô phỏng" : "Số người đã tham gia"}</span></article>
+                    <article className="metric-card"><strong>{observationElectionId === resultElectionId && simulationData ? (simulationData.initialEligible ? Number((simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0) / simulationData.initialEligible * 100).toFixed(2)) : 0) : electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">{observationElectionId === resultElectionId && simulationData ? "Tỷ lệ mô phỏng" : "Tỷ lệ tham gia"}</span></article>
                   </div>
                   <VoteTrendChart
                     candidates={observationElectionId === resultElectionId && simulationData ? simulationData.candidates : electionResults.candidates}
