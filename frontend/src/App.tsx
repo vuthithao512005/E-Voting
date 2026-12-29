@@ -109,7 +109,7 @@ function App() {
   const [observationEndsAt, setObservationEndsAt] = useState<number | null>(null);
   const [observationNow, setObservationNow] = useState(() => Date.now());
   const [observationCompleted, setObservationCompleted] = useState(false);
-  const [simulationData, setSimulationData] = useState<{ candidates: any[]; timeline: Array<{ at: string; votes: Record<string, number> }> } | null>(null);
+  const [simulationData, setSimulationData] = useState<{ candidates: any[]; timeline: Array<{ at: string; votes: Record<string, number> }>; remainingEligible: number; initialEligible: number } | null>(null);
 
   useEffect(() => {
     if (!observationEndsAt) return;
@@ -125,13 +125,13 @@ function App() {
   }, [observationEndsAt]);
 
   useEffect(() => {
-    if (!observationEndsAt || !simulationData || simulationData.candidates.length === 0) return;
+    if (!observationEndsAt || !simulationData || simulationData.candidates.length === 0 || simulationData.remainingEligible <= 0) return;
     const simulationTimer = window.setInterval(() => {
       setSimulationData(current => {
-        if (!current || Date.now() >= observationEndsAt) return current;
+        if (!current || Date.now() >= observationEndsAt || current.remainingEligible <= 0) return current;
         const nextVotes = { ...current.timeline[current.timeline.length - 1].votes };
         const candidateIds = current.candidates.map(candidate => candidate.id);
-        const generatedVotes = 2 + Math.floor(Math.random() * 2);
+        const generatedVotes = Math.min(current.remainingEligible, 2 + Math.floor(Math.random() * 2));
         for (let index = 0; index < generatedVotes; index += 1) {
           const candidateId = candidateIds[Math.floor(Math.random() * candidateIds.length)];
           nextVotes[candidateId] = (nextVotes[candidateId] || 0) + 1;
@@ -142,7 +142,9 @@ function App() {
             ...candidate, votes: nextVotes[candidate.id] || 0,
             percentage: total ? Number((((nextVotes[candidate.id] || 0) / total) * 100).toFixed(2)) : 0
           })),
-          timeline: [...current.timeline, { at: new Date().toISOString(), votes: nextVotes }]
+          timeline: [...current.timeline, { at: new Date().toISOString(), votes: nextVotes }],
+          remainingEligible: current.remainingEligible - generatedVotes,
+          initialEligible: current.initialEligible
         };
       });
     }, 60000);
@@ -159,21 +161,40 @@ function App() {
     setObservationNow(Date.now());
     setObservationCompleted(false);
     const startedAt = Date.now();
-    setResultElectionId(selected.id);
-    const loadedResults = await loadElectionResults(selected.id, true);
-    const baseCandidates = loadedResults?.candidates || [];
-    if (!baseCandidates.length) {
-      setActionError("Cuộc bầu cử chưa có ứng viên hoặc chưa tải được dữ liệu. Chưa bắt đầu phiên giả lập.");
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) {
+      setActionError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
       return;
     }
-    const simulationCandidates = baseCandidates.map((candidate: any) => ({ ...candidate, votes: 0, percentage: 0 }));
-    setSimulationData(simulationCandidates.length ? {
-      candidates: simulationCandidates,
-      timeline: [{ at: new Date(startedAt).toISOString(), votes: Object.fromEntries(simulationCandidates.map((candidate: any) => [candidate.id, 0])) }]
-    } : null);
-    setObservationEndsAt(startedAt + 5 * 60 * 1000);
-    setActiveSection("Báo cáo");
-    void loadElectionResults(selected.id, true);
+    try {
+      const previewResponse = await fetch(`${API_URL}/api/elections/${selected.id}/simulation-preview`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
+      });
+      const previewPayload = await previewResponse.json();
+      if (!previewResponse.ok) throw new Error(previewPayload.message || "Không thể kiểm tra danh sách đủ điều kiện mô phỏng.");
+      const preview = previewPayload.data;
+      const baseCandidates = Array.isArray(preview?.candidates) ? preview.candidates : [];
+      const eligibleCount = Number(preview?.eligibleUnvotedCount || 0);
+      if (!baseCandidates.length) throw new Error("Cuộc bầu cử chưa có ứng viên. Chưa bắt đầu phiên mô phỏng.");
+      if (eligibleCount <= 0) throw new Error("Không còn sinh viên đủ điều kiện chưa bỏ phiếu để mô phỏng.");
+      const simulationCandidates = baseCandidates.map((candidate: any) => ({ ...candidate, votes: 0, percentage: 0 }));
+      setResultElectionId(selected.id);
+      setSimulationData({
+        candidates: simulationCandidates,
+        timeline: [{ at: new Date(startedAt).toISOString(), votes: Object.fromEntries(simulationCandidates.map((candidate: any) => [candidate.id, 0])) }],
+        remainingEligible: eligibleCount,
+        initialEligible: eligibleCount
+      });
+      const loadedResults = await loadElectionResults(selected.id, true);
+      if (!loadedResults) throw new Error("Không tải được dữ liệu cuộc bầu cử.");
+      setObservationEndsAt(startedAt + 5 * 60 * 1000);
+      setActiveSection("Báo cáo");
+    } catch (error) {
+      setSimulationData(null);
+      setObservationEndsAt(null);
+      setActionError(error instanceof Error ? error.message : "Không thể bắt đầu phiên mô phỏng.");
+    }
   }
 
   const [voteHistory, setVoteHistory] = useState<any[]>([]);
@@ -1992,11 +2013,11 @@ function App() {
                     <article className="metric-card"><strong>{electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">Tỷ lệ tham gia</span></article>
                   </div>
                   <VoteTrendChart
-                    candidates={observationElectionId === resultElectionId && simulationData && observationEndsAt ? simulationData.candidates : electionResults.candidates}
-                    timeline={observationElectionId === resultElectionId && simulationData && observationEndsAt ? simulationData.timeline : electionResults.timeline}
+                    candidates={observationElectionId === resultElectionId && simulationData ? simulationData.candidates : electionResults.candidates}
+                    timeline={observationElectionId === resultElectionId && simulationData ? simulationData.timeline : electionResults.timeline}
                     status={electionResults.election.status}
                   />
-                  {observationElectionId === resultElectionId && simulationData && observationEndsAt && <p className="election-inline-success">Đang hiển thị dữ liệu giả lập · {simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0)} phiếu mô phỏng · không ảnh hưởng kết quả thật.</p>}
+                  {observationElectionId === resultElectionId && simulationData && <p className="election-inline-success">{observationEndsAt ? "Đang hiển thị" : "Đã kết thúc"} dữ liệu giả lập · {simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0)} phiếu mô phỏng · còn {simulationData.remainingEligible}/{simulationData.initialEligible} sinh viên đủ điều kiện · không ảnh hưởng kết quả thật.</p>}
                   <div className="panel-heading"><div><h3>Kết quả theo ứng viên</h3><p>{electionResults.election.title}</p></div><button type="button" className="secondary-button" onClick={() => {
                     const csvRows = [
                       ["Loại dữ liệu", "Nội dung", "Giá trị"],
