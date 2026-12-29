@@ -191,3 +191,19 @@
   .vote-trend-chart-controls { width: 100%; gap: 8px; }
   .vote-trend-filter-button { padding: 6px 5px; font-size: 10.5px; }
 }
+
+
+/* Thu nhỏ hai nút lọc còn khoảng 2/3 kích thước ban đầu. */
+.vote-trend-chart-controls {
+  width: min(100%, 280px);
+  gap: 5px;
+}
+.vote-trend-filter-button {
+  padding: 6px 8px;
+  border-width: 1.5px;
+  font-size: 8.5px;
+}
+@media (max-width: 600px) {
+  .vote-trend-chart-controls { gap: 5px; }
+  .vote-trend-filter-button { padding: 4px 4px; font-size: 7.7px; }
+}
