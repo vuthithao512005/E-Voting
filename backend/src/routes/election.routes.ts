@@ -668,22 +668,28 @@ router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, re
   });
   if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
   if (election.status !== "OPEN") return res.status(409).json({ message: "Chi co the mo phong khi cuoc bau cu dang dien ra." });
-  const eligibleUnvotedCount = await prisma.eligibility.count({
+  const votedStudentIds = (await prisma.voteParticipation.findMany({
+    where: { electionId, studentId: { not: null } },
+    select: { studentId: true }
+  })).map(item => item.studentId!).filter(Boolean);
+  const eligibleStudents = await prisma.eligibility.findMany({
     where: {
       electionId,
       student: { role: "STUDENT" },
-      studentId: { notIn: (await prisma.voteParticipation.findMany({
-        where: { electionId, studentId: { not: null } },
-        select: { studentId: true }
-      })).map(item => item.studentId!).filter(Boolean) }
+      studentId: { notIn: votedStudentIds }
+    },
+    select: {
+      student: { select: { id: true, studentCode: true, fullName: true } }
     }
   });
+  const availableStudents = eligibleStudents.map(item => item.student);
   return res.json({
     data: {
       id: election.id, title: election.title, status: election.status,
       startAt: election.startAt, endAt: election.endAt,
       candidates: election.candidates,
-      eligibleUnvotedCount,
+      eligibleUnvotedCount: availableStudents.length,
+      eligibleStudents: availableStudents,
       participationCount: election._count.participations,
       ballotCount: election._count.ballots
     }
