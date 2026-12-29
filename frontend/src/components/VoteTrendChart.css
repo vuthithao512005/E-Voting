@@ -258,3 +258,12 @@
   background: linear-gradient(135deg, #eee5fa, #f3eafb);
   box-shadow: 0 1px 3px rgb(126 106 168 / 12%);
 }
+
+
+/* Lam nhat rieng trang thai nut loc dang duoc chon. */
+.vote-trend-filter-button.is-active {
+  border-color: #e6d9f4;
+  color: #8874a5;
+  background: #f5f0fb;
+  box-shadow: none;
+}
