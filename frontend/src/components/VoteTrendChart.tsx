@@ -79,9 +79,10 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     const elapsed = Math.max(0,
       new Date(snapshots[index].at).getTime() - new Date(snapshots[index - 1].at).getTime()
     );
-    // Nen khoang cho lau giua hai luot bau, nhung giu nguyen thu tu va cac moc co phieu.
-    // Moi khoang thoi gian dai hon 1 phut chi chiem toi da 1 phut tren truc X.
-    compressedPositions.push(compressedPositions[index - 1] + Math.max(80, Math.min(elapsed, 60_000)));
+    // Nen thoi gian theo ham log: khoang cho cang dai thi cang bi thu hep,
+    // de cac khu vuc co tan suat bau cao chiem nhieu dien tich hon.
+    const weightedElapsed = Math.max(24, Math.log1p(elapsed / 1_000) * 1_200);
+    compressedPositions.push(compressedPositions[index - 1] + weightedElapsed);
   }
   const lastEventTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
   const trailingElapsed = Math.max(0, lastTimestamp - lastEventTimestamp);
@@ -231,15 +232,25 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                   const candidateIndex = candidates.indexOf(candidate);
                   if (hiddenCandidateIds.includes(candidate.id)) return null;
                   const color = SERIES_COLORS[candidateIndex % SERIES_COLORS.length];
-                  const path = snapshots.map((point, index) => `${index === 0 ? "M" : "L"} ${x(index)} ${y(point.votes[candidate.id] ?? 0)}`).join(" ");
+                  // Moi ung vien chi noi cac moc ma chinh ung vien do nhan them phieu.
+                  // Bo qua cac moc phieu cua ung vien khac de han che duong nam ngang.
+                  const candidateSnapshots = snapshots.filter((point, index) =>
+                    index === 0 ||
+                    (point.votes[candidate.id] ?? 0) !==
+                    (snapshots[index - 1].votes[candidate.id] ?? 0)
+                  );
+                  const candidateX = (point: VoteSnapshot) => xAtTime(new Date(point.at).getTime());
+                  const path = candidateSnapshots
+                    .map((point, index) => `${index === 0 ? "M" : "L"} ${candidateX(point)} ${y(point.votes[candidate.id] ?? 0)}`)
+                    .join(" ");
                   const last = snapshots[snapshots.length - 1];
                   return (
                     <g key={candidate.id}>
                       <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
-                      {snapshots.length > 1 && (
+                      {candidateSnapshots.length > 1 && (
                         <path
-                          key={`${candidate.id}-${snapshots[snapshots.length - 1].at}`}
-                          d={`M ${x(snapshots.length - 2)} ${y(snapshots[snapshots.length - 2].votes[candidate.id] ?? 0)} L ${x(snapshots.length - 1)} ${y(snapshots[snapshots.length - 1].votes[candidate.id] ?? 0)}`}
+                          key={`${candidate.id}-${candidateSnapshots[candidateSnapshots.length - 1].at}`}
+                          d={`M ${candidateX(candidateSnapshots[candidateSnapshots.length - 2])} ${y(candidateSnapshots[candidateSnapshots.length - 2].votes[candidate.id] ?? 0)} L ${candidateX(candidateSnapshots[candidateSnapshots.length - 1])} ${y(candidateSnapshots[candidateSnapshots.length - 1].votes[candidate.id] ?? 0)}`}
                           fill="none"
                           stroke={color}
                           strokeWidth="3.5"
