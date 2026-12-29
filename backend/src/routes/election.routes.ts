@@ -674,7 +674,7 @@ router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, re
       studentId: { notIn: (await prisma.voteParticipation.findMany({
         where: { electionId, studentId: { not: null } },
         select: { studentId: true }
-      })).map(item => item.studentId!).filter(Boolean)
+      })).map(item => item.studentId!).filter(Boolean) }
     }
   });
   return res.json({
