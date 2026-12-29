@@ -109,7 +109,6 @@ function App() {
   const [observationEndsAt, setObservationEndsAt] = useState<number | null>(null);
   const [observationNow, setObservationNow] = useState(() => Date.now());
   const [observationCompleted, setObservationCompleted] = useState(false);
-  const [studentWindowOpened, setStudentWindowOpened] = useState(false);
   const [simulationData, setSimulationData] = useState<{ candidates: any[]; timeline: Array<{ at: string; votes: Record<string, number> }> } | null>(null);
 
   useEffect(() => {
@@ -150,13 +149,7 @@ function App() {
     return () => window.clearInterval(simulationTimer);
   }, [observationEndsAt, Boolean(simulationData)]);
 
-  function openStudentLoginWindow() {
-    const opened = window.open(window.location.origin, "evoting-student-session");
-    setStudentWindowOpened(Boolean(opened));
-    if (!opened) setActionError("Trình duyệt đã chặn cửa sổ mới. Hãy cho phép mở cửa sổ bật lên rồi thử lại.");
-  }
-
-  function startFiveMinuteObservation() {
+  async function startFiveMinuteObservation() {
     const selected = elections.find(item => item.id === observationElectionId);
     if (!selected || selected.status !== "OPEN") {
       setActionError("Chỉ có thể bắt đầu theo dõi khi cuộc bầu cử đang ở trạng thái Đang diễn ra.");
@@ -166,8 +159,9 @@ function App() {
     setObservationNow(Date.now());
     setObservationCompleted(false);
     const startedAt = Date.now();
-    const baseCandidates = (electionResults?.election?.id === selected.id ? electionResults.candidates : []).length
-      ? electionResults.candidates : (selected.candidates || []);
+    setResultElectionId(selected.id);
+    const loadedResults = await loadElectionResults(selected.id, true);
+    const baseCandidates = loadedResults?.candidates || [];
     const simulationCandidates = baseCandidates.map((candidate: any) => ({ ...candidate, votes: 0, percentage: 0 }));
     setSimulationData(simulationCandidates.length ? {
       candidates: simulationCandidates,
@@ -1148,8 +1142,10 @@ function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể tải kết quả bầu cử.");
       setElectionResults(data.data);
+      return data.data;
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Không thể tải kết quả bầu cử.");
+      return null;
     } finally {
       setResultsLoading(false);
     }
@@ -1954,7 +1950,6 @@ function App() {
                     <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || Boolean(observationEndsAt)} onClick={startFiveMinuteObservation}>Bắt đầu giả lập 5 phút</button>
                   </div>
                   <p className="muted-note">Dữ liệu giả lập chỉ hiển thị trên biểu đồ, không được lưu vào cơ sở dữ liệu.</p>
-                  {studentWindowOpened && <p className="election-inline-success" role="status">Đã mở cửa sổ Student. Đăng nhập bằng tài khoản sinh viên tại cửa sổ đó.</p>}
                   {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi 5 giây.</p>}
                   {observationCompleted && !observationEndsAt && <p className="election-lock-notice">Phiên theo dõi 5 phút đã kết thúc.</p>}
                 </div>
