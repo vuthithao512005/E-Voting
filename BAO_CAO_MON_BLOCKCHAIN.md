@@ -134,7 +134,7 @@ Hệ thống có các nhóm tác nhân và thành phần tham gia chính như sa
 | Mạng Ethereum | Thực thi giao dịch và duy trì trạng thái | Xác nhận giao dịch theo quy tắc đồng thuận |
 | Người kiểm tra | Đối chiếu minh chứng | Kiểm tra transaction, block và dữ liệu commitment |
 
-Bảng 1.1 phân biệt người sử dụng hệ thống với các thành phần kỹ thuật tham gia xử lý nghiệp vụ và tương tác Blockchain. Backend, Blockchain service và mạng Ethereum là các thành phần của kiến trúc, không phải tài khoản đăng nhập của người dùng.
+Bảng 1.1 gồm hai nhóm: người trực tiếp sử dụng E-Voting và các thành phần kỹ thuật xử lý, lưu trữ, xác minh dữ liệu.
 
 Để phục vụ việc ghi nhận và kiểm tra bằng chứng dữ liệu, phần tích hợp Blockchain được thiết kế với các chức năng sau:
 
@@ -321,11 +321,11 @@ record = normalize(fieldA, fieldB, fieldC)
 commitment = HASH(encode(record))
 ```
 
-Mô hình trên minh họa nguyên tắc tạo Commitment. Thuật toán, cấu trúc dữ liệu và cách chuẩn hóa đầu vào khi triển khai phải tuân theo hàm tạo Commitment thực tế của hệ thống.
+Trong hệ thống, dữ liệu đầu vào phải được chuẩn hóa và mã hóa thống nhất trước khi tính Commitment. Nếu hai lần xử lý sử dụng cách chuẩn hóa khác nhau, kết quả đối chiếu sẽ không trùng khớp.
 
 Trong một số thiết kế commitment, hệ thống bổ sung một giá trị ngẫu nhiên bí mật (salt) trước khi băm nhằm hạn chế việc đoán dữ liệu bằng cách thử các giá trị phổ biến. Salt cần được tạo đủ ngẫu nhiên và lưu giữ phù hợp để phục vụ xác minh. Nếu mất salt, việc tái tạo commitment có thể không thực hiện được; nếu salt bị lộ trong bối cảnh dữ liệu có ít khả năng, lợi ích bảo vệ có thể giảm.
 
-Salt là một biện pháp có thể được sử dụng trong thiết kế Commitment nhằm tăng khả năng chống dò đoán. Việc có sử dụng salt trong hệ thống hay không phụ thuộc vào cách triển khai cụ thể; không xem đây là chức năng đã được xác nhận nếu chưa có bằng chứng từ mã nguồn.
+Salt có thể được thêm vào dữ liệu trước khi băm để hạn chế việc dò đoán. Giá trị này phải được lưu giữ an toàn vì quá trình xác minh cần sử dụng đúng salt đã tạo Commitment.
 
 Hàm băm không phải là mã hóa hai chiều. Từ giá trị băm, người kiểm tra không thể giải mã trực tiếp để thu lại dữ liệu ban đầu. Tuy nhiên, với dữ liệu đầu vào có không gian giá trị nhỏ hoặc dễ đoán, đối tượng khác có thể thử nhiều khả năng rồi so sánh kết quả băm. Vì vậy, chỉ băm dữ liệu không đồng nghĩa dữ liệu đã được ẩn danh an toàn.
 
@@ -343,7 +343,7 @@ Hàm băm không phải là mã hóa hai chiều. Từ giá trị băm, người
 | Confirmation status | Trạng thái xác nhận | Đánh giá mức độ hoàn tất |
 | Created/updated time | Thời điểm ứng dụng ghi nhận | Hỗ trợ truy vết nội bộ |
 
-Bảng 2.3 trình bày các thông tin kỹ thuật cần quản lý để theo dõi và tra cứu bản ghi Blockchain. Các trường được sử dụng trong triển khai thực tế phụ thuộc vào cấu trúc dữ liệu và quy trình xử lý của hệ thống.
+Những thông tin này giúp xác định bản ghi được gửi lên mạng nào, thông qua hợp đồng nào và giao dịch đã được xử lý đến trạng thái nào.
 
 Có ba hướng tiếp cận phổ biến khi thiết kế hệ thống có sử dụng Blockchain:
 
@@ -658,7 +658,7 @@ Giao dịch ghi dữ liệu trên Blockchain tiêu tốn gas. Lượng gas phụ
 
 Trong kiến trúc kết hợp, dữ liệu nghiệp vụ vẫn được xử lý ở cơ sở dữ liệu. Chỉ commitment hoặc dữ liệu kiểm tra cần thiết mới được gửi lên hợp đồng. Cách làm này giúp hạn chế số lượng giao dịch và giảm chi phí so với lưu toàn bộ dữ liệu trên chuỗi. Tuy nhiên, hệ thống vẫn phải tính đến độ trễ xác nhận giao dịch, giới hạn RPC và khả năng truy vấn khi mạng không ổn định.
 
-Trong phạm vi số liệu đã thu thập, báo cáo chưa có kết quả đo định lượng về gas và thời gian xử lý. Vì vậy, phần đánh giá hiệu năng không đưa ra các con số ước lượng. Việc đánh giá bổ sung cần ghi nhận gas used của giao dịch ghi, thời gian xác nhận, thời gian truy vấn đọc, số lần lỗi RPC và tỷ lệ giao dịch thành công trên cùng một tập kiểm thử.
+Đề tài chưa thực hiện đo gas và thời gian xử lý trên cùng một tập kiểm thử. Vì vậy, báo cáo không đưa ra số liệu định lượng về hiệu năng. Khi tiếp tục kiểm thử, cần ghi nhận gas used, thời gian xác nhận giao dịch, thời gian truy vấn, số lần lỗi RPC và tỷ lệ giao dịch thành công.
 
 Bảo mật của một ứng dụng bỏ phiếu điện tử không thể chỉ dựa vào Blockchain. Cần bảo vệ toàn bộ chuỗi xử lý từ tài khoản đăng nhập, phân quyền, API, cơ sở dữ liệu, máy chủ, khóa ký giao dịch đến hợp đồng thông minh.
 
