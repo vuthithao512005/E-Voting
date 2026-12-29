@@ -114,7 +114,7 @@ function App() {
       return;
     }
     const confirmed = window.confirm(
-      "XÁC NHẬN TẠO PHIẾU KIỂM THỬ\n\nHệ thống sẽ dùng quy tắc mật khẩu mô phỏng để xác thực từng sinh viên đủ điều kiện và gửi phiếu qua API bỏ phiếu thật. Các phiếu thành công sẽ được lưu vào cơ sở dữ liệu và không thể tự động hoàn tác. Bạn có chắc chắn muốn tiếp tục?"
+      "Tạo phiếu kiểm thử thật cho cuộc bầu cử đã chọn? Các phiếu thành công sẽ được lưu vào kết quả và không thể tự động hoàn tác."
     );
     if (!confirmed) return;
 
@@ -1937,7 +1937,7 @@ function App() {
                     </select>
                   </label>
                   <button type="button" className="primary-button report-simulation-button"
-                    disabled={!resultElectionId || elections.find(item => item.id === resultElectionId)?.status !== "OPEN" || simulationRunning}
+                    disabled={!resultElectionId || elections.find(item => item.id === resultElectionId)?.status !== "OPEN" || Date.now() < new Date(elections.find(item => item.id === resultElectionId)?.startAt || 0).getTime() || Date.now() >= new Date(elections.find(item => item.id === resultElectionId)?.endAt || 0).getTime() || simulationRunning}
                     onClick={runVoteSimulationFromReport}>
                     {simulationRunning ? "Đang chạy..." : "Chạy mô phỏng"}
                   </button>
