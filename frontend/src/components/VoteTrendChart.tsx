@@ -27,7 +27,7 @@ type ActiveTooltip = {
   items: Array<{ candidateName: string; votes: number; color: string }>;
 };
 
-const SERIES_COLORS = ["#5B9DF9", "#66C18C", "#F28E56", "#A78BFA", "#D9B64E"];
+const SERIES_COLORS = ["#2563EB", "#16A34A", "#EA580C", "#9333EA", "#0891B2", "#DB2777", "#A16207", "#4F46E5", "#0F766E", "#BE123C", "#64748B", "#65A30D"];
 
 export default function VoteTrendChart({ candidates, timeline = [], status }: Props) {
   const [hiddenCandidateIds, setHiddenCandidateIds] = useState<string[]>([]);
@@ -59,9 +59,32 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const bottom = 48;
   const plotWidth = chartWidth - left - right;
   const plotHeight = chartHeight - top - bottom;
-  const x = (index: number) => left + Math.max(0, Math.min(1,
-    (new Date(snapshots[index].at).getTime() - firstTimestamp) / timeRange
-  )) * plotWidth;
+
+  // Nén các khoảng không phát sinh phiếu để chúng chỉ chiếm phần nhỏ trên trục thời gian.
+  const compressedPositions = [0];
+  for (let index = 1; index < snapshots.length; index += 1) {
+    const previous = snapshots[index - 1];
+    const current = snapshots[index];
+    const elapsed = Math.max(0, new Date(current.at).getTime() - new Date(previous.at).getTime());
+    const hasNewVote = candidates.some(candidate =>
+      (current.votes[candidate.id] ?? 0) !== (previous.votes[candidate.id] ?? 0)
+    );
+    const segmentWidth = hasNewVote ? Math.max(elapsed, 80) : Math.max(30, Math.min(elapsed * 0.025, 1_500));
+    compressedPositions.push(compressedPositions[index - 1] + segmentWidth);
+  }
+  const compressedRange = Math.max(1, compressedPositions[compressedPositions.length - 1]);
+  const x = (index: number) => left + (compressedPositions[index] / compressedRange) * plotWidth;
+  const xAtTime = (timestamp: number) => {
+    if (snapshots.length === 1) return left + plotWidth / 2;
+    const index = snapshots.findIndex(point => new Date(point.at).getTime() >= timestamp);
+    if (index <= 0) return x(0);
+    if (index < 0) return x(snapshots.length - 1);
+    const previousTime = new Date(snapshots[index - 1].at).getTime();
+    const currentTime = new Date(snapshots[index].at).getTime();
+    const ratio = currentTime === previousTime ? 0 : (timestamp - previousTime) / (currentTime - previousTime);
+    const weighted = compressedPositions[index - 1] + (compressedPositions[index] - compressedPositions[index - 1]) * ratio;
+    return left + (weighted / compressedRange) * plotWidth;
+  };
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
   const formatTime = (value: number) => {
     const date = new Date(value);
@@ -168,7 +191,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                   );
                 })}
                 {tickTimes.map((time, index) => (
-                  <text key={index} x={tickCount === 1 ? left + plotWidth / 2 : left + (index / (tickCount - 1)) * plotWidth} y={chartHeight - 13}
+                  <text key={index} x={xAtTime(time)} y={chartHeight - 13}
                     textAnchor={tickCount === 1 ? "middle" : index === 0 ? "start" : index === tickCount - 1 ? "end" : "middle"} className="vote-trend-axis-label">
                     {formatTime(time)}
                   </text>
@@ -194,23 +217,20 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                         />
                       )}
                       {snapshots.map((point, index) => {
-                        const pointX = x(index);
-                        const pointY = y(point.votes[candidate.id] ?? 0);
                         const isLast = index === snapshots.length - 1;
+                        if (!isLast && activeIndex !== index) return null;
                         return (
-                          <g key={`${candidate.id}-${point.at}-${index}`}>
-
-                            <circle
-                              cx={pointX}
-                              cy={pointY}
-                              r={activeIndex === index ? 5.5 : isLast ? 5 : 3.8}
-                              fill={color}
-                              stroke="#FFFFFF"
-                              strokeWidth="1.5"
-                              className={`vote-trend-point ${activeIndex === index ? "is-active" : ""}`}
-                              pointerEvents="none"
-                            />
-                          </g>
+                          <circle
+                            key={`${candidate.id}-${point.at}-${index}`}
+                            cx={x(index)}
+                            cy={y(point.votes[candidate.id] ?? 0)}
+                            r={activeIndex === index ? 5.5 : 5}
+                            fill={color}
+                            stroke="#FFFFFF"
+                            strokeWidth="1.5"
+                            className={`vote-trend-point ${activeIndex === index ? "is-active" : ""}`}
+                            pointerEvents="none"
+                          />
                         );
                       })}
                       <title>{candidate.fullName}: {last.votes[candidate.id] ?? candidate.votes} phiếu</title>
