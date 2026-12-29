@@ -123,7 +123,7 @@ Write-Host ""
 Write-Host ("Bat dau luc " + $start.ToString("HH:mm:ss") + ". Moi phut 3 sinh vien bo phieu.") -ForegroundColor Cyan
 
 for ($minute = 0; $minute -lt 5; $minute++) {
-    $target = $start.AddMinutes($minute)
+    $target = $start.AddMinutes($minute + 1)
     $wait = ($target - (Get-Date)).TotalSeconds
     if ($wait -gt 0) { Start-Sleep -Seconds ([int][Math]::Ceiling($wait)) }
 
