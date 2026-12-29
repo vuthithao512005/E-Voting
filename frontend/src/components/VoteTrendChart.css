@@ -241,26 +241,7 @@
 }
 
 
-/* Chuyen mau hai nut loc sang tong lavender nhat, giam do dam cua mau xanh. */
-.vote-trend-filter-button {
-  border-color: #e9d5ff;
-  color: #7e6aa8;
-  background: #faf7ff;
-}
-.vote-trend-filter-button:hover {
-  border-color: #d8b4fe;
-  color: #7655a6;
-  background: #f3eaff;
-}
-.vote-trend-filter-button.is-active {
-  border-color: #d8c4f2;
-  color: #665080;
-  background: linear-gradient(135deg, #eee5fa, #f3eafb);
-  box-shadow: 0 1px 3px rgb(126 106 168 / 12%);
-}
-
-
-/* Lam nhat rieng trang thai nut loc dang duoc chon. */
+/* Lam nhat rieng mau nen cua nut loc dang duoc chon. */
 .vote-trend-filter-button.is-active {
   border-color: #e6d9f4;
   color: #8874a5;
