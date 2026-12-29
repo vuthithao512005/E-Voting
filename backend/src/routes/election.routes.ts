@@ -8,6 +8,7 @@ import { authenticate, requireAdmin } from "../middleware/auth.middleware.js";
 import { evaluateElectionRules, lockElectionRules } from "../modules/rules/rule-engine.js";
 import { canonicalJson, createAuditCommitment, createAuditSalt, createElectionReference, decryptVerificationPayload, encryptVerificationPayload, verifyAuditCommitment } from "../modules/audit/audit-commitment.js";
 import { publishElectionCommitment, readOnChainElectionCommitment, reconcileElectionAuditTransaction } from "../modules/audit/audit-publisher.js";
+import { runVoteSimulation } from "../modules/simulation/vote-simulation.js";
 
 const router = Router();
 
@@ -694,6 +695,31 @@ router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, re
       ballotCount: election._count.ballots
     }
   });
+});
+
+// Chay mo phong co chu y: endpoint tao VoteParticipation va Ballot that trong CSDL.
+router.post("/:id/simulation-run", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
+  if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED ||
+      (env.VOTE_SIMULATION_ELECTION_ID && env.VOTE_SIMULATION_ELECTION_ID !== electionId)) {
+    return res.status(403).json({ message: "Mô phỏng bỏ phiếu chưa được bật cho cuộc bầu cử này." });
+  }
+  const confirmation = z.object({ confirmation: z.literal("TAO_PHIEU_KIEM_THU") }).safeParse(req.body);
+  if (!confirmation.success) {
+    return res.status(400).json({ message: "Thiếu xác nhận tạo phiếu kiểm thử." });
+  }
+  try {
+    const result = await runVoteSimulation(electionId);
+    return res.json({
+      message: "Đã hoàn tất mô phỏng bỏ phiếu. Các lượt thành công đã được ghi vào dữ liệu bầu cử.",
+      data: result
+    });
+  } catch (error) {
+    return res.status(409).json({
+      message: error instanceof Error ? error.message : "Không thể chạy mô phỏng bỏ phiếu."
+    });
+  }
 });
 
 // Sinh vien bo phieu. Danh tinh chi duoc ghi trong VoteParticipation,
