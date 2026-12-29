@@ -244,7 +244,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                 })}
                 {tickTimes.map((time, index) => (
                   <text key={index} x={xAtTime(time)} y={chartHeight - 13}
-                    textAnchor={tickCount === 1 ? "middle" : index === 0 ? "start" : index === tickCount - 1 ? "end" : "middle"} className="vote-trend-axis-label">
+                    textAnchor={tickTimes.length === 1 ? "middle" : index === 0 ? "start" : index === tickTimes.length - 1 ? "end" : "middle"} className="vote-trend-axis-label">
                     {formatTime(time)}
                   </text>
                 ))}
