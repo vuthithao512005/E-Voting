@@ -207,3 +207,35 @@
   .vote-trend-chart-controls { gap: 5px; }
   .vote-trend-filter-button { padding: 4px 4px; font-size: 7.7px; }
 }
+
+
+/* Tăng chiều cao, thu hẹp chiều rộng và bổ sung màu cho hai nút lọc. */
+.vote-trend-chart-controls {
+  width: min(100%, 220px);
+  gap: 6px;
+}
+.vote-trend-filter-button {
+  min-height: 34px;
+  padding: 9px 4px;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 8px;
+  color: #1e40af;
+  background: #eff6ff;
+  font-size: 9px;
+  font-weight: 600;
+}
+.vote-trend-filter-button:hover {
+  border-color: #60a5fa;
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+.vote-trend-filter-button.is-active {
+  border-color: #2563eb;
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  box-shadow: 0 2px 5px rgb(37 99 235 / 18%);
+}
+@media (max-width: 600px) {
+  .vote-trend-chart-controls { width: min(100%, 220px); gap: 6px; }
+  .vote-trend-filter-button { min-height: 32px; padding: 8px 3px; font-size: 8.5px; }
+}
