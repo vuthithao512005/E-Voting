@@ -655,7 +655,7 @@ router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, re
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
   if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED ||
-      (env.VOTE_SIMULATION_ELECTION_ID && env.VOTE_SIMULATION_ELECTION_ID !== electionId)) {
+      !env.VOTE_SIMULATION_ELECTION_ID || env.VOTE_SIMULATION_ELECTION_ID !== electionId) {
     return res.status(403).json({ message: "Mo phong bo phieu chua duoc bat cho cuoc bau cu nay." });
   }
 
