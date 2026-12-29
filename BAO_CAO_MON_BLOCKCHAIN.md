@@ -2,7 +2,7 @@
 
 **HƯỚNG DẪN SAO CHÉP VÀ ĐỊNH DẠNG TRONG WORD**
 
-Mở file ở chế độ xem nội dung thông thường trên GitHub, không bấm **Raw**. Sao chép nội dung báo cáo từ phần **MỤC LỤC** đến hết **PHỤ LỤC**, sau đó dán vào Word. Chọn **Keep Source Formatting (Giữ định dạng nguồn)** để giữ cấu trúc tiêu đề, danh sách và bảng. Không đưa phần hướng dẫn này vào bản nộp.
+Mở file ở chế độ xem nội dung thông thường trên GitHub, không bấm **Raw**. Sao chép nội dung báo cáo từ phần **MỤC LỤC** đến hết **TÀI LIỆU THAM KHẢO**; không sao chép phần **PHỤ LỤC**. Dán vào Word và chọn **Keep Source Formatting (Giữ định dạng nguồn)** để giữ cấu trúc tiêu đề, danh sách và bảng. Không đưa phần hướng dẫn này vào bản nộp.
 
 Sau khi dán, thiết lập tài liệu theo đúng yêu cầu:
 - Khổ giấy A4.
@@ -12,7 +12,6 @@ Sau khi dán, thiết lập tài liệu theo đúng yêu cầu:
 - Đánh số trang ở giữa chân trang.
 - Căn đều hai lề đối với nội dung đoạn văn.
 - Hình và bảng đánh số theo chương, có chú thích.
-- Mỗi biểu đồ phải có 1–2 câu diễn giải ngay bên dưới.
 
 **Lưu ý:** Trang bìa và phiếu chấm điểm do sinh viên tự thiết kế, đặt trước phần Mục lục.
 
@@ -44,37 +43,41 @@ Sau khi dán, thiết lập tài liệu theo đúng yêu cầu:
 
 # DANH MỤC HÌNH ẢNH
 
-*Danh mục và số trang được cập nhật sau khi chèn ảnh thực tế, đánh số hình và dàn trang trong Word.*
+*Danh mục dưới đây tương ứng với các vị trí chèn hình minh chứng trong Chương 3. Sau khi chèn ảnh và dàn trang trong Word, cập nhật số trang.*
 
 | STT | Tên hình ảnh |
 |---:|---|
-| Hình 2.1 | Mô hình tổng quan Blockchain |
-| Hình 2.2 | Kiến trúc tổng thể hệ thống E-Voting |
-| Hình 2.3 | Luồng ghi nhận Commitment lên Blockchain |
-| Hình 2.4 | Luồng truy vấn và xác minh Commitment |
-| Hình 3.1 | Giao diện đăng nhập hệ thống |
-| Hình 3.2 | Giao diện Dashboard quản trị |
-| Hình 3.3 | Giao diện quản lý cuộc bầu cử |
-| Hình 3.4 | Giao diện quản lý ứng viên và danh sách sinh viên |
-| Hình 3.5 | Giao diện sinh viên thực hiện bỏ phiếu |
-| Hình 3.6 | Giao diện kết quả bầu cử |
-| Hình 3.7 | Giao diện báo cáo/kiểm toán Blockchain |
-| Hình 3.8 | Giao diện lịch sử ghi nhận Commitment |
-| Hình 3.9 | Thông tin mạng Sepolia và hợp đồng ElectionAuditRegistry |
-| Hình 3.10 | Giao dịch Commitment trên Sepolia Explorer |
-| Hình 3.11 | Kết quả truy vấn Commitment |
+| Hình 3.1 | Giao diện Dashboard quản trị |
+| Hình 3.2 | Giao diện quản lý cuộc bầu cử |
+| Hình 3.3 | Giao diện quản lý ứng viên |
+| Hình 3.4 | Giao diện danh sách cuộc bầu cử dành cho sinh viên |
+| Hình 3.5 | Giao diện thực hiện bỏ phiếu |
+| Hình 3.6 | Giao diện báo cáo/kiểm toán Blockchain |
+| Hình 3.7 | Giao diện lịch sử ghi nhận Commitment |
+| Hình 3.8 | Thông tin mạng Sepolia và hợp đồng ElectionAuditRegistry |
+| Hình 3.9 | Giao dịch Commitment đã xác nhận trên Sepolia Explorer |
+| Hình 3.10 | Kết quả truy vấn Commitment |
+
 
 # DANH MỤC BẢNG BIỂU
 
+*Danh mục các bảng trong nội dung chính; số trang được cập nhật sau khi dàn trang trong Word.*
+
 | STT | Tên bảng |
 |---:|---|
-| Bảng 1.1 | Mục tiêu của đề tài |
-| Bảng 2.1 | So sánh Local EVM và Ethereum Sepolia |
-| Bảng 2.2 | Các thành phần trong kiến trúc hệ thống |
-| Bảng 2.3 | Thông tin cần theo dõi khi ghi nhận Blockchain |
+| Bảng 1.1 | Các tác nhân và vai trò trong hệ thống |
+| Bảng 2.1 | Thông tin các môi trường Blockchain sử dụng |
+| Bảng 2.2 | So sánh thao tác đọc và ghi dữ liệu trên Blockchain |
+| Bảng 2.3 | Thông tin cần lưu để theo dõi bản ghi Blockchain |
+| Bảng 2.4 | So sánh các phương án lưu trữ dữ liệu |
 | Bảng 3.1 | Thông tin môi trường triển khai |
-| Bảng 3.2 | Cấu hình tích hợp Blockchain |
-| Bảng 3.3 | Kết quả kiểm thử Blockchain |
+| Bảng 3.2 | So sánh đặc điểm Local EVM và Sepolia |
+| Bảng 3.3 | Kết quả kiểm thử Blockchain đã ghi nhận |
+| Bảng 3.4 | Các giai đoạn xử lý một giao dịch ghi Commitment |
+| Bảng 3.5 | Tình huống lỗi và hướng xử lý |
+| Bảng 3.6 | Các trường hợp kiểm thử Blockchain |
+| Bảng 3.7 | Các công việc cần thực hiện tiếp theo |
+
 
 # LỜI MỞ ĐẦU
 
@@ -121,6 +124,7 @@ Khi sử dụng phiếu giấy, ban tổ chức phải chuẩn bị phiếu, ph�
 
 Có thể xác định các nhóm tác nhân chính như sau:
 
+**Bảng 1.1. Các tác nhân và vai trò trong hệ thống**
 | Tác nhân | Vai trò | Nhu cầu chính |
 |---|---|---|
 | Quản trị viên | Thiết lập và quản lý cuộc bầu cử | Theo dõi trạng thái, quản lý dữ liệu, xem báo cáo |
@@ -188,6 +192,7 @@ Ethereum là nền tảng Blockchain hỗ trợ thực thi hợp đồng thông 
 
 Trong đề tài, nhóm sử dụng môi trường EVM để triển khai và kiểm tra hợp đồng. Hai môi trường được phân biệt:
 
+**Bảng 2.1. Thông tin các môi trường Blockchain sử dụng**
 | Môi trường | Chain ID | Mục đích |
 |---|---:|---|
 | Local EVM | 31337 | Phát triển và kiểm thử cục bộ |
@@ -288,6 +293,7 @@ Tương tác với hợp đồng thông minh có thể chia thành hai nhóm. Nh
 
 Sự khác biệt này ảnh hưởng trực tiếp đến thiết kế giao diện. Khi người quản trị yêu cầu xem một commitment đã tồn tại hay chưa, hệ thống có thể thực hiện truy vấn đọc. Khi hệ thống yêu cầu ghi một commitment mới, cần tạo giao dịch và theo dõi trạng thái của giao dịch đó. Không nên hiển thị cùng một thông báo “Thành công” cho cả hai thao tác nếu chưa phân biệt được kết quả.
 
+**Bảng 2.2. So sánh thao tác đọc và ghi dữ liệu trên Blockchain**
 | Tiêu chí | Đọc dữ liệu | Ghi dữ liệu |
 |---|---|---|
 | Thay đổi trạng thái hợp đồng | Không | Có |
@@ -325,6 +331,7 @@ Hàm băm không phải là mã hóa hai chiều. Từ giá trị băm, người
 
 Để có thể kiểm tra một bản ghi đã được ghi nhận trên Blockchain, ứng dụng nên quản lý các thông tin định danh kỹ thuật đi kèm. Tùy thiết kế thực tế, bộ thông tin có thể gồm:
 
+**Bảng 2.3. Thông tin cần lưu để theo dõi bản ghi Blockchain**
 | Trường thông tin | Ý nghĩa | Mục đích |
 |---|---|---|
 | Commitment | Giá trị cam kết | Đối chiếu dữ liệu |
@@ -346,6 +353,7 @@ Có ba hướng tiếp cận phổ biến khi thiết kế hệ thống có sử
 
 Đề tài lựa chọn hướng thứ ba. Hướng này phù hợp hơn với dữ liệu bầu cử có thông tin cá nhân và yêu cầu xử lý linh hoạt. Cơ sở dữ liệu tập trung vẫn đảm nhiệm truy vấn nghiệp vụ, còn Blockchain đóng vai trò bổ sung một lớp bằng chứng. Cách tiếp cận này giảm lượng dữ liệu phải ghi lên chuỗi và tránh công khai trực tiếp nội dung lá phiếu.
 
+**Bảng 2.4. So sánh các phương án lưu trữ dữ liệu**
 | Tiêu chí | Toàn bộ on-chain | Chỉ cơ sở dữ liệu | Kết hợp off-chain/on-chain |
 |---|---|---|---|
 | Chi phí ghi dữ liệu | Có thể cao | Thấp hơn | Giới hạn theo dữ liệu bằng chứng |
@@ -371,6 +379,7 @@ Blockchain chỉ ghi nhận dữ liệu mà ứng dụng gửi lên. Nếu dữ 
 
 Thông tin môi trường đã được ghi nhận trong quá trình làm việc:
 
+**Bảng 3.1. Thông tin môi trường triển khai**
 | Thành phần | Giá trị |
 |---|---|
 | Mạng EVM cục bộ | Chain ID 31337 |
@@ -405,23 +414,37 @@ Không đưa giá trị bí mật hoặc URL có chứa token truy cập vào t�
 
 Giao diện quản trị hỗ trợ người quản trị theo dõi và thao tác với các chức năng quản lý của hệ thống. Có thể trình bày các màn hình Dashboard, danh sách cuộc bầu cử, quản lý ứng viên và khu vực báo cáo/kiểm toán.
 
-**[Chèn Hình 3.1: Giao diện Dashboard quản trị]**
+**Hình 3.1. Giao diện Dashboard quản trị**
 
-**[Chèn Hình 3.2: Giao diện quản lý cuộc bầu cử]**
+*[Chèn ảnh minh chứng tại vị trí này]*
 
-**[Chèn Hình 3.3: Giao diện quản lý ứng viên]**
+**Hình 3.2. Giao diện quản lý cuộc bầu cử**
+
+*[Chèn ảnh minh chứng tại vị trí này]*
+
+**Hình 3.3. Giao diện quản lý ứng viên**
+
+*[Chèn ảnh minh chứng tại vị trí này]*
 
 Giao diện sinh viên phục vụ việc xem các cuộc bầu cử đủ điều kiện tham gia và thực hiện bỏ phiếu theo trạng thái, quy tắc của hệ thống.
 
-**[Chèn Hình 3.4: Giao diện danh sách cuộc bầu cử dành cho sinh viên]**
+**Hình 3.4. Giao diện danh sách cuộc bầu cử dành cho sinh viên**
 
-**[Chèn Hình 3.5: Giao diện thực hiện bỏ phiếu]**
+*[Chèn ảnh minh chứng tại vị trí này]*
+
+**Hình 3.5. Giao diện thực hiện bỏ phiếu**
+
+*[Chèn ảnh minh chứng tại vị trí này]*
 
 Khu vực báo cáo/kiểm toán Blockchain giúp quản trị viên theo dõi thông tin mạng, hợp đồng và lịch sử ghi nhận Commitment/Audit. Khi chụp ảnh cần thể hiện rõ môi trường đang kiểm tra, tránh nhầm lẫn giữa Local EVM và Sepolia.
 
-**[Chèn Hình 3.6: Giao diện báo cáo/kiểm toán Blockchain]**
+**Hình 3.6. Giao diện báo cáo/kiểm toán Blockchain**
 
-**[Chèn Hình 3.7: Giao diện lịch sử ghi nhận Commitment]**
+*[Chèn ảnh minh chứng tại vị trí này]*
+
+**Hình 3.7. Giao diện lịch sử ghi nhận Commitment**
+
+*[Chèn ảnh minh chứng tại vị trí này]*
 
 ## 3.3. Ghi nhận và xác minh Commitment trên Sepolia
 
@@ -438,12 +461,19 @@ Trong quá trình kiểm tra đã ghi nhận một commitment thử nghiệm đ�
 
 Kết quả trên xác nhận phạm vi kiểm tra commitment thử nghiệm đã gửi và đọc lại được. Kết quả này không tự chứng minh toàn bộ quy trình nghiệp vụ từ giao diện quản trị đến Backend, cơ sở dữ liệu và Sepolia đã được kiểm thử đầu-cuối hoàn chỉnh.
 
-**[Chèn Hình 3.8: Thông tin mạng Sepolia và hợp đồng ElectionAuditRegistry]**
+**Hình 3.8. Thông tin mạng Sepolia và hợp đồng ElectionAuditRegistry**
 
-**[Chèn Hình 3.9: Giao dịch Commitment đã xác nhận trên Sepolia Explorer]**
+*[Chèn ảnh minh chứng tại vị trí này]*
 
-**[Chèn Hình 3.10: Kết quả truy vấn Commitment]**
+**Hình 3.9. Giao dịch Commitment đã xác nhận trên Sepolia Explorer**
 
+*[Chèn ảnh minh chứng tại vị trí này]*
+
+**Hình 3.10. Kết quả truy vấn Commitment**
+
+*[Chèn ảnh minh chứng tại vị trí này]*
+
+**Bảng 3.2. So sánh đặc điểm Local EVM và Sepolia**
 | Tiêu chí | Local EVM | Sepolia |
 |---|---|---|
 | Chain ID | 31337 | 11155111 |
@@ -463,6 +493,7 @@ Khi trang quản trị hiển thị lịch sử neo hoặc commitment, cần ki�
 - Phân biệt trạng thái giao dịch và trạng thái dữ liệu hợp đồng.
 - Kiểm tra việc cấu hình sai mạng hoặc thiếu cấu hình.
 
+**Bảng 3.3. Kết quả kiểm thử Blockchain đã ghi nhận**
 | STT | Nội dung | Kết quả ghi nhận | Ghi chú |
 |---:|---|---|---|
 | 1 | Xác định Local EVM | Đã ghi nhận Chain ID 31337 | Môi trường cục bộ |
@@ -512,6 +543,7 @@ Triển khai hợp đồng thông minh cần được thực hiện cẩn thận
 
 Một thao tác ghi commitment không nên được xem là hoàn tất ngay sau khi Backend nhận được yêu cầu. Có nhiều giai đoạn khác nhau:
 
+**Bảng 3.4. Các giai đoạn xử lý một giao dịch ghi Commitment**
 | Giai đoạn | Diễn giải | Thông tin nên lưu |
 |---|---|---|
 | Khởi tạo | Ứng dụng chuẩn bị dữ liệu và tham số | Mã nghiệp vụ, thời điểm |
@@ -546,6 +578,7 @@ Không nên gộp trường hợp lỗi kết nối vào trạng thái “không
 
 Trong thực tế, kết nối Blockchain có thể gặp nhiều tình huống không mong muốn. Báo cáo cần phân tích cách hệ thống nên phản ứng với các tình huống này để tránh thông báo sai cho người dùng.
 
+**Bảng 3.5. Tình huống lỗi và hướng xử lý**
 | Tình huống | Nguyên nhân có thể | Cách xử lý đề xuất |
 |---|---|---|
 | Không kết nối được RPC | RPC lỗi, mất mạng, sai URL | Báo không thể kết nối, cho phép kiểm tra lại |
@@ -585,6 +618,7 @@ Bộ kiểm thử Blockchain nên bao gồm kiểm thử đơn vị, kiểm th�
 
 Một bộ kiểm thử chỉ chạy trên Local EVM chưa đủ để kết luận ứng dụng hoạt động ổn định trên Sepolia. Ngược lại, một giao dịch thành công trên Sepolia cũng không thay thế cho kiểm thử các nhánh lỗi và điều kiện biên.
 
+**Bảng 3.6. Các trường hợp kiểm thử Blockchain**
 | Mã | Tiền điều kiện | Thao tác | Kết quả mong đợi |
 |---|---|---|---|
 | TC-01 | RPC đúng mạng | Đọc Chain ID | Trả về đúng Chain ID cấu hình |
@@ -657,6 +691,7 @@ Với phạm vi phù hợp, mô hình kết hợp ứng dụng web và Blockchai
 
 Các công việc tiếp theo có thể sắp xếp theo thứ tự:
 
+**Bảng 3.7. Các công việc cần thực hiện tiếp theo**
 | Mức ưu tiên | Công việc | Mục đích |
 |---|---|---|
 | Cao | Xác minh transaction hash và địa chỉ hợp đồng trên Sepolia | Hoàn thiện minh chứng hiện có |
@@ -754,6 +789,7 @@ Các kết quả trên phản ánh phạm vi đã có thông tin kiểm tra. Nh�
 
 ## PHỤ LỤC B. THÔNG TIN SINH VIÊN
 
+**Bảng PL.1. Thông tin sinh viên**
 | STT | Họ và tên | Mã sinh viên |
 |---:|---|---|
 | 1 | Vũ Thị Thảo | 23810310277 |
@@ -769,6 +805,7 @@ Các kết quả trên phản ánh phạm vi đã có thông tin kiểm tra. Nh�
 
 ## PHỤ LỤC C. CHECKLIST THU THẬP MINH CHỨNG
 
+**Bảng PL.2. Danh sách minh chứng cần thu thập**
 | STT | Minh chứng | Nội dung cần nhìn thấy | Đã có/chưa |
 |---:|---|---|---|
 | 1 | Màn hình Dashboard | Tên hệ thống và khu vực quản trị | Cần chèn ảnh thực tế |
@@ -788,6 +825,7 @@ Các kết quả trên phản ánh phạm vi đã có thông tin kiểm tra. Nh�
 
 Khi thực hiện kiểm thử bổ sung, có thể sử dụng mẫu ghi nhận sau:
 
+**Bảng PL.3. Mẫu nhật ký kiểm thử**
 | Trường | Nội dung điền |
 |---|---|
 | Mã kiểm thử | [TC-xx] |
@@ -808,6 +846,7 @@ Không điền kết quả “Đạt” nếu chưa thực hiện kiểm thử. 
 
 ## PHỤ LỤC E. THUẬT NGỮ
 
+**Bảng PL.4. Giải thích các thuật ngữ Blockchain**
 | Thuật ngữ | Giải thích |
 |---|---|
 | Blockchain | Sổ cái phân tán lưu trữ dữ liệu theo các khối liên kết |
@@ -856,9 +895,8 @@ Một ảnh explorer chỉ chứng minh thông tin được hiển thị cho gia
 - Đánh số trang ở giữa chân trang.
 - Nội dung đoạn văn căn đều hai lề.
 - Tiêu đề chương sử dụng Heading 1; tiêu đề mục cấp hai sử dụng Heading 2; tiêu đề mục cấp ba sử dụng Heading 3 để tạo mục lục tự động.
-- Hình và bảng được đánh số theo chương, có chú thích rõ ràng. Ví dụ: Hình 2.1, Hình 3.1, Bảng 2.1, Bảng 3.1.
-- Chú thích hình đặt bên dưới hình; tên bảng đặt phía trên bảng.
-- Mỗi biểu đồ phải có 1–2 câu diễn giải ngay bên dưới để nêu ý nghĩa và nhận xét chính.
+- Hình và bảng được đánh số theo chương, có tên/chú thích rõ ràng. Ví dụ: Hình 3.1, Bảng 2.1, Bảng 3.1.
+- Tên bảng đặt phía trên bảng; tên hình đặt phía dưới hình.
 - Mỗi chương nên bắt đầu ở trang mới.
 - Sau khi dàn trang, cập nhật mục lục và danh mục hình ảnh, bảng biểu.
 - Không kéo giãn khoảng cách hoặc chèn trang trắng chỉ nhằm tăng số trang.
