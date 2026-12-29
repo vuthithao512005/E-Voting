@@ -79,7 +79,9 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     const elapsed = Math.max(0,
       new Date(snapshots[index].at).getTime() - new Date(snapshots[index - 1].at).getTime()
     );
-    compressedPositions.push(compressedPositions[index - 1] + Math.max(elapsed, 80));
+    // Nen khoang cho lau giua hai luot bau, nhung giu nguyen thu tu va cac moc co phieu.
+    // Moi khoang thoi gian dai hon 1 phut chi chiem toi da 1 phut tren truc X.
+    compressedPositions.push(compressedPositions[index - 1] + Math.max(80, Math.min(elapsed, 60_000)));
   }
   const lastEventTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
   const trailingElapsed = Math.max(0, lastTimestamp - lastEventTimestamp);
@@ -118,7 +120,8 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     }
     return date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   };
-  const gridCount = maxVotes <= 5 ? maxVotes + 1 : 6;
+  // Giảm số đường lưới ngang khi số phiếu lớn để làm nổi bật đường biểu diễn.
+  const gridCount = maxVotes <= 5 ? maxVotes + 1 : 4;
   const gridValues = Array.from({ length: Math.max(2, gridCount) }, (_, index) => Math.round(maxVotes * (index / (Math.max(2, gridCount) - 1))));
   // Tối đa 6 nhãn; với khoảng rất ngắn giảm số nhãn để không lặp thời gian.
   const tickCount = timeRange < 5_000
