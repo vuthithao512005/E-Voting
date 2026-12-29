@@ -667,6 +667,7 @@ router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, re
     }
   });
   if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  if (election.status !== "OPEN") return res.status(409).json({ message: "Chi co the mo phong khi cuoc bau cu dang dien ra." });
   const eligibleUnvotedCount = await prisma.eligibility.count({
     where: {
       electionId,
