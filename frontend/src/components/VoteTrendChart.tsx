@@ -49,7 +49,12 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const bottom = 48;
   const plotWidth = chartWidth - left - right;
   const plotHeight = chartHeight - top - bottom;
-  const x = (index: number) => left + (snapshots.length <= 1 ? plotWidth / 2 : (index / (snapshots.length - 1)) * plotWidth);
+  const firstTimestamp = new Date(snapshots[0].at).getTime();
+  const lastTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
+  const elapsed = Math.max(1, lastTimestamp - firstTimestamp);
+  const x = (index: number) => left + (snapshots.length <= 1
+    ? plotWidth / 2
+    : ((new Date(snapshots[index].at).getTime() - firstTimestamp) / elapsed) * plotWidth);
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
   const formatTime = (value: string) => new Date(value).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   const gridCount = maxVotes <= 5 ? maxVotes + 1 : 6;
