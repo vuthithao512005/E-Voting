@@ -109,7 +109,7 @@ function App() {
   const [observationEndsAt, setObservationEndsAt] = useState<number | null>(null);
   const [observationNow, setObservationNow] = useState(() => Date.now());
   const [observationCompleted, setObservationCompleted] = useState(false);
-  const [simulationData, setSimulationData] = useState<{ candidates: any[]; timeline: Array<{ at: string; votes: Record<string, number> }>; remainingEligible: number; initialEligible: number } | null>(null);
+  const [simulationData, setSimulationData] = useState<{ candidates: any[]; timeline: Array<{ at: string; votes: Record<string, number> }>; remainingEligible: number; initialEligible: number; remainingStudents: Array<{ id: string; studentCode: string; fullName: string }>; activity: Array<{ studentCode: string; fullName: string; candidateName: string; at: string }> } | null>(null);
 
   useEffect(() => {
     if (!observationEndsAt) return;
@@ -130,11 +130,20 @@ function App() {
       setSimulationData(current => {
         if (!current || Date.now() >= observationEndsAt || current.remainingEligible <= 0) return current;
         const nextVotes = { ...current.timeline[current.timeline.length - 1].votes };
-        const candidateIds = current.candidates.map(candidate => candidate.id);
-        const generatedVotes = Math.min(current.remainingEligible, 2 + Math.floor(Math.random() * 2));
+        const available = [...current.remainingStudents];
+        const generatedVotes = Math.min(available.length, 2 + Math.floor(Math.random() * 2));
+        const newActivity = [];
         for (let index = 0; index < generatedVotes; index += 1) {
-          const candidateId = candidateIds[Math.floor(Math.random() * candidateIds.length)];
-          nextVotes[candidateId] = (nextVotes[candidateId] || 0) + 1;
+          const studentIndex = Math.floor(Math.random() * available.length);
+          const [student] = available.splice(studentIndex, 1);
+          const candidate = current.candidates[Math.floor(Math.random() * current.candidates.length)];
+          nextVotes[candidate.id] = (nextVotes[candidate.id] || 0) + 1;
+          newActivity.push({
+            studentCode: student.studentCode,
+            fullName: student.fullName,
+            candidateName: candidate.fullName,
+            at: new Date().toISOString()
+          });
         }
         const total = Object.values(nextVotes).reduce((sum, count) => sum + count, 0);
         return {
@@ -143,8 +152,10 @@ function App() {
             percentage: total ? Number((((nextVotes[candidate.id] || 0) / total) * 100).toFixed(2)) : 0
           })),
           timeline: [...current.timeline, { at: new Date().toISOString(), votes: nextVotes }],
-          remainingEligible: current.remainingEligible - generatedVotes,
-          initialEligible: current.initialEligible
+          remainingEligible: available.length,
+          initialEligible: current.initialEligible,
+          remainingStudents: available,
+          activity: [...newActivity, ...current.activity].slice(0, 20)
         };
       });
     }, 60000);
@@ -175,7 +186,8 @@ function App() {
       if (!previewResponse.ok) throw new Error(previewPayload.message || "Không thể kiểm tra danh sách đủ điều kiện mô phỏng.");
       const preview = previewPayload.data;
       const baseCandidates = Array.isArray(preview?.candidates) ? preview.candidates : [];
-      const eligibleCount = Number(preview?.eligibleUnvotedCount || 0);
+      const availableStudents = Array.isArray(preview?.eligibleStudents) ? preview.eligibleStudents : [];
+      const eligibleCount = Number(preview?.eligibleUnvotedCount || availableStudents.length);
       if (!baseCandidates.length) throw new Error("Cuộc bầu cử chưa có ứng viên. Chưa bắt đầu phiên mô phỏng.");
       if (eligibleCount <= 0) throw new Error("Không còn sinh viên đủ điều kiện chưa bỏ phiếu để mô phỏng.");
       const simulationCandidates = baseCandidates.map((candidate: any) => ({ ...candidate, votes: 0, percentage: 0 }));
@@ -184,7 +196,9 @@ function App() {
         candidates: simulationCandidates,
         timeline: [{ at: new Date(startedAt).toISOString(), votes: Object.fromEntries(simulationCandidates.map((candidate: any) => [candidate.id, 0])) }],
         remainingEligible: eligibleCount,
-        initialEligible: eligibleCount
+        initialEligible: eligibleCount,
+        remainingStudents: availableStudents,
+        activity: []
       });
       const loadedResults = await loadElectionResults(selected.id, true);
       if (!loadedResults) throw new Error("Không tải được dữ liệu cuộc bầu cử.");
@@ -2017,7 +2031,13 @@ function App() {
                     timeline={observationElectionId === resultElectionId && simulationData ? simulationData.timeline : electionResults.timeline}
                     status={electionResults.election.status}
                   />
-                  {observationElectionId === resultElectionId && simulationData && <p className="election-inline-success">{observationEndsAt ? "Đang hiển thị" : "Đã kết thúc"} dữ liệu giả lập · {simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0)} phiếu mô phỏng · còn {simulationData.remainingEligible}/{simulationData.initialEligible} sinh viên đủ điều kiện · không ảnh hưởng kết quả thật.</p>}
+                  {observationElectionId === resultElectionId && simulationData && <>
+                    <p className="election-inline-success">{observationEndsAt ? "Đang hiển thị" : "Đã kết thúc"} dữ liệu giả lập · {simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0)} lượt mô phỏng · còn {simulationData.remainingEligible}/{simulationData.initialEligible} sinh viên đủ điều kiện · không ảnh hưởng kết quả thật.</p>
+                    <div className="panel-card" style={{ marginTop: 16 }}>
+                      <div className="panel-heading"><div><h3>Lịch sử lượt tham gia mô phỏng</h3><p>Mỗi sinh viên chỉ xuất hiện một lần trong phiên này.</p></div></div>
+                      {simulationData.activity.length === 0 ? <p className="muted-note">Chưa có lượt mô phỏng. Hệ thống sẽ tạo 2–3 lượt sau mỗi phút.</p> : <div className="table-responsive"><table><thead><tr><th>Mã sinh viên</th><th>Họ tên</th><th>Lựa chọn mô phỏng</th><th>Thời điểm</th></tr></thead><tbody>{simulationData.activity.map((item, index) => <tr key={item.studentCode}><td>{item.studentCode}</td><td>{item.fullName}</td><td>{item.candidateName}</td><td>{new Date(item.at).toLocaleTimeString("vi-VN")}</td></tr>)}</tbody></table></div>}
+                    </div>
+                  </>}
                   <div className="panel-heading"><div><h3>Kết quả theo ứng viên</h3><p>{electionResults.election.title}</p></div><button type="button" className="secondary-button" onClick={() => {
                     const csvRows = [
                       ["Loại dữ liệu", "Nội dung", "Giá trị"],
