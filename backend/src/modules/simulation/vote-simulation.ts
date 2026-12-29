@@ -58,9 +58,9 @@ export async function runVoteSimulation(electionId: string): Promise<SimulationR
       continue;
     }
 
-    // Trung bình 20 giây/lượt (ngẫu nhiên 10–30 giây), tương đương khoảng 3 phiếu/phút.
-    // Chờ trước từng phiếu hợp lệ để biểu đồ ghi nhận diễn biến rải đều theo thời gian.
-    await wait(randomInt(10_000, 30_001));
+    // Trung bình 12 giây/lượt (ngẫu nhiên 6–18 giây), tương đương khoảng 5 phiếu/phút.
+    // Khoảng chờ thay đổi ngẫu nhiên, không cố định theo chu kỳ.
+    await wait(randomInt(6_000, 18_001));
     const currentElection = await prisma.election.findUnique({
       where: { id: electionId }, select: { status: true, endAt: true }
     });

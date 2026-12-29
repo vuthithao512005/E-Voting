@@ -36,10 +36,20 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const sortedCandidates = [...candidates].sort((a, b) => b.votes - a.votes);
   const leader = sortedCandidates[0];
   const totalVotes = candidates.reduce((sum, candidate) => sum + candidate.votes, 0);
-  const snapshots = timeline.length ? timeline : [{
+  const allSnapshots = timeline.length ? timeline : [{
     at: new Date().toISOString(),
     votes: Object.fromEntries(candidates.map(candidate => [candidate.id, candidate.votes]))
   }];
+  // Tập trung vào 5 phút gần nhất để các phiếu mới không bị dồn sát mép phải
+  // khi cuộc bầu cử đã diễn ra nhiều giờ.
+  // Hiển thị toàn bộ lịch sử từ lúc bắt đầu đến mốc dữ liệu mới nhất,
+  // không cắt bỏ các phiếu cũ theo một cửa sổ thời gian cố định.
+  const snapshots = [...allSnapshots].sort(
+    (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()
+  );
+  const firstTimestamp = new Date(snapshots[0].at).getTime();
+  const lastTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
+  const timeRange = Math.max(1, lastTimestamp - firstTimestamp);
   const maxVotes = Math.max(1, ...snapshots.flatMap(point => candidates.map(candidate => point.votes[candidate.id] ?? 0)));
   const chartWidth = 1000;
   const chartHeight = 340;
@@ -49,19 +59,28 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const bottom = 48;
   const plotWidth = chartWidth - left - right;
   const plotHeight = chartHeight - top - bottom;
-  const firstTimestamp = new Date(snapshots[0].at).getTime();
-  const lastTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
-  const elapsed = Math.max(1, lastTimestamp - firstTimestamp);
-  const x = (index: number) => left + (snapshots.length <= 1
-    ? plotWidth / 2
-    : ((new Date(snapshots[index].at).getTime() - firstTimestamp) / elapsed) * plotWidth);
+  const x = (index: number) => left + Math.max(0, Math.min(1,
+    (new Date(snapshots[index].at).getTime() - firstTimestamp) / timeRange
+  )) * plotWidth;
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
-  const formatTime = (value: string) => new Date(value).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  const formatTime = (value: number) => {
+    const date = new Date(value);
+    if (timeRange >= 24 * 60 * 60_000) {
+      return date.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+    if (timeRange < 60 * 60_000) {
+      return date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+    return date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  };
   const gridCount = maxVotes <= 5 ? maxVotes + 1 : 6;
   const gridValues = Array.from({ length: Math.max(2, gridCount) }, (_, index) => Math.round(maxVotes * (index / (Math.max(2, gridCount) - 1))));
-  const tickCount = Math.min(7, snapshots.length);
-  const tickIndexes = Array.from({ length: tickCount }, (_, index) =>
-    tickCount <= 1 ? 0 : Math.round(index * (snapshots.length - 1) / (tickCount - 1))
+  // Tối đa 6 nhãn; với khoảng rất ngắn giảm số nhãn để không lặp thời gian.
+  const tickCount = timeRange < 5_000
+    ? Math.max(1, Math.min(6, Math.floor(timeRange / 1_000) + 1))
+    : 6;
+  const tickTimes = Array.from({ length: tickCount }, (_, index) =>
+    tickCount === 1 ? firstTimestamp : firstTimestamp + (index / (tickCount - 1)) * timeRange
   );
 
   const toggleCandidate = (candidateId: string) => {
@@ -75,7 +94,8 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const updateTooltip = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const chartX = ((event.clientX - rect.left) / rect.width) * chartWidth;
-    const index = snapshots.length <= 1 ? 0 : Math.max(0, Math.min(snapshots.length - 1, Math.round(((chartX - left) / plotWidth) * (snapshots.length - 1))));
+    const index = snapshots.reduce((nearest, _point, candidateIndex) =>
+      Math.abs(x(candidateIndex) - chartX) < Math.abs(x(nearest) - chartX) ? candidateIndex : nearest, 0);
     const point = snapshots[index];
     const visibleCandidates = candidates.filter(candidate => !hiddenCandidateIds.includes(candidate.id));
     if (!point || visibleCandidates.length === 0) {
@@ -147,9 +167,10 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                     </g>
                   );
                 })}
-                {tickIndexes.map(index => (
-                  <text key={index} x={x(index)} y={chartHeight - 13} textAnchor={index === 0 ? "start" : index === snapshots.length - 1 ? "end" : "middle"} className="vote-trend-axis-label">
-                    {formatTime(snapshots[index].at)}
+                {tickTimes.map((time, index) => (
+                  <text key={index} x={tickCount === 1 ? left + plotWidth / 2 : left + (index / (tickCount - 1)) * plotWidth} y={chartHeight - 13}
+                    textAnchor={tickCount === 1 ? "middle" : index === 0 ? "start" : index === tickCount - 1 ? "end" : "middle"} className="vote-trend-axis-label">
+                    {formatTime(time)}
                   </text>
                 ))}
                 {candidates.map((candidate, candidateIndex) => {
