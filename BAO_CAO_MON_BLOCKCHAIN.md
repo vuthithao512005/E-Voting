@@ -43,7 +43,7 @@ Sau khi dán, thiết lập tài liệu theo đúng yêu cầu:
 
 # DANH MỤC HÌNH ẢNH
 
-*Danh mục dưới đây tương ứng với các vị trí chèn hình minh chứng trong Chương 3. Sau khi chèn ảnh và dàn trang trong Word, cập nhật số trang.*
+*Danh mục hình ảnh của Chương 3. Tên hình trong danh mục phải trùng với chú thích đặt ngay dưới ảnh trong nội dung báo cáo.*
 
 | STT | Tên hình ảnh |
 |---:|---|
@@ -414,37 +414,37 @@ Không đưa giá trị bí mật hoặc URL có chứa token truy cập vào t�
 
 Giao diện quản trị hỗ trợ người quản trị theo dõi và thao tác với các chức năng quản lý của hệ thống. Có thể trình bày các màn hình Dashboard, danh sách cuộc bầu cử, quản lý ứng viên và khu vực báo cáo/kiểm toán.
 
-**Hình 3.1. Giao diện Dashboard quản trị**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.1: Giao diện Dashboard quản trị**
 
-**Hình 3.2. Giao diện quản lý cuộc bầu cử**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.2: Giao diện quản lý cuộc bầu cử**
 
-**Hình 3.3. Giao diện quản lý ứng viên**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.3: Giao diện quản lý ứng viên**
 
 Giao diện sinh viên phục vụ việc xem các cuộc bầu cử đủ điều kiện tham gia và thực hiện bỏ phiếu theo trạng thái, quy tắc của hệ thống.
 
-**Hình 3.4. Giao diện danh sách cuộc bầu cử dành cho sinh viên**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.4: Giao diện danh sách cuộc bầu cử dành cho sinh viên**
 
-**Hình 3.5. Giao diện thực hiện bỏ phiếu**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.5: Giao diện thực hiện bỏ phiếu**
 
 Khu vực báo cáo/kiểm toán Blockchain giúp quản trị viên theo dõi thông tin mạng, hợp đồng và lịch sử ghi nhận Commitment/Audit. Khi chụp ảnh cần thể hiện rõ môi trường đang kiểm tra, tránh nhầm lẫn giữa Local EVM và Sepolia.
 
-**Hình 3.6. Giao diện báo cáo/kiểm toán Blockchain**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.6: Giao diện báo cáo/kiểm toán Blockchain**
 
-**Hình 3.7. Giao diện lịch sử ghi nhận Commitment**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.7: Giao diện lịch sử ghi nhận Commitment**
 
 ## 3.3. Ghi nhận và xác minh Commitment trên Sepolia
 
@@ -461,17 +461,17 @@ Trong quá trình kiểm tra đã ghi nhận một commitment thử nghiệm đ�
 
 Kết quả trên xác nhận phạm vi kiểm tra commitment thử nghiệm đã gửi và đọc lại được. Kết quả này không tự chứng minh toàn bộ quy trình nghiệp vụ từ giao diện quản trị đến Backend, cơ sở dữ liệu và Sepolia đã được kiểm thử đầu-cuối hoàn chỉnh.
 
-**Hình 3.8. Thông tin mạng Sepolia và hợp đồng ElectionAuditRegistry**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.8: Thông tin mạng Sepolia và hợp đồng ElectionAuditRegistry**
 
-**Hình 3.9. Giao dịch Commitment đã xác nhận trên Sepolia Explorer**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.9: Giao dịch Commitment đã xác nhận trên Sepolia Explorer**
 
-**Hình 3.10. Kết quả truy vấn Commitment**
+*[Chèn ảnh thực tế phía trên dòng chú thích này trong Word]*
 
-*[Chèn ảnh minh chứng tại vị trí này]*
+**Hình 3.10: Kết quả truy vấn Commitment**
 
 **Bảng 3.2. So sánh đặc điểm Local EVM và Sepolia**
 | Tiêu chí | Local EVM | Sepolia |
@@ -895,7 +895,7 @@ Một ảnh explorer chỉ chứng minh thông tin được hiển thị cho gia
 - Đánh số trang ở giữa chân trang.
 - Nội dung đoạn văn căn đều hai lề.
 - Tiêu đề chương sử dụng Heading 1; tiêu đề mục cấp hai sử dụng Heading 2; tiêu đề mục cấp ba sử dụng Heading 3 để tạo mục lục tự động.
-- Hình và bảng được đánh số theo chương, có tên/chú thích rõ ràng. Ví dụ: Hình 3.1, Bảng 2.1, Bảng 3.1.
+- Hình và bảng được đánh số theo chương, có tên/chú thích rõ ràng. Ví dụ: Hình 3.1: Giao diện Dashboard quản trị; Bảng 2.1: Thông tin các môi trường Blockchain sử dụng.
 - Tên bảng đặt phía trên bảng; tên hình đặt phía dưới hình.
 - Mỗi chương nên bắt đầu ở trang mới.
 - Sau khi dàn trang, cập nhật mục lục và danh mục hình ảnh, bảng biểu.
