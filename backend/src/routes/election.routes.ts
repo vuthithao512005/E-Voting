@@ -701,7 +701,7 @@ router.post("/:id/simulation-run", authenticate, requireAdmin, async (req, res) 
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
   if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED) {
-    return res.status(403).json({ message: "Mô phỏng bỏ phiếu yêu cầu bật tính năng và chỉ định đúng ID cuộc bầu cử kiểm thử." });
+    return res.status(403).json({ message: "Mô phỏng bỏ phiếu chưa được bật trong môi trường này." });
   }
   const confirmation = z.object({ confirmation: z.literal("TAO_PHIEU_KIEM_THU") }).safeParse(req.body);
   if (!confirmation.success) {
