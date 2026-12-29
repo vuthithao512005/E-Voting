@@ -757,7 +757,7 @@ Các kết quả trên phản ánh phạm vi đã có thông tin kiểm tra. Nh�
 
 [6] Hardhat Documentation, https://hardhat.org/docs (truy cập ngày 29/12/2026).
 
-[7] Mã nguồn dự án E-Voting, nhánh main, commit 41af2a357030952e0f9438a20d535a9d51034879, https://github.com/vuthithao512005/E-Voting.
+[7] Mã nguồn dự án E-Voting, https://github.com/vuthithao512005/E-Voting.
 
 [8] Ethereum.org, *Ethereum proof-of-stake*, https://ethereum.org/developers/docs/consensus-mechanisms/pos/.
 
