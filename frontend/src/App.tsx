@@ -1975,7 +1975,7 @@ function App() {
                     <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || Boolean(observationEndsAt)} onClick={startFiveMinuteObservation}>Bắt đầu giả lập 5 phút</button>
                   </div>
                   <p className="muted-note">Dữ liệu giả lập chỉ hiển thị trên biểu đồ, không được lưu vào cơ sở dữ liệu.</p>
-                  {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi 5 giây.</p>}
+                  {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi phút.</p>}
                   {observationCompleted && !observationEndsAt && <p className="election-lock-notice">Phiên theo dõi 5 phút đã kết thúc.</p>}
                 </div>
                 <div className="election-form">
