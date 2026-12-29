@@ -65,14 +65,23 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
   const formatTime = (value: number) => {
     const date = new Date(value);
-    return timeRange >= 24 * 60 * 60_000
-      ? date.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-      : date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    if (timeRange >= 24 * 60 * 60_000) {
+      return date.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+    if (timeRange < 60 * 60_000) {
+      return date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+    return date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   };
   const gridCount = maxVotes <= 5 ? maxVotes + 1 : 6;
   const gridValues = Array.from({ length: Math.max(2, gridCount) }, (_, index) => Math.round(maxVotes * (index / (Math.max(2, gridCount) - 1))));
-  // Sáu nhãn tối đa, phân bố đều trên toàn khoảng thời gian để không chồng lấn.
-  const tickTimes = Array.from({ length: 6 }, (_, index) => firstTimestamp + (index / 5) * timeRange);
+  // Tối đa 6 nhãn; với khoảng rất ngắn giảm số nhãn để không lặp thời gian.
+  const tickCount = timeRange < 5_000
+    ? Math.max(1, Math.min(6, Math.floor(timeRange / 1_000) + 1))
+    : 6;
+  const tickTimes = Array.from({ length: tickCount }, (_, index) =>
+    tickCount === 1 ? firstTimestamp : firstTimestamp + (index / (tickCount - 1)) * timeRange
+  );
 
   const toggleCandidate = (candidateId: string) => {
     setHiddenCandidateIds(current => current.includes(candidateId)
@@ -159,8 +168,8 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                   );
                 })}
                 {tickTimes.map((time, index) => (
-                  <text key={index} x={left + (index / 5) * plotWidth} y={chartHeight - 13}
-                    textAnchor={index === 0 ? "start" : index === 5 ? "end" : "middle"} className="vote-trend-axis-label">
+                  <text key={index} x={tickCount === 1 ? left + plotWidth / 2 : left + (index / (tickCount - 1)) * plotWidth} y={chartHeight - 13}
+                    textAnchor={tickCount === 1 ? "middle" : index === 0 ? "start" : index === tickCount - 1 ? "end" : "middle"} className="vote-trend-axis-label">
                     {formatTime(time)}
                   </text>
                 ))}
