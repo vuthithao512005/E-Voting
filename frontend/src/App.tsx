@@ -105,42 +105,51 @@ function App() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [passwordSaving, setPasswordSaving] = useState(false);
-  const [observationEndsAt, setObservationEndsAt] = useState<number | null>(null);
-  const [observationNow, setObservationNow] = useState(() => Date.now());
-  const [observationCompleted, setObservationCompleted] = useState(false);
-  const [studentWindowOpened, setStudentWindowOpened] = useState(false);
+  const [observationElectionId, setObservationElectionId] = useState("");
+  const [simulationRunning, setSimulationRunning] = useState(false);
 
-  useEffect(() => {
-    if (!observationEndsAt) return;
-    const timer = window.setInterval(() => {
-      const now = Date.now();
-      setObservationNow(now);
-      if (now >= observationEndsAt) {
-        setObservationEndsAt(null);
-        setObservationCompleted(true);
-      }
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [observationEndsAt]);
-
-  function openStudentLoginWindow() {
-    const opened = window.open(window.location.origin, "evoting-student-session");
-    setStudentWindowOpened(Boolean(opened));
-    if (!opened) setActionError("Trình duyệt đã chặn cửa sổ mới. Hãy cho phép mở cửa sổ bật lên rồi thử lại.");
-  }
-
-  function startFiveMinuteObservation() {
-    const selected = elections.find(item => item.id === resultElectionId);
+  async function runVoteSimulationFromReport() {
+    const selected = elections.find(item => item.id === observationElectionId);
     if (!selected || selected.status !== "OPEN") {
-      setActionError("Chỉ có thể bắt đầu theo dõi khi cuộc bầu cử đang ở trạng thái Đang diễn ra.");
+      setActionError("Chỉ có thể chạy mô phỏng khi cuộc bầu cử đang diễn ra.");
       return;
     }
+    const confirmed = window.confirm(
+      "XÁC NHẬN TẠO PHIẾU KIỂM THỬ\n\nHệ thống sẽ dùng quy tắc mật khẩu mô phỏng để xác thực từng sinh viên đủ điều kiện và gửi phiếu qua API bỏ phiếu thật. Các phiếu thành công sẽ được lưu vào cơ sở dữ liệu và không thể tự động hoàn tác. Bạn có chắc chắn muốn tiếp tục?"
+    );
+    if (!confirmed) return;
+
+    const token = sessionStorage.getItem("evoting_token");
+    if (!token) {
+      setActionError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+      return;
+    }
+
     setActionError("");
-    setObservationNow(Date.now());
-    setObservationCompleted(false);
-    setObservationEndsAt(Date.now() + 5 * 60 * 1000);
-    setActiveSection("Báo cáo");
-    void loadElectionResults(selected.id, true);
+    setSimulationRunning(true);
+    try {
+      const response = await fetch(`${API_URL}/api/elections/${selected.id}/simulation-run`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ confirmation: "TAO_PHIEU_KIEM_THU" })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Không thể chạy mô phỏng bỏ phiếu.");
+
+      setResultElectionId(selected.id);
+      setObservationElectionId(selected.id);
+      const refreshedResults = await loadElectionResults(selected.id, true);
+      const result = payload.data;
+      const summary = `Đã hoàn tất mô phỏng.\nThành công: ${result.succeeded}\nBỏ qua: ${result.skipped}\nThất bại: ${result.failed}\n\nCác phiếu thành công đã được ghi vào dữ liệu bầu cử.`;
+      window.alert(refreshedResults ? summary : `${summary}\n\nKhông thể tải lại báo cáo; hãy tải lại trang hoặc chọn lại cuộc bầu cử.`);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Không thể chạy mô phỏng bỏ phiếu.");
+    } finally {
+      setSimulationRunning(false);
+    }
   }
 
   const [voteHistory, setVoteHistory] = useState<any[]>([]);
@@ -1113,8 +1122,10 @@ function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể tải kết quả bầu cử.");
       setElectionResults(data.data);
+      return data.data;
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Không thể tải kết quả bầu cử.");
+      return null;
     } finally {
       setResultsLoading(false);
     }
@@ -1914,17 +1925,20 @@ function App() {
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{"Biểu đồ và thống kê phiếu bầu"}</h3><p>{"Theo dõi số phiếu của từng ứng viên; cuộc bầu cử đang diễn ra tự cập nhật mỗi 5 giây."}</p></div></div>
                 <div className="panel-card" style={{ marginBottom: 18 }}>
-                  <div className="panel-heading"><div><h3>Phiên theo dõi kiểm thử · 5 phút</h3><p>Mở cửa sổ đăng nhập Student riêng, sau đó theo dõi số liệu trực tiếp tại trang Admin. Sinh viên tự đăng nhập và xác nhận lựa chọn của mình.</p></div></div>
+                  <div className="panel-heading"><div><h3>Mô phỏng bỏ phiếu kiểm thử</h3><p>Hệ thống xác thực các tài khoản đủ điều kiện và gửi phiếu qua API bỏ phiếu thật. Các phiếu thành công được ghi vào cơ sở dữ liệu và tính vào kết quả bầu cử.</p></div></div>
                   <div className="form-actions">
-                    <button type="button" className="secondary-button" onClick={openStudentLoginWindow}>Mở cửa sổ Student</button>
-                    <button type="button" className="primary-button" disabled={!resultElectionId || elections.find(item => item.id === resultElectionId)?.status !== "OPEN"} onClick={startFiveMinuteObservation}>Bắt đầu theo dõi 5 phút</button>
+                    <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || simulationRunning} onClick={runVoteSimulationFromReport}>{simulationRunning ? "Đang xử lý..." : "Chạy mô phỏng bỏ phiếu"}</button>
                   </div>
-                  {studentWindowOpened && <p className="election-inline-success" role="status">Đã mở cửa sổ Student. Đăng nhập bằng tài khoản sinh viên tại cửa sổ đó.</p>}
-                  {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi 5 giây.</p>}
-                  {observationCompleted && !observationEndsAt && <p className="election-lock-notice">Phiên theo dõi 5 phút đã kết thúc.</p>}
+                  <p className="muted-note">Lưu ý: thao tác này tạo phiếu kiểm thử thật trong cơ sở dữ liệu và không có chức năng hoàn tác tự động.</p>
                 </div>
                 <div className="election-form">
-                  <label>Chọn cuộc bầu cử
+                  <label>Cuộc bầu cử dùng để kiểm thử
+                    <select value={observationElectionId} onChange={(e) => setObservationElectionId(e.target.value)} disabled={simulationRunning}>
+                      <option value="">-- Chọn cuộc bầu cử đang diễn ra --</option>
+                      {elections.filter(item => item.status === "OPEN").map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                    </select>
+                  </label>
+                  <label>Cuộc bầu cử xem kết quả
                     <select value={resultElectionId} onChange={(e) => {
                       const electionId = e.target.value;
                       const selected = elections.find((item) => item.id === electionId);
