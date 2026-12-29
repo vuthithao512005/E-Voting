@@ -801,7 +801,7 @@ td { padding-top: 16px; padding-bottom: 16px; }
 
 
 /* Fine adjustment: slightly smaller admin label and lower the sidebar brand block */
-.navbar-actions .role-badge { font-size: 12px; }
+.navbar-actions .role-badge { font-size: 10px; padding: 5px 8px; }
 /* Align the brand block with the center line of the top search bar */
 .dashboard-shell > .sidebar .sidebar-brand {
   height: 58px !important;
