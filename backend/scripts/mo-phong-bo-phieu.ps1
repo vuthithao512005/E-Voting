@@ -55,26 +55,35 @@ if (-not $login.token -or $login.user.role -ne "ADMIN") { throw "Tai khoan khong
 $headers = @{ Authorization = "Bearer $($login.token)" }
 $elections = Invoke-Api -Uri "$apiBase/elections" -Headers $headers
 $nowUtc = [DateTimeOffset]::UtcNow
-$available = @($elections.data | Where-Object {
-    $_.status -eq "OPEN" -and $_.candidates.Count -gt 0 -and
-    ([DateTimeOffset]::Parse([string]$_.endAt) -gt $nowUtc.AddMinutes(5))
-})
-if ($available.Count -eq 0) { throw "Khong co cuoc bau cu OPEN phu hop va con it nhat 5 phut." }
+$available = @()
+foreach ($item in $elections.data) {
+    if ($item.status -ne "OPEN" -or $item.candidates.Count -eq 0 -or
+        [DateTimeOffset]::Parse([string]$item.endAt) -le $nowUtc.AddMinutes(5)) { continue }
+    try {
+        $check = Invoke-Api -Uri "$apiBase/elections/$($item.id)/simulation-preview" -Headers $headers
+        if ($check.data.eligibleUnvotedCount -ge 15) {
+            $available += [pscustomobject]@{ Election = $item; Preview = $check.data }
+        }
+    }
+    catch {
+        # Cuoc bau cu khong nam trong allowlist mo phong cua backend se bi bo qua.
+    }
+}
+if ($available.Count -eq 0) { throw "Khong co cuoc bau cu thu nghiem duoc allowlist, dang OPEN, con it nhat 5 phut va du 15 sinh vien chua bo phieu." }
 
 Write-Host ""
-Write-Host "Cuoc bau cu dang OPEN:" -ForegroundColor Cyan
+Write-Host "Cuoc bau cu THU NGHIEM duoc phep mo phong:" -ForegroundColor Cyan
 for ($i = 0; $i -lt $available.Count; $i++) {
-    Write-Host ("  [{0}] {1} | {2} ung vien" -f ($i + 1), $available[$i].title, $available[$i].candidates.Count)
+    $item = $available[$i].Preview
+    Write-Host ("  [{0}] {1} | {2} ung vien | {3} sinh vien chua bo phieu" -f ($i + 1), $item.title, $item.candidates.Count, $item.eligibleUnvotedCount)
 }
-$choiceText = (Read-Host "Chon cuoc bau cu THU NGHIEM da duoc cho phep mo phong").Trim()
+$choiceText = (Read-Host "Chon cuoc bau cu").Trim()
 $choice = 0
 if (-not [int]::TryParse($choiceText, [ref]$choice) -or $choice -lt 1 -or $choice -gt $available.Count) {
     throw "Lua chon khong hop le."
 }
-$election = $available[$choice - 1]
-$electionId = [string]$election.id
-$previewResponse = Invoke-Api -Uri "$apiBase/elections/$electionId/simulation-preview" -Headers $headers
-$preview = $previewResponse.data
+$preview = $available[$choice - 1].Preview
+$electionId = [string]$preview.id
 if ($preview.status -ne "OPEN" -or $preview.candidates.Count -eq 0) { throw "Cuoc bau cu khong du dieu kien mo phong." }
 if ($preview.eligibleUnvotedCount -lt 15) {
     throw ("Chi con " + $preview.eligibleUnvotedCount + " sinh vien du dieu kien chua bo phieu; can toi thieu 15.")
