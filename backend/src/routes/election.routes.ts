@@ -649,6 +649,96 @@ router.get("/:id/eligibility/me", authenticate, async (req, res) => {
   });
 });
 
+// Mo phong chi duoc phep tren mot cuoc bau cu duoc chi dinh trong moi truong local/test.
+router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED ||
+      !env.VOTE_SIMULATION_ELECTION_ID || env.VOTE_SIMULATION_ELECTION_ID !== electionId) {
+    return res.status(403).json({ message: "Mo phong bo phieu chua duoc bat cho cuoc bau cu nay." });
+  }
+
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+    select: {
+      id: true, title: true, status: true, startAt: true, endAt: true,
+      candidates: { select: { id: true, fullName: true } },
+      _count: { select: { eligibilities: true, participations: true, ballots: true } }
+    }
+  });
+  if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  const eligibleUnvotedCount = await prisma.eligibility.count({
+    where: {
+      electionId,
+      student: { role: "STUDENT" },
+      studentId: { notIn: (await prisma.voteParticipation.findMany({
+        where: { electionId, studentId: { not: null } },
+        select: { studentId: true }
+      })).map(item => item.studentId!).filter(Boolean)
+    }
+  });
+  return res.json({
+    data: {
+      id: election.id, title: election.title, status: election.status,
+      startAt: election.startAt, endAt: election.endAt,
+      candidates: election.candidates,
+      eligibleUnvotedCount,
+      participationCount: election._count.participations,
+      ballotCount: election._count.ballots
+    }
+  });
+});
+
+router.post("/:id/simulate-votes", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED ||
+      !env.VOTE_SIMULATION_ELECTION_ID || env.VOTE_SIMULATION_ELECTION_ID !== electionId) {
+    return res.status(403).json({ message: "Mo phong bo phieu chua duoc bat cho cuoc bau cu nay." });
+  }
+  const parsed = z.object({ count: z.number().int().min(1).max(3) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Moi dot chi duoc mo phong tu 1 den 3 luot bo phieu." });
+
+  const result = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "id" FROM "Election" WHERE "id" = ${electionId}::uuid FOR UPDATE`;
+    const election = await tx.election.findUnique({
+      where: { id: electionId },
+      select: { id: true, status: true, startAt: true, endAt: true, candidates: { select: { id: true }, orderBy: { createdAt: "asc" } } }
+    });
+    if (!election) return { error: "NOT_FOUND" as const };
+    const now = new Date();
+    if (election.status !== "OPEN" || now < election.startAt || now >= election.endAt) return { error: "ELECTION_CLOSED" as const };
+    if (election.candidates.length === 0) return { error: "NO_CANDIDATES" as const };
+
+    const alreadyVoted = await tx.voteParticipation.findMany({
+      where: { electionId, studentId: { not: null } }, select: { studentId: true }
+    });
+    const alreadyVotedIds = alreadyVoted.map(item => item.studentId!).filter(Boolean);
+    const students = await tx.eligibility.findMany({
+      where: { electionId, student: { role: "STUDENT" }, studentId: { notIn: alreadyVotedIds } },
+      select: { studentId: true },
+      orderBy: { student: { studentCode: "asc" } },
+      take: parsed.data.count
+    });
+    if (students.length < parsed.data.count) return { error: "NOT_ENOUGH_STUDENTS" as const, available: students.length };
+
+    for (let index = 0; index < students.length; index++) {
+      await tx.voteParticipation.create({ data: { electionId, studentId: students[index].studentId } });
+      const candidate = election.candidates[(alreadyVotedIds.length + index) % election.candidates.length];
+      await tx.ballot.create({ data: { electionId, candidateId: candidate.id } });
+    }
+    return { created: students.length };
+  }, { isolationLevel: "Serializable" });
+
+  if ("error" in result) {
+    if (result.error === "NOT_FOUND") return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+    if (result.error === "ELECTION_CLOSED") return res.status(409).json({ message: "Cuoc bau cu chua mo hoac da ket thuc." });
+    if (result.error === "NO_CANDIDATES") return res.status(409).json({ message: "Cuoc bau cu chua co ung vien." });
+    return res.status(409).json({ message: "Khong du sinh vien chua bo phieu.", available: result.available });
+  }
+  return res.status(201).json({ message: "Da mo phong luot bo phieu.", data: { created: result.created } });
+});
+
 // Sinh vien bo phieu. Danh tinh chi duoc ghi trong VoteParticipation,
 // con Ballot khong chua studentId.
 router.post("/:id/vote", authenticate, async (req, res) => {
