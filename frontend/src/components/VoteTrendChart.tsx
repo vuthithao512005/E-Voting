@@ -124,13 +124,33 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   // Giảm số đường lưới ngang khi số phiếu lớn để làm nổi bật đường biểu diễn.
   const gridCount = maxVotes <= 5 ? maxVotes + 1 : 4;
   const gridValues = Array.from({ length: Math.max(2, gridCount) }, (_, index) => Math.round(maxVotes * (index / (Math.max(2, gridCount) - 1))));
-  // Tối đa 6 nhãn; với khoảng rất ngắn giảm số nhãn để không lặp thời gian.
-  const tickCount = timeRange < 5_000
-    ? Math.max(1, Math.min(6, Math.floor(timeRange / 1_000) + 1))
-    : 6;
-  const tickTimes = Array.from({ length: tickCount }, (_, index) =>
-    tickCount === 1 ? firstTimestamp : firstTimestamp + (index / (tickCount - 1)) * timeRange
-  );
+  // Chon nhan theo vi tri sau khi nen truc X, khong chia deu theo thoi gian thuc.
+  // Moi nhan cach nhau toi thieu 125 don vi SVG de tranh chen lan.
+  const tickCandidates = [...new Set([
+    firstTimestamp,
+    ...snapshots.map(point => new Date(point.at).getTime()),
+    lastTimestamp
+  ])].sort((a, b) => a - b);
+  const tickTimes: number[] = [];
+  const minTickGap = 125;
+  for (const timestamp of tickCandidates) {
+    const position = xAtTime(timestamp);
+    const previousPosition = tickTimes.length
+      ? xAtTime(tickTimes[tickTimes.length - 1])
+      : Number.NEGATIVE_INFINITY;
+    if (!tickTimes.length || position - previousPosition >= minTickGap) {
+      tickTimes.push(timestamp);
+    }
+  }
+  // Giu nhan cuoi neu co the; neu qua gan nhan truoc thi thay nhan truoc bang nhan cuoi.
+  if (tickCandidates.length > 1 && tickTimes[tickTimes.length - 1] !== lastTimestamp) {
+    const lastPosition = xAtTime(lastTimestamp);
+    const previousPosition = tickTimes.length > 1
+      ? xAtTime(tickTimes[tickTimes.length - 2])
+      : Number.NEGATIVE_INFINITY;
+    if (lastPosition - previousPosition >= minTickGap) tickTimes.push(lastTimestamp);
+    else if (tickTimes.length > 1) tickTimes[tickTimes.length - 1] = lastTimestamp;
+  }
 
   const toggleCandidate = (candidateId: string) => {
     setHiddenCandidateIds(current => current.includes(candidateId)
@@ -259,19 +279,22 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                           pathLength="1"
                         />
                       )}
-                      {snapshots.map((point, index) => {
-                        const isLast = index === snapshots.length - 1;
-                        if (!isLast && activeIndex !== index) return null;
+                      {candidateSnapshots.map(point => {
+                        const pointIndex = snapshots.indexOf(point);
+                        const isLast = pointIndex === snapshots.length - 1 ||
+                          point === candidateSnapshots[candidateSnapshots.length - 1];
+                        const isActive = activeIndex === pointIndex;
+                        if (!isLast && !isActive) return null;
                         return (
                           <circle
-                            key={`${candidate.id}-${point.at}-${index}`}
-                            cx={x(index)}
+                            key={`${candidate.id}-${point.at}-${pointIndex}`}
+                            cx={candidateX(point)}
                             cy={y(point.votes[candidate.id] ?? 0)}
-                            r={activeIndex === index ? 5.5 : 5}
+                            r={isActive ? 5.5 : 5}
                             fill={color}
                             stroke="#FFFFFF"
                             strokeWidth="1.5"
-                            className={`vote-trend-point ${activeIndex === index ? "is-active" : ""}`}
+                            className={`vote-trend-point ${isActive ? "is-active" : ""}`}
                             pointerEvents="none"
                           />
                         );
