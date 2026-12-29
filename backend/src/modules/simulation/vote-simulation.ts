@@ -12,7 +12,7 @@ type SimulationResult = {
   results: Array<{ studentCode: string; status: "VOTED" | "SKIPPED" | "FAILED"; message?: string }>;
 };
 
-function deriveStudentPassword(fullName: string, studentCode: string): string {
+function wait(ms: number): Promise<void> {\n  return new Promise(resolve => setTimeout(resolve, ms));\n}\n\nfunction deriveStudentPassword(fullName: string, studentCode: string): string {
   const normalizedName = fullName
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
