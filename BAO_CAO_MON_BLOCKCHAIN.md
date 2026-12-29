@@ -1,6 +1,10 @@
 # BÁO CÁO MÔN BLOCKCHAIN
 
-> **Phần trang bìa và phiếu chấm điểm:** Sinh viên tự thiết kế và đặt trước nội dung báo cáo. File này bắt đầu từ phần Mục lục.
+**HƯỚNG DẪN SAO CHÉP SANG WORD**
+
+Mở file ở chế độ xem nội dung trên GitHub, không mở chế độ Raw. Chọn từ phần Mục lục đến hết báo cáo, sao chép và dán vào Word bằng tùy chọn **Keep Source Formatting (Giữ định dạng nguồn)**. Cách này giúp giữ tiêu đề, danh sách và bảng. Sau khi dán, đặt khổ giấy A4, font Times New Roman cỡ 13, giãn dòng 1,5, căn đều hai lề. Cập nhật mục lục tự động sau khi hoàn tất. Không sao chép phần hướng dẫn này vào bản nộp.
+
+**Lưu ý:** Trang bìa và phiếu chấm điểm do sinh viên tự thiết kế, đặt trước phần Mục lục.
 
 # MỤC LỤC
 
