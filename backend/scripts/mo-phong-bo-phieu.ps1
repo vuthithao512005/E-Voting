@@ -41,15 +41,51 @@ Write-Host "=== MO PHONG BO PHIEU E-VOTING: 5 PHUT ===" -ForegroundColor Cyan
 $apiBase = Read-Host "Backend API (Enter = http://localhost:3000/api)"
 if ([string]::IsNullOrWhiteSpace($apiBase)) { $apiBase = "http://localhost:3000/api" }
 $apiBase = $apiBase.TrimEnd("/")
-$electionId = (Read-Host "ID cuoc bau cu thu nghiem").Trim()
-if ($electionId -notmatch '^[0-9a-fA-F-]{36}$') { throw "Election ID khong hop le." }
+$adminCode = (Read-Host "Ma tai khoan Admin").Trim()
+if ([string]::IsNullOrWhiteSpace($adminCode)) { throw "Can nhap tai khoan Admin de lay danh sach cuoc bau cu." }
+$adminPassword = Read-PlainPassword "Mat khau Admin"
+if ([string]::IsNullOrEmpty($adminPassword)) { throw "Mat khau Admin khong duoc de trong." }
 
-$candidateInput = Read-Host "Nhap 1 hoac nhieu Candidate ID, cach nhau boi dau phay"
-$candidateIds = @($candidateInput.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-if ($candidateIds.Count -eq 0) { throw "Can it nhat mot Candidate ID." }
-foreach ($id in $candidateIds) {
-    if ($id -notmatch '^[0-9a-fA-F-]{36}$') { throw "Candidate ID khong hop le: $id" }
+Write-Host "Dang xac thuc Admin va lay danh sach cuoc bau cu..." -ForegroundColor Cyan
+$adminLogin = Invoke-Api -Uri "$apiBase/auth/login" -Method "POST" -Body @{
+    studentCode = $adminCode
+    password = $adminPassword
 }
+$adminPassword = $null
+if (-not $adminLogin.token -or $adminLogin.user.role -ne "ADMIN") {
+    throw "Tai khoan khong co quyen ADMIN."
+}
+$adminHeaders = @{ Authorization = "Bearer $($adminLogin.token)" }
+$electionResponse = Invoke-Api -Uri "$apiBase/elections" -Headers $adminHeaders
+$nowUtc = [DateTimeOffset]::UtcNow
+$availableElections = @($electionResponse.data | Where-Object {
+    $_.status -eq "OPEN" -and
+    $_.candidates.Count -gt 0 -and
+    ([DateTimeOffset]::Parse([string]$_.endAt) -gt $nowUtc.AddMinutes(6))
+})
+
+if ($availableElections.Count -eq 0) {
+    throw "Khong co cuoc bau cu OPEN, co ung vien va con it nhat 6 phut."
+}
+
+Write-Host ""
+Write-Host "Cac cuoc bau cu phu hop:" -ForegroundColor Cyan
+for ($i = 0; $i -lt $availableElections.Count; $i++) {
+    $item = $availableElections[$i]
+    $endAtText = ([DateTimeOffset]::Parse([string]$item.endAt)).ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+    Write-Host ("  [{0}] {1} | {2} ung vien | Ket thuc: {3}" -f ($i + 1), $item.title, $item.candidates.Count, $endAtText)
+}
+$choiceText = (Read-Host "Chon so thu tu cuoc bau cu thu nghiem").Trim()
+$choice = 0
+if (-not [int]::TryParse($choiceText, [ref]$choice) -or $choice -lt 1 -or $choice -gt $availableElections.Count) {
+    throw "Lua chon cuoc bau cu khong hop le."
+}
+$selectedElection = $availableElections[$choice - 1]
+$electionId = [string]$selectedElection.id
+$candidateIds = @($selectedElection.candidates | ForEach-Object { [string]$_.id })
+$adminLogin.token = $null
+Write-Host ("Da chon: " + $selectedElection.title) -ForegroundColor Green
+Write-Host ("Tu dong lay " + $candidateIds.Count + " ung vien va ID cuoc bau cu.") -ForegroundColor Green
 
 Write-Host ""
 Write-Host "Nhap dung 15 tai khoan sinh vien du dieu kien bo phieu." -ForegroundColor Yellow
