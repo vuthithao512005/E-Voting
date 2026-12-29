@@ -145,7 +145,7 @@ function App() {
           timeline: [...current.timeline, { at: new Date().toISOString(), votes: nextVotes }]
         };
       });
-    }, 25000);
+    }, 60000);
     return () => window.clearInterval(simulationTimer);
   }, [observationEndsAt, Boolean(simulationData)]);
 
@@ -162,6 +162,10 @@ function App() {
     setResultElectionId(selected.id);
     const loadedResults = await loadElectionResults(selected.id, true);
     const baseCandidates = loadedResults?.candidates || [];
+    if (!baseCandidates.length) {
+      setActionError("Cuộc bầu cử chưa có ứng viên hoặc chưa tải được dữ liệu. Chưa bắt đầu phiên giả lập.");
+      return;
+    }
     const simulationCandidates = baseCandidates.map((candidate: any) => ({ ...candidate, votes: 0, percentage: 0 }));
     setSimulationData(simulationCandidates.length ? {
       candidates: simulationCandidates,
