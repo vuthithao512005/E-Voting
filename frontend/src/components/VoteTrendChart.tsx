@@ -156,22 +156,19 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
         <div className="vote-trend-summary-item">
           <span className="vote-trend-summary-label">Tổng số phiếu</span>
           <strong className="vote-trend-total">{totalVotes.toLocaleString("vi-VN")}</strong>
-          <small>Phiếu đã ghi nhận</small>
         </div>
       </div>
 
       <section className="vote-trend-chart-section">
         <div className="vote-trend-chart-heading">
           <strong>Số phiếu theo thời gian</strong>
-          <div className="vote-trend-chart-controls">
-            <span>Đơn vị: phiếu</span>
-            <label className="vote-trend-filter-label">
-              Hiển thị
-              <select value={candidateFilter} onChange={event => { setCandidateFilter(event.target.value as "ALL" | "TOP3"); setActiveIndex(null); setActiveTooltip(null); }} aria-label="Lọc ứng viên trên biểu đồ">
-                <option value="ALL">Tất cả ứng viên</option>
-                <option value="TOP3">Top 3 ứng viên</option>
-              </select>
-            </label>
+          <div className="vote-trend-chart-controls" role="group" aria-label="Lọc ứng viên trên biểu đồ">
+            <button type="button" className={`vote-trend-filter-button ${candidateFilter === "ALL" ? "is-active" : ""}`} aria-pressed={candidateFilter === "ALL"} onClick={() => { setCandidateFilter("ALL"); setActiveIndex(null); setActiveTooltip(null); }}>
+              Tất cả ứng viên
+            </button>
+            <button type="button" className={`vote-trend-filter-button ${candidateFilter === "TOP3" ? "is-active" : ""}`} aria-pressed={candidateFilter === "TOP3"} onClick={() => { setCandidateFilter("TOP3"); setActiveIndex(null); setActiveTooltip(null); }}>
+              Top 3 ứng viên
+            </button>
           </div>
         </div>
         {candidates.length === 0 ? (
