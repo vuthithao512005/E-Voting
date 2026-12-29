@@ -155,6 +155,18 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                   return (
                     <g key={candidate.id}>
                       <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
+                      {snapshots.length > 1 && (
+                        <path
+                          key={`${candidate.id}-${snapshots[snapshots.length - 1].at}`}
+                          d={`M ${x(snapshots.length - 2)} ${y(snapshots[snapshots.length - 2].votes[candidate.id] ?? 0)} L ${x(snapshots.length - 1)} ${y(snapshots[snapshots.length - 1].votes[candidate.id] ?? 0)}`}
+                          fill="none"
+                          stroke={color}
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                          className="vote-trend-live-segment"
+                          pathLength="1"
+                        />
+                      )}
                       {snapshots.map((point, index) => {
                         const pointX = x(index);
                         const pointY = y(point.votes[candidate.id] ?? 0);
