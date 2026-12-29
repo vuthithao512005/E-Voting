@@ -654,8 +654,7 @@ router.get("/:id/eligibility/me", authenticate, async (req, res) => {
 router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
-  if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED ||
-      !env.VOTE_SIMULATION_ELECTION_ID || env.VOTE_SIMULATION_ELECTION_ID !== electionId) {
+  if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED) {
     return res.status(403).json({ message: "Mo phong bo phieu chua duoc bat cho cuoc bau cu nay." });
   }
 
@@ -701,9 +700,8 @@ router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, re
 router.post("/:id/simulation-run", authenticate, requireAdmin, async (req, res) => {
   const electionId = getElectionId(req);
   if (!electionId) return res.status(400).json({ message: "ID cuộc bầu cử không hợp lệ." });
-  if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED ||
-      !env.VOTE_SIMULATION_ELECTION_ID || env.VOTE_SIMULATION_ELECTION_ID !== electionId) {
-    return res.status(403).json({ message: "Mô phỏng bỏ phiếu yêu cầu bật tính năng và chỉ định đúng ID cuộc bầu cử kiểm thử." });
+  if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED) {
+    return res.status(403).json({ message: "Mô phỏng bỏ phiếu chưa được bật trong môi trường này." });
   }
   const confirmation = z.object({ confirmation: z.literal("TAO_PHIEU_KIEM_THU") }).safeParse(req.body);
   if (!confirmation.success) {

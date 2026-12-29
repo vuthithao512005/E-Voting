@@ -105,17 +105,16 @@ function App() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [passwordSaving, setPasswordSaving] = useState(false);
-  const [observationElectionId, setObservationElectionId] = useState("");
   const [simulationRunning, setSimulationRunning] = useState(false);
 
   async function runVoteSimulationFromReport() {
-    const selected = elections.find(item => item.id === observationElectionId);
+    const selected = elections.find(item => item.id === resultElectionId);
     if (!selected || selected.status !== "OPEN") {
       setActionError("Chỉ có thể chạy mô phỏng khi cuộc bầu cử đang diễn ra.");
       return;
     }
     const confirmed = window.confirm(
-      "XÁC NHẬN TẠO PHIẾU KIỂM THỬ\n\nHệ thống sẽ dùng quy tắc mật khẩu mô phỏng để xác thực từng sinh viên đủ điều kiện và gửi phiếu qua API bỏ phiếu thật. Các phiếu thành công sẽ được lưu vào cơ sở dữ liệu và không thể tự động hoàn tác. Bạn có chắc chắn muốn tiếp tục?"
+      "Tạo phiếu kiểm thử thật cho cuộc bầu cử đã chọn? Các phiếu thành công sẽ được lưu vào kết quả và không thể tự động hoàn tác."
     );
     if (!confirmed) return;
 
@@ -140,7 +139,7 @@ function App() {
       if (!response.ok) throw new Error(payload.message || "Không thể chạy mô phỏng bỏ phiếu.");
 
       setResultElectionId(selected.id);
-      setObservationElectionId(selected.id);
+      setResultElectionId(selected.id);
       const refreshedResults = await loadElectionResults(selected.id, true);
       const result = payload.data;
       const summary = `Đã hoàn tất mô phỏng.\nThành công: ${result.succeeded}\nBỏ qua: ${result.skipped}\nThất bại: ${result.failed}\n\nCác phiếu thành công đã được ghi vào dữ liệu bầu cử.`;
@@ -1924,21 +1923,8 @@ function App() {
 
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{"Biểu đồ và thống kê phiếu bầu"}</h3><p>{"Theo dõi số phiếu của từng ứng viên; cuộc bầu cử đang diễn ra tự cập nhật mỗi 5 giây."}</p></div></div>
-                <div className="panel-card" style={{ marginBottom: 18 }}>
-                  <div className="panel-heading"><div><h3>Mô phỏng bỏ phiếu kiểm thử</h3><p>Hệ thống xác thực các tài khoản đủ điều kiện và gửi phiếu qua API bỏ phiếu thật. Các phiếu thành công được ghi vào cơ sở dữ liệu và tính vào kết quả bầu cử.</p></div></div>
-                  <div className="form-actions">
-                    <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || simulationRunning} onClick={runVoteSimulationFromReport}>{simulationRunning ? "Đang xử lý..." : "Chạy mô phỏng bỏ phiếu"}</button>
-                  </div>
-                  <p className="muted-note">Lưu ý: thao tác này tạo phiếu kiểm thử thật trong cơ sở dữ liệu và không có chức năng hoàn tác tự động.</p>
-                </div>
-                <div className="election-form">
-                  <label>Cuộc bầu cử dùng để kiểm thử
-                    <select value={observationElectionId} onChange={(e) => setObservationElectionId(e.target.value)} disabled={simulationRunning}>
-                      <option value="">-- Chọn cuộc bầu cử đang diễn ra --</option>
-                      {elections.filter(item => item.status === "OPEN").map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-                    </select>
-                  </label>
-                  <label>Cuộc bầu cử xem kết quả
+                <div className="report-election-toolbar">
+                  <label>Cuộc bầu cử
                     <select value={resultElectionId} onChange={(e) => {
                       const electionId = e.target.value;
                       const selected = elections.find((item) => item.id === electionId);
@@ -1950,6 +1936,11 @@ function App() {
                       {elections.filter((item) => item.status === "OPEN" || item.status === "CLOSED").map((item) => <option key={item.id} value={item.id}>{item.title} · {item.status === "OPEN" ? "Đang diễn ra" : "Đã kết thúc"}</option>)}
                     </select>
                   </label>
+                  <button type="button" className="primary-button report-simulation-button"
+                    disabled={!resultElectionId || elections.find(item => item.id === resultElectionId)?.status !== "OPEN" || Date.now() < new Date(elections.find(item => item.id === resultElectionId)?.startAt || 0).getTime() || Date.now() >= new Date(elections.find(item => item.id === resultElectionId)?.endAt || 0).getTime() || simulationRunning}
+                    onClick={runVoteSimulationFromReport}>
+                    {simulationRunning ? "Đang chạy..." : "Chạy mô phỏng"}
+                  </button>
                 </div>
                 {resultElectionId && elections.find(item => item.id === resultElectionId)?.status === "CLOSED" && <ElectionAuditPanel
                   token={sessionStorage.getItem("evoting_token") || ""}

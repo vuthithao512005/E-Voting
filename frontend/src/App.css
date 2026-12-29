@@ -1975,3 +1975,41 @@ td small { color: #625b6d !important; }
   box-shadow: none !important;
   overflow: visible;
 }
+
+
+/* Thanh chon cuoc bau cu va nut mo phong gon tren trang bao cao */
+.report-election-toolbar{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:14px;
+  margin:0 0 18px;
+}
+.report-election-toolbar label{
+  display:grid;
+  gap:7px;
+  width:min(440px,100%);
+  color:var(--ink);
+  font-size:12px;
+  font-weight:700;
+}
+.report-election-toolbar select{
+  width:100%;
+  min-height:42px;
+  padding:9px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--surface);
+  color:var(--ink);
+}
+.report-simulation-button{
+  flex:0 0 auto;
+  min-height:42px;
+  white-space:nowrap;
+}
+.report-simulation-button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){
+  .report-election-toolbar{align-items:stretch;flex-direction:column}
+  .report-election-toolbar label{width:100%}
+  .report-simulation-button{align-self:flex-end}
+}
