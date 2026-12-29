@@ -77,8 +77,8 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const xAtTime = (timestamp: number) => {
     if (snapshots.length === 1) return left + plotWidth / 2;
     const index = snapshots.findIndex(point => new Date(point.at).getTime() >= timestamp);
-    if (index <= 0) return x(0);
     if (index < 0) return x(snapshots.length - 1);
+    if (index === 0) return x(0);
     const previousTime = new Date(snapshots[index - 1].at).getTime();
     const currentTime = new Date(snapshots[index].at).getTime();
     const ratio = currentTime === previousTime ? 0 : (timestamp - previousTime) / (currentTime - previousTime);
