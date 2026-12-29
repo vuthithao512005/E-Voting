@@ -493,17 +493,16 @@ Khi trang quản trị hiển thị lịch sử neo hoặc commitment, cần ki�
 - Phân biệt trạng thái giao dịch và trạng thái dữ liệu hợp đồng.
 - Kiểm tra việc cấu hình sai mạng hoặc thiếu cấu hình.
 
-**Bảng 3.3. Kết quả kiểm thử Blockchain đã ghi nhận**
-| STT | Nội dung | Kết quả ghi nhận | Ghi chú |
+**Bảng 3.3. Kết quả kiểm thử Blockchain của hệ thống E-Voting**
+| STT | Nội dung kiểm thử | Kết quả ghi nhận | Ghi chú |
 |---:|---|---|---|
-| 1 | Xác định Local EVM | Đã ghi nhận Chain ID 31337 | Môi trường cục bộ |
-| 2 | Xác định Sepolia | Đã ghi nhận Chain ID 11155111 | Testnet |
-| 3 | Nhận diện hợp đồng | Đã ghi nhận ElectionAuditRegistry | Cần đối chiếu ABI/địa chỉ khi chạy |
-| 4 | Gửi commitment thử nghiệm | Đã ghi nhận có lần gửi thành công | Bổ sung transaction hash đầy đủ |
-| 5 | Truy vấn commitment | Đã ghi nhận exists: true | Commitment thử nghiệm |
-| 6 | Trạng thái xác nhận | Đã ghi nhận confirmed: true | Block 12424055 |
-| 7 | Kiểm thử toàn bộ luồng từ UI đến Sepolia | Chưa đủ minh chứng trong thông tin hiện có | Cần bổ sung video/log/ảnh chụp |
-| 8 | Đối chiếu tự động định kỳ | Chưa đủ minh chứng đang hoạt động | Cần xác nhận cấu hình worker |
+| 1 | Nhận diện mạng Blockchain | Đã ghi nhận Chain ID 11155111 | Ethereum Sepolia |
+| 2 | Nhận diện hợp đồng | Đã ghi nhận ElectionAuditRegistry | Đối chiếu địa chỉ hợp đồng và ABI |
+| 3 | Gửi Commitment thử nghiệm | Đã ghi nhận giao dịch neo Commitment | Transaction hash: 0x2a01f0eb03f4b933760a7fb477bb0981b5187c25a494c01ef487980c3c90d4c7; block 12436457 |
+| 4 | Truy vấn Commitment | Đã ghi nhận exists: true trong lần kiểm thử trước | Không mặc định áp dụng trạng thái này cho giao dịch mới |
+| 5 | Trạng thái xác nhận | Đã ghi nhận confirmed: true trong lần kiểm thử trước | Block 12424055 |
+| 6 | Kiểm thử toàn bộ luồng từ UI đến Sepolia | Chưa đủ minh chứng trong thông tin hiện có | Cần bổ sung video/log/ảnh chụp |
+| 7 | Đối chiếu tự động định kỳ | Chưa đủ minh chứng đang hoạt động | Cần xác nhận cấu hình worker |
 
 Kết quả đã ghi nhận cho thấy đề tài có thể kết nối môi trường Sepolia và thực hiện kiểm tra commitment thử nghiệm thông qua hợp đồng ElectionAuditRegistry. Việc phân biệt Chain ID giữa Local EVM và Sepolia là cần thiết để tránh truy vấn nhầm mạng.
 
