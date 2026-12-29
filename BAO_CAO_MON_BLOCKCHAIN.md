@@ -1,8 +1,18 @@
 # BÁO CÁO MÔN BLOCKCHAIN
 
-**HƯỚNG DẪN SAO CHÉP SANG WORD**
+**HƯỚNG DẪN SAO CHÉP VÀ ĐỊNH DẠNG TRONG WORD**
 
-Mở file ở chế độ xem nội dung trên GitHub, không mở chế độ Raw. Chọn từ phần Mục lục đến hết báo cáo, sao chép và dán vào Word bằng tùy chọn **Keep Source Formatting (Giữ định dạng nguồn)**. Cách này giúp giữ tiêu đề, danh sách và bảng. Sau khi dán, đặt khổ giấy A4, font Times New Roman cỡ 13, giãn dòng 1,5, căn đều hai lề. Cập nhật mục lục tự động sau khi hoàn tất. Không sao chép phần hướng dẫn này vào bản nộp.
+Mở file ở chế độ xem nội dung thông thường trên GitHub, không bấm **Raw**. Sao chép nội dung báo cáo từ phần **MỤC LỤC** đến hết **PHỤ LỤC**, sau đó dán vào Word. Chọn **Keep Source Formatting (Giữ định dạng nguồn)** để giữ cấu trúc tiêu đề, danh sách và bảng. Không đưa phần hướng dẫn này vào bản nộp.
+
+Sau khi dán, thiết lập tài liệu theo đúng yêu cầu:
+- Khổ giấy A4.
+- Lề trái 3 cm; lề phải 2 cm; lề trên 2 cm; lề dưới 2 cm.
+- Phông Times New Roman, cỡ chữ nội dung 13.
+- Giãn dòng 1,3.
+- Đánh số trang ở giữa chân trang.
+- Căn đều hai lề đối với nội dung đoạn văn.
+- Hình và bảng đánh số theo chương, có chú thích.
+- Mỗi biểu đồ phải có 1–2 câu diễn giải ngay bên dưới.
 
 **Lưu ý:** Trang bìa và phiếu chấm điểm do sinh viên tự thiết kế, đặt trước phần Mục lục.
 
@@ -837,19 +847,21 @@ Một ảnh explorer chỉ chứng minh thông tin được hiển thị cho gia
 
 ## PHỤ LỤC G. QUY TẮC TRÌNH BÀY BẢN WORD
 
-Để chuyển báo cáo Markdown thành tài liệu Word có độ dài khoảng 30 trang, đề xuất sử dụng các thiết lập thống nhất:
+Áp dụng thống nhất các quy định trình bày của báo cáo:
 
 - Khổ giấy A4.
-- Font Times New Roman, cỡ chữ 13.
-- Giãn dòng 1,5 lines.
-- Căn đều hai lề đối với nội dung đoạn văn.
-- Lề trái khoảng 3–3,5 cm; lề phải khoảng 2 cm; lề trên và dưới khoảng 2–2,5 cm, điều chỉnh theo quy định của giảng viên.
-- Tiêu đề chương dùng Heading 1; mục cấp hai dùng Heading 2; mục cấp ba dùng Heading 3.
-- Bảng có tiêu đề phía trên và đánh số theo chương.
-- Hình có chú thích phía dưới và đánh số theo chương.
+- Lề trái 3 cm; lề phải 2 cm; lề trên 2 cm; lề dưới 2 cm.
+- Phông Times New Roman, cỡ chữ nội dung 13.
+- Giãn dòng 1,3.
+- Đánh số trang ở giữa chân trang.
+- Nội dung đoạn văn căn đều hai lề.
+- Tiêu đề chương sử dụng Heading 1; tiêu đề mục cấp hai sử dụng Heading 2; tiêu đề mục cấp ba sử dụng Heading 3 để tạo mục lục tự động.
+- Hình và bảng được đánh số theo chương, có chú thích rõ ràng. Ví dụ: Hình 2.1, Hình 3.1, Bảng 2.1, Bảng 3.1.
+- Chú thích hình đặt bên dưới hình; tên bảng đặt phía trên bảng.
+- Mỗi biểu đồ phải có 1–2 câu diễn giải ngay bên dưới để nêu ý nghĩa và nhận xét chính.
 - Mỗi chương nên bắt đầu ở trang mới.
-- Tạo mục lục tự động và cập nhật danh mục hình, bảng sau khi hoàn tất.
-- Không kéo giãn khoảng cách hoặc chèn trang trắng chỉ để đạt số trang.
+- Sau khi dàn trang, cập nhật mục lục và danh mục hình ảnh, bảng biểu.
+- Không kéo giãn khoảng cách hoặc chèn trang trắng chỉ nhằm tăng số trang.
 
-Số trang cuối cùng phụ thuộc vào quy định định dạng, kích thước ảnh chụp giao diện, số bảng và cách ngắt trang. Mục tiêu khoảng 30 trang nên được xác nhận sau khi chuyển nội dung sang Word và dàn trang thực tế.
+Số trang thực tế được xác định sau khi chèn đầy đủ hình ảnh, bảng biểu và hoàn tất dàn trang trong Word.
 
