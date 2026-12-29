@@ -75,6 +75,7 @@ if ($health.status -ne "ok" -or $health.database -ne "ok") {
 }
 
 Write-Host "Dang nhap 15 tai khoan (khong thu lai neu sai mat khau)..." -ForegroundColor Cyan
+$preflightDone = $false
 foreach ($account in $accounts) {
     try {
         $login = Invoke-Api -Uri "$apiBase/auth/login" -Method "POST" -Body @{
@@ -89,6 +90,25 @@ foreach ($account in $accounts) {
         Write-Host ("  Dang nhap OK: " + $account.StudentCode) -ForegroundColor Green
 
         $headers = @{ Authorization = "Bearer $($account.Token)" }
+        if (-not $preflightDone) {
+            $electionResponse = Invoke-Api -Uri "$apiBase/elections/$electionId" -Headers $headers
+            $election = $electionResponse.data
+            if ($election.status -ne "OPEN") {
+                throw "Cuoc bau cu chua o trang thai OPEN."
+            }
+            $endAt = [DateTimeOffset]::Parse([string]$election.endAt)
+            if ($endAt -le [DateTimeOffset]::UtcNow.AddMinutes(6)) {
+                throw "Cuoc bau cu phai con it nhat 6 phut de du thoi gian chay mo phong va du phong."
+            }
+            $validCandidateIds = @($election.candidates | ForEach-Object { [string]$_.id })
+            foreach ($candidateId in $candidateIds) {
+                if ($validCandidateIds -notcontains $candidateId) {
+                    throw "Candidate ID khong thuoc cuoc bau cu nay: $candidateId"
+                }
+            }
+            $preflightDone = $true
+            Write-Host "  Kiem tra cuoc bau cu OPEN, thoi gian va Candidate ID: OK" -ForegroundColor Green
+        }
         $eligibility = Invoke-Api -Uri "$apiBase/elections/$electionId/eligibility/me" -Headers $headers
         if (-not $eligibility.eligible) {
             throw "Tai khoan $($account.StudentCode) khong nam trong danh sach du dieu kien."
@@ -109,7 +129,7 @@ foreach ($account in $accounts) {
 Write-Host ""
 Write-Host "Da xac thuc 15 tai khoan va kiem tra du dieu kien." -ForegroundColor Green
 Write-Host "Luu y: 15 phieu se duoc ghi that vao co so du lieu cua cuoc bau cu nay."
-Write-Host "Hay dam bao day la cuoc bau cu THU NGHIEM, dang OPEN va con it nhat 5 phut."
+Write-Host "Hay dam bao day la cuoc bau cu THU NGHIEM, dang OPEN va con it nhat 6 phut."
 $confirm = Read-Host "Go CHAY_MO_PHONG de bat dau"
 if ($confirm -cne "CHAY_MO_PHONG") {
     foreach ($item in $accounts) { $item.Password = $null; $item.Token = $null }
