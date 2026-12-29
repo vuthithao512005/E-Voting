@@ -42,9 +42,11 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   }];
   // Tập trung vào 5 phút gần nhất để các phiếu mới không bị dồn sát mép phải
   // khi cuộc bầu cử đã diễn ra nhiều giờ.
-  const chartNow = Date.now();
+  // Trục thời gian bám theo ranh giới phút để nhãn HH:mm luôn khác nhau.
+  // Ví dụ 17:16:35 sẽ hiển thị các mốc 17:12, 17:13, ... 17:17.
   const windowMs = 5 * 60_000;
-  const windowStart = chartNow - windowMs;
+  const windowEnd = Math.floor(Date.now() / 60_000) * 60_000 + 60_000;
+  const windowStart = windowEnd - windowMs;
   let previousSnapshot: VoteSnapshot | undefined;
   for (const point of allSnapshots) {
     if (new Date(point.at).getTime() < windowStart) previousSnapshot = point;
@@ -72,7 +74,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const formatTime = (value: number) => new Date(value).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   const gridCount = maxVotes <= 5 ? maxVotes + 1 : 6;
   const gridValues = Array.from({ length: Math.max(2, gridCount) }, (_, index) => Math.round(maxVotes * (index / (Math.max(2, gridCount) - 1))));
-  const tickTimes = Array.from({ length: 6 }, (_, index) => windowStart + (index / 5) * windowMs);
+  const tickTimes = Array.from({ length: 6 }, (_, index) => windowStart + index * 60_000);
 
   const toggleCandidate = (candidateId: string) => {
     setHiddenCandidateIds(current => current.includes(candidateId)
