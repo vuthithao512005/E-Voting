@@ -140,3 +140,19 @@
 .vote-trend-tooltip-row i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
 .vote-trend-tooltip-row span { min-width: 0; flex: 1; color: #374151; overflow-wrap: anywhere; }
 .vote-trend-tooltip-row b { color: #111827; font-weight: 700; white-space: nowrap; }
+
+
+/* Đường nối của lượt phiếu mới được vẽ tiến về điểm dữ liệu mới, không nháy hoặc tải lại biểu đồ. */
+.vote-trend-live-segment {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: vote-trend-draw 1.8s cubic-bezier(.22,.61,.36,1) forwards;
+  filter: drop-shadow(0 0 2px currentColor);
+}
+@keyframes vote-trend-draw {
+  to { stroke-dashoffset: 0; }
+}
+.vote-trend-point:last-child {
+  transform-box: fill-box;
+  transform-origin: center;
+}

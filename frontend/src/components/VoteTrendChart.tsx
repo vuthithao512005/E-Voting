@@ -49,7 +49,12 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const bottom = 48;
   const plotWidth = chartWidth - left - right;
   const plotHeight = chartHeight - top - bottom;
-  const x = (index: number) => left + (snapshots.length <= 1 ? plotWidth / 2 : (index / (snapshots.length - 1)) * plotWidth);
+  const firstTimestamp = new Date(snapshots[0].at).getTime();
+  const lastTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
+  const elapsed = Math.max(1, lastTimestamp - firstTimestamp);
+  const x = (index: number) => left + (snapshots.length <= 1
+    ? plotWidth / 2
+    : ((new Date(snapshots[index].at).getTime() - firstTimestamp) / elapsed) * plotWidth);
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
   const formatTime = (value: string) => new Date(value).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   const gridCount = maxVotes <= 5 ? maxVotes + 1 : 6;
@@ -155,6 +160,18 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                   return (
                     <g key={candidate.id}>
                       <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="vote-trend-line" />
+                      {snapshots.length > 1 && (
+                        <path
+                          key={`${candidate.id}-${snapshots[snapshots.length - 1].at}`}
+                          d={`M ${x(snapshots.length - 2)} ${y(snapshots[snapshots.length - 2].votes[candidate.id] ?? 0)} L ${x(snapshots.length - 1)} ${y(snapshots[snapshots.length - 1].votes[candidate.id] ?? 0)}`}
+                          fill="none"
+                          stroke={color}
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                          className="vote-trend-live-segment"
+                          pathLength="1"
+                        />
+                      )}
                       {snapshots.map((point, index) => {
                         const pointX = x(index);
                         const pointY = y(point.votes[candidate.id] ?? 0);

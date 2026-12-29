@@ -1272,7 +1272,7 @@ function App() {
     };
 
     void refreshLiveResults();
-    const interval = window.setInterval(() => { void refreshLiveResults(); }, 5_000);
+    const interval = window.setInterval(() => { void refreshLiveResults(); }, 2_000);
     const handleVisibility = () => { if (document.visibilityState === "visible") void refreshLiveResults(); };
     document.addEventListener("visibilitychange", handleVisibility);
     return () => {

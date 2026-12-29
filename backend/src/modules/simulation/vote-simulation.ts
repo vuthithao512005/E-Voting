@@ -12,6 +12,10 @@ type SimulationResult = {
   results: Array<{ studentCode: string; status: "VOTED" | "SKIPPED" | "FAILED"; message?: string }>;
 };
 
+function wait(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 function deriveStudentPassword(fullName: string, studentCode: string): string {
   const normalizedName = fullName
     .normalize("NFD")
@@ -52,6 +56,16 @@ export async function runVoteSimulation(electionId: string): Promise<SimulationR
     if (!passwordMatches) {
       results.push({ studentCode: student.studentCode, status: "SKIPPED", message: "Mật khẩu hiện tại không khớp quy tắc mô phỏng." });
       continue;
+    }
+
+    // Trung bình 20 giây/lượt (ngẫu nhiên 10–30 giây), tương đương khoảng 3 phiếu/phút.
+    // Chờ trước từng phiếu hợp lệ để biểu đồ ghi nhận diễn biến rải đều theo thời gian.
+    await wait(randomInt(10_000, 30_001));
+    const currentElection = await prisma.election.findUnique({
+      where: { id: electionId }, select: { status: true, endAt: true }
+    });
+    if (!currentElection || currentElection.status !== "OPEN" || new Date() >= currentElection.endAt) {
+      break;
     }
 
     const token = jwt.sign(
