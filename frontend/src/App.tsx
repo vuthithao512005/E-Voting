@@ -165,49 +165,41 @@ function App() {
   async function startFiveMinuteObservation() {
     const selected = elections.find(item => item.id === observationElectionId);
     if (!selected || selected.status !== "OPEN") {
-      setActionError("Chỉ có thể bắt đầu theo dõi khi cuộc bầu cử đang ở trạng thái Đang diễn ra.");
+      setActionError("Chỉ có thể chạy mô phỏng khi cuộc bầu cử đang diễn ra.");
       return;
     }
+    const confirmed = window.confirm(
+      "XÁC NHẬN TẠO PHIẾU KIỂM THỬ\n\nHệ thống sẽ dùng quy tắc mật khẩu mô phỏng để xác thực từng sinh viên đủ điều kiện và gửi phiếu qua API bỏ phiếu thật. Các phiếu thành công sẽ được lưu vào cơ sở dữ liệu và không thể tự động hoàn tác. Bạn có chắc chắn muốn tiếp tục?"
+    );
+    if (!confirmed) return;
+
     setActionError("");
-    setObservationNow(Date.now());
-    setObservationCompleted(false);
-    const startedAt = Date.now();
     const token = sessionStorage.getItem("evoting_token");
     if (!token) {
       setActionError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
       return;
     }
     try {
-      const previewResponse = await fetch(`${API_URL}/api/elections/${selected.id}/simulation-preview`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store"
+      const response = await fetch(`${API_URL}/api/elections/${selected.id}/simulation-run`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ confirmation: "TAO_PHIEU_KIEM_THU" })
       });
-      const previewPayload = await previewResponse.json();
-      if (!previewResponse.ok) throw new Error(previewPayload.message || "Không thể kiểm tra danh sách đủ điều kiện mô phỏng.");
-      const preview = previewPayload.data;
-      const baseCandidates = Array.isArray(preview?.candidates) ? preview.candidates : [];
-      const availableStudents = Array.isArray(preview?.eligibleStudents) ? preview.eligibleStudents : [];
-      const eligibleCount = Number(preview?.eligibleUnvotedCount || availableStudents.length);
-      if (!baseCandidates.length) throw new Error("Cuộc bầu cử chưa có ứng viên. Chưa bắt đầu phiên mô phỏng.");
-      if (eligibleCount <= 0) throw new Error("Không còn sinh viên đủ điều kiện chưa bỏ phiếu để mô phỏng.");
-      const simulationCandidates = baseCandidates.map((candidate: any) => ({ ...candidate, votes: 0, percentage: 0 }));
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Không thể chạy mô phỏng bỏ phiếu.");
       setResultElectionId(selected.id);
-      setSimulationData({
-        candidates: simulationCandidates,
-        timeline: [{ at: new Date(startedAt).toISOString(), votes: Object.fromEntries(simulationCandidates.map((candidate: any) => [candidate.id, 0])) }],
-        remainingEligible: eligibleCount,
-        initialEligible: eligibleCount,
-        remainingStudents: availableStudents,
-        activity: []
-      });
-      const loadedResults = await loadElectionResults(selected.id, true);
-      if (!loadedResults) throw new Error("Không tải được dữ liệu cuộc bầu cử.");
-      setObservationEndsAt(startedAt + 5 * 60 * 1000);
-      setActiveSection("Báo cáo");
-    } catch (error) {
       setSimulationData(null);
-      setObservationEndsAt(null);
-      setActionError(error instanceof Error ? error.message : "Không thể bắt đầu phiên mô phỏng.");
+      setObservationElectionId(selected.id);
+      await loadElectionResults(selected.id, true);
+      const result = payload.data;
+      window.alert(
+        `Đã hoàn tất mô phỏng.\\nThành công: ${result.succeeded}\\nBỏ qua: ${result.skipped}\\nThất bại: ${result.failed}\\n\\nCác phiếu thành công đã được ghi vào dữ liệu bầu cử.`
+      );
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Không thể chạy mô phỏng bỏ phiếu.");
     }
   }
 
@@ -1984,11 +1976,11 @@ function App() {
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{"Biểu đồ và thống kê phiếu bầu"}</h3><p>{"Theo dõi số phiếu của từng ứng viên; cuộc bầu cử đang diễn ra tự cập nhật mỗi 5 giây."}</p></div></div>
                 <div className="panel-card" style={{ marginBottom: 18 }}>
-                  <div className="panel-heading"><div><h3>Phiên theo dõi kiểm thử · 5 phút</h3><p>Chạy dữ liệu phiếu giả lập trong 5 phút để kiểm tra biểu đồ. Không tạo tài khoản, không gửi phiếu và không thay đổi dữ liệu bầu cử thật.</p></div></div>
+                  <div className="panel-heading"><div><h3>Phiên theo dõi kiểm thử · 5 phút</h3><p>Tự động xác thực sinh viên đủ điều kiện và gửi phiếu qua API bỏ phiếu hiện có. Phiếu thành công được ghi vào dữ liệu bầu cử.</p></div></div>
                   <div className="form-actions">
-                    <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || Boolean(observationEndsAt)} onClick={startFiveMinuteObservation}>Bắt đầu giả lập 5 phút</button>
+                    <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || Boolean(observationEndsAt)} onClick={startFiveMinuteObservation}>Chạy mô phỏng bỏ phiếu</button>
                   </div>
-                  <p className="muted-note">Dữ liệu giả lập chỉ hiển thị trên biểu đồ, không được lưu vào cơ sở dữ liệu.</p>
+                  <p className="muted-note">Lưu ý: thao tác này tạo phiếu kiểm thử thật trong cơ sở dữ liệu và không có chức năng hoàn tác tự động.</p>
                   {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi phút.</p>}
                   {observationCompleted && !observationEndsAt && <p className="election-lock-notice">Phiên theo dõi 5 phút đã kết thúc.</p>}
                 </div>
