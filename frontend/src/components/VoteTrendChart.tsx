@@ -42,22 +42,14 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   }];
   // Tập trung vào 5 phút gần nhất để các phiếu mới không bị dồn sát mép phải
   // khi cuộc bầu cử đã diễn ra nhiều giờ.
-  // Trục thời gian bám theo ranh giới phút để nhãn HH:mm luôn khác nhau.
-  // Ví dụ 17:16:35 sẽ hiển thị các mốc 17:12, 17:13, ... 17:17.
-  const windowMs = 5 * 60_000;
-  const windowEnd = Math.floor(Date.now() / 60_000) * 60_000 + 60_000;
-  const windowStart = windowEnd - windowMs;
-  let previousSnapshot: VoteSnapshot | undefined;
-  for (const point of allSnapshots) {
-    if (new Date(point.at).getTime() < windowStart) previousSnapshot = point;
-    else break;
-  }
-  const recentSnapshots = allSnapshots.filter(point => new Date(point.at).getTime() >= windowStart);
-  const snapshots = [
-    ...(previousSnapshot ? [previousSnapshot] : []),
-    ...recentSnapshots
-  ];
-  if (snapshots.length === 0) snapshots.push(allSnapshots[allSnapshots.length - 1]);
+  // Hiển thị toàn bộ lịch sử từ lúc bắt đầu đến mốc dữ liệu mới nhất,
+  // không cắt bỏ các phiếu cũ theo một cửa sổ thời gian cố định.
+  const snapshots = [...allSnapshots].sort(
+    (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()
+  );
+  const firstTimestamp = new Date(snapshots[0].at).getTime();
+  const lastTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
+  const timeRange = Math.max(1, lastTimestamp - firstTimestamp);
   const maxVotes = Math.max(1, ...snapshots.flatMap(point => candidates.map(candidate => point.votes[candidate.id] ?? 0)));
   const chartWidth = 1000;
   const chartHeight = 340;
@@ -68,13 +60,19 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const plotWidth = chartWidth - left - right;
   const plotHeight = chartHeight - top - bottom;
   const x = (index: number) => left + Math.max(0, Math.min(1,
-    (new Date(snapshots[index].at).getTime() - windowStart) / windowMs
+    (new Date(snapshots[index].at).getTime() - firstTimestamp) / timeRange
   )) * plotWidth;
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
-  const formatTime = (value: number) => new Date(value).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  const formatTime = (value: number) => {
+    const date = new Date(value);
+    return timeRange >= 24 * 60 * 60_000
+      ? date.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+      : date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  };
   const gridCount = maxVotes <= 5 ? maxVotes + 1 : 6;
   const gridValues = Array.from({ length: Math.max(2, gridCount) }, (_, index) => Math.round(maxVotes * (index / (Math.max(2, gridCount) - 1))));
-  const tickTimes = Array.from({ length: 6 }, (_, index) => windowStart + index * 60_000);
+  // Sáu nhãn tối đa, phân bố đều trên toàn khoảng thời gian để không chồng lấn.
+  const tickTimes = Array.from({ length: 6 }, (_, index) => firstTimestamp + (index / 5) * timeRange);
 
   const toggleCandidate = (candidateId: string) => {
     setHiddenCandidateIds(current => current.includes(candidateId)
