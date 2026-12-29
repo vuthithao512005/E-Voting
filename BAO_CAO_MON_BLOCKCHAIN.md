@@ -71,7 +71,7 @@ Sau khi dán, thiết lập tài liệu theo đúng yêu cầu:
 | Bảng 2.3 | Thông tin cần lưu để theo dõi bản ghi Blockchain |
 | Bảng 2.4 | So sánh các phương án lưu trữ dữ liệu |
 | Bảng 3.1 | Thông tin môi trường triển khai |
-| Bảng 3.2 | So sánh đặc điểm Local EVM và Sepolia |
+| Bảng 3.2 | Kết quả kiểm thử Blockchain của hệ thống E-Voting |
 | Bảng 3.3 | Kết quả kiểm thử Blockchain đã ghi nhận |
 | Bảng 3.4 | Các giai đoạn xử lý một giao dịch ghi Commitment |
 | Bảng 3.5 | Tình huống lỗi và hướng xử lý |
@@ -473,16 +473,9 @@ Kết quả trên xác nhận phạm vi kiểm tra commitment thử nghiệm đ�
 
 **Hình 3.10: Kết quả truy vấn Commitment**
 
-**Bảng 3.2. So sánh đặc điểm Local EVM và Sepolia**
-| Tiêu chí | Local EVM | Sepolia |
-|---|---|---|
-| Chain ID | 31337 | 11155111 |
-| Phạm vi | Kiểm thử cục bộ | Testnet công khai |
-| Dữ liệu | Môi trường phát triển | Dữ liệu trên mạng thử nghiệm |
-| Explorer công khai | Không mặc định có | Có thể tra cứu bằng Sepolia Explorer |
-| Giá trị ETH | ETH thử nghiệm cục bộ | Sepolia ETH thử nghiệm |
+Hệ thống sử dụng Ethereum Sepolia làm mạng Blockchain để ghi nhận và tra cứu Commitment trong phần kiểm thử triển khai. Các thông tin hiển thị tại khu vực báo cáo/kiểm toán cần gắn với đúng mạng Sepolia, Chain ID 11155111 và địa chỉ hợp đồng ElectionAuditRegistry đã cấu hình. Local EVM chỉ được dùng khi phát triển hoặc kiểm thử hợp đồng trên máy cục bộ; không phải mạng ghi nhận kết quả Blockchain được trình bày trong phần này.
 
-Khi trang quản trị hiển thị lịch sử neo hoặc commitment, cần kiểm tra nguồn dữ liệu và mạng tương ứng. Việc có lịch sử ở một môi trường không đồng nghĩa commitment đã tồn tại trên môi trường còn lại.
+Khi trang quản trị hiển thị lịch sử neo hoặc Commitment, cần đối chiếu dữ liệu với mạng Ethereum Sepolia và hợp đồng đã cấu hình. Lịch sử kiểm thử trên Local EVM (nếu có) chỉ phục vụ phát triển cục bộ, không được dùng làm minh chứng cho giao dịch trên Sepolia.
 
 ## 3.4. Kiểm thử, kết quả và đánh giá
 
@@ -493,7 +486,7 @@ Khi trang quản trị hiển thị lịch sử neo hoặc commitment, cần ki�
 - Phân biệt trạng thái giao dịch và trạng thái dữ liệu hợp đồng.
 - Kiểm tra việc cấu hình sai mạng hoặc thiếu cấu hình.
 
-**Bảng 3.3. Kết quả kiểm thử Blockchain của hệ thống E-Voting**
+**Bảng 3.2. Kết quả kiểm thử Blockchain của hệ thống E-Voting**
 | STT | Nội dung kiểm thử | Kết quả ghi nhận | Ghi chú |
 |---:|---|---|---|
 | 1 | Nhận diện mạng Blockchain | Đã ghi nhận Chain ID 11155111 | Ethereum Sepolia |
@@ -504,7 +497,7 @@ Khi trang quản trị hiển thị lịch sử neo hoặc commitment, cần ki�
 | 6 | Kiểm thử toàn bộ luồng từ UI đến Sepolia | Chưa đủ minh chứng trong thông tin hiện có | Cần bổ sung video/log/ảnh chụp |
 | 7 | Đối chiếu tự động định kỳ | Chưa đủ minh chứng đang hoạt động | Cần xác nhận cấu hình worker |
 
-Kết quả đã ghi nhận cho thấy đề tài có thể kết nối môi trường Sepolia và thực hiện kiểm tra commitment thử nghiệm thông qua hợp đồng ElectionAuditRegistry. Việc phân biệt Chain ID giữa Local EVM và Sepolia là cần thiết để tránh truy vấn nhầm mạng.
+Kết quả đã ghi nhận cho thấy đề tài có thể kết nối Ethereum Sepolia và thực hiện kiểm tra Commitment thử nghiệm thông qua hợp đồng ElectionAuditRegistry. Local EVM chỉ đóng vai trò môi trường phát triển, kiểm thử cục bộ; các kết quả trong bảng này tập trung vào Sepolia.
 
 Tuy nhiên, kiểm tra một commitment thử nghiệm không thay thế cho kiểm thử toàn bộ hệ thống. Để đánh giá hoàn chỉnh cần thực hiện thêm kiểm thử đầu-cuối, kiểm thử lỗi RPC, giao dịch thất bại, sai địa chỉ hợp đồng, sai Chain ID, thiếu gas và trường hợp dữ liệu không khớp.
 
