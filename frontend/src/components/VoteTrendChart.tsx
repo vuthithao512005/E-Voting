@@ -94,7 +94,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const updateTooltip = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const chartX = ((event.clientX - rect.left) / rect.width) * chartWidth;
-    const index = snapshots.reduce((nearest, point, candidateIndex) =>
+    const index = snapshots.reduce((nearest, _point, candidateIndex) =>
       Math.abs(x(candidateIndex) - chartX) < Math.abs(x(nearest) - chartX) ? candidateIndex : nearest, 0);
     const point = snapshots[index];
     const visibleCandidates = candidates.filter(candidate => !hiddenCandidateIds.includes(candidate.id));
