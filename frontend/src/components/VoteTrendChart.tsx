@@ -33,8 +33,11 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const [hiddenCandidateIds, setHiddenCandidateIds] = useState<string[]>([]);
   const [activeTooltip, setActiveTooltip] = useState<ActiveTooltip | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [candidateFilter, setCandidateFilter] = useState<"ALL" | "TOP3">("ALL");
   const sortedCandidates = [...candidates].sort((a, b) => b.votes - a.votes);
-  const leader = sortedCandidates[0];
+  const leaderVotes = sortedCandidates[0]?.votes ?? 0;
+  const leaders = leaderVotes > 0 ? sortedCandidates.filter(candidate => candidate.votes === leaderVotes) : [];
+  const chartCandidates = candidateFilter === "TOP3" ? sortedCandidates.slice(0, 3) : candidates;
   const totalVotes = candidates.reduce((sum, candidate) => sum + candidate.votes, 0);
   const allSnapshots = timeline.length ? timeline : [{
     at: new Date().toISOString(),
@@ -120,7 +123,7 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
     const index = snapshots.reduce((nearest, _point, candidateIndex) =>
       Math.abs(x(candidateIndex) - chartX) < Math.abs(x(nearest) - chartX) ? candidateIndex : nearest, 0);
     const point = snapshots[index];
-    const visibleCandidates = candidates.filter(candidate => !hiddenCandidateIds.includes(candidate.id));
+    const visibleCandidates = chartCandidates.filter(candidate => !hiddenCandidateIds.includes(candidate.id));
     if (!point || visibleCandidates.length === 0) {
       setActiveIndex(null);
       setActiveTooltip(null);
@@ -147,8 +150,8 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
       <div className="vote-trend-summary">
         <div className="vote-trend-summary-item">
           <span className="vote-trend-summary-label">Ứng viên dẫn đầu</span>
-          <strong className="vote-trend-leader">{leader ? leader.fullName : "Chưa có dữ liệu"}</strong>
-          <small>{leader ? `${leader.votes.toLocaleString("vi-VN")} phiếu bầu` : "Chưa ghi nhận phiếu"}</small>
+          <strong className="vote-trend-leader">{leaders.length ? leaders.map(candidate => candidate.fullName).join(", ") : "Chưa có ứng viên dẫn đầu"}</strong>
+          <small>{leaders.length ? `${leaderVotes.toLocaleString("vi-VN")} phiếu bầu${leaders.length > 1 ? " · Đồng hạng" : ""}` : "Chưa ghi nhận phiếu"}</small>
         </div>
         <div className="vote-trend-summary-item">
           <span className="vote-trend-summary-label">Tổng số phiếu</span>
@@ -160,7 +163,16 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
       <section className="vote-trend-chart-section">
         <div className="vote-trend-chart-heading">
           <strong>Số phiếu theo thời gian</strong>
-          <span>Đơn vị: phiếu</span>
+          <div className="vote-trend-chart-controls">
+            <span>Đơn vị: phiếu</span>
+            <label className="vote-trend-filter-label">
+              Hiển thị
+              <select value={candidateFilter} onChange={event => { setCandidateFilter(event.target.value as "ALL" | "TOP3"); setActiveIndex(null); setActiveTooltip(null); }} aria-label="Lọc ứng viên trên biểu đồ">
+                <option value="ALL">Tất cả ứng viên</option>
+                <option value="TOP3">Top 3 ứng viên</option>
+              </select>
+            </label>
+          </div>
         </div>
         {candidates.length === 0 ? (
           <div className="vote-trend-empty">Chưa có dữ liệu ứng viên để hiển thị biểu đồ.</div>
@@ -196,7 +208,8 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
                     {formatTime(time)}
                   </text>
                 ))}
-                {candidates.map((candidate, candidateIndex) => {
+                {chartCandidates.map(candidate => {
+                  const candidateIndex = candidates.indexOf(candidate);
                   if (hiddenCandidateIds.includes(candidate.id)) return null;
                   const color = SERIES_COLORS[candidateIndex % SERIES_COLORS.length];
                   const path = snapshots.map((point, index) => `${index === 0 ? "M" : "L"} ${x(index)} ${y(point.votes[candidate.id] ?? 0)}`).join(" ");
@@ -252,7 +265,8 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
               )}
             </div>
             <div className="vote-trend-legend" aria-label="Chú giải ứng viên">
-              {candidates.map((candidate, index) => {
+              {chartCandidates.map(candidate => {
+                const index = candidates.indexOf(candidate);
                 const isHidden = hiddenCandidateIds.includes(candidate.id);
                 return (
                   <button
