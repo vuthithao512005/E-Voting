@@ -110,6 +110,7 @@ function App() {
   const [observationNow, setObservationNow] = useState(() => Date.now());
   const [observationCompleted, setObservationCompleted] = useState(false);
   const [studentWindowOpened, setStudentWindowOpened] = useState(false);
+  const [simulationData, setSimulationData] = useState<{ candidates: any[]; timeline: Array<{ at: string; votes: Record<string, number> }> } | null>(null);
 
   useEffect(() => {
     if (!observationEndsAt) return;
@@ -123,6 +124,31 @@ function App() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [observationEndsAt]);
+
+  useEffect(() => {
+    if (!observationEndsAt || !simulationData || simulationData.candidates.length === 0) return;
+    const simulationTimer = window.setInterval(() => {
+      setSimulationData(current => {
+        if (!current || Date.now() >= observationEndsAt) return current;
+        const nextVotes = { ...current.timeline[current.timeline.length - 1].votes };
+        const candidateIds = current.candidates.map(candidate => candidate.id);
+        const generatedVotes = 2 + Math.floor(Math.random() * 2);
+        for (let index = 0; index < generatedVotes; index += 1) {
+          const candidateId = candidateIds[Math.floor(Math.random() * candidateIds.length)];
+          nextVotes[candidateId] = (nextVotes[candidateId] || 0) + 1;
+        }
+        const total = Object.values(nextVotes).reduce((sum, count) => sum + count, 0);
+        return {
+          candidates: current.candidates.map(candidate => ({
+            ...candidate, votes: nextVotes[candidate.id] || 0,
+            percentage: total ? Number((((nextVotes[candidate.id] || 0) / total) * 100).toFixed(2)) : 0
+          })),
+          timeline: [...current.timeline, { at: new Date().toISOString(), votes: nextVotes }]
+        };
+      });
+    }, 25000);
+    return () => window.clearInterval(simulationTimer);
+  }, [observationEndsAt, Boolean(simulationData)]);
 
   function openStudentLoginWindow() {
     const opened = window.open(window.location.origin, "evoting-student-session");
@@ -139,7 +165,15 @@ function App() {
     setActionError("");
     setObservationNow(Date.now());
     setObservationCompleted(false);
-    setObservationEndsAt(Date.now() + 5 * 60 * 1000);
+    const startedAt = Date.now();
+    const baseCandidates = (electionResults?.election?.id === selected.id ? electionResults.candidates : []).length
+      ? electionResults.candidates : (selected.candidates || []);
+    const simulationCandidates = baseCandidates.map((candidate: any) => ({ ...candidate, votes: 0, percentage: 0 }));
+    setSimulationData(simulationCandidates.length ? {
+      candidates: simulationCandidates,
+      timeline: [{ at: new Date(startedAt).toISOString(), votes: Object.fromEntries(simulationCandidates.map((candidate: any) => [candidate.id, 0])) }]
+    } : null);
+    setObservationEndsAt(startedAt + 5 * 60 * 1000);
     setActiveSection("Báo cáo");
     void loadElectionResults(selected.id, true);
   }
@@ -1915,17 +1949,23 @@ function App() {
               {activeSection === "Báo cáo" && isAdmin && <section className="panel-card">
                 <div className="panel-heading"><div><h3>{"Biểu đồ và thống kê phiếu bầu"}</h3><p>{"Theo dõi số phiếu của từng ứng viên; cuộc bầu cử đang diễn ra tự cập nhật mỗi 5 giây."}</p></div></div>
                 <div className="panel-card" style={{ marginBottom: 18 }}>
-                  <div className="panel-heading"><div><h3>Phiên theo dõi kiểm thử · 5 phút</h3><p>Mở cửa sổ đăng nhập Student riêng, sau đó theo dõi số liệu trực tiếp tại trang Admin. Sinh viên tự đăng nhập và xác nhận lựa chọn của mình.</p></div></div>
+                  <div className="panel-heading"><div><h3>Phiên theo dõi kiểm thử · 5 phút</h3><p>Chạy dữ liệu phiếu giả lập trong 5 phút để kiểm tra biểu đồ. Không tạo tài khoản, không gửi phiếu và không thay đổi dữ liệu bầu cử thật.</p></div></div>
                   <div className="form-actions">
-                    <button type="button" className="secondary-button" onClick={openStudentLoginWindow}>Mở cửa sổ Student</button>
-                    <button type="button" className="primary-button" disabled={!resultElectionId || elections.find(item => item.id === resultElectionId)?.status !== "OPEN"} onClick={startFiveMinuteObservation}>Bắt đầu theo dõi 5 phút</button>
+                    <button type="button" className="primary-button" disabled={!observationElectionId || elections.find(item => item.id === observationElectionId)?.status !== "OPEN" || Boolean(observationEndsAt)} onClick={startFiveMinuteObservation}>Bắt đầu giả lập 5 phút</button>
                   </div>
+                  <p className="muted-note">Dữ liệu giả lập chỉ hiển thị trên biểu đồ, không được lưu vào cơ sở dữ liệu.</p>
                   {studentWindowOpened && <p className="election-inline-success" role="status">Đã mở cửa sổ Student. Đăng nhập bằng tài khoản sinh viên tại cửa sổ đó.</p>}
                   {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi 5 giây.</p>}
                   {observationCompleted && !observationEndsAt && <p className="election-lock-notice">Phiên theo dõi 5 phút đã kết thúc.</p>}
                 </div>
                 <div className="election-form">
-                  <label>Chọn cuộc bầu cử
+                  <label>Cuộc bầu cử dùng để giả lập
+                    <select value={observationElectionId} onChange={(e) => setObservationElectionId(e.target.value)} disabled={Boolean(observationEndsAt)}>
+                      <option value="">-- Chọn cuộc bầu cử đang diễn ra --</option>
+                      {elections.filter(item => item.status === "OPEN").map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                    </select>
+                  </label>
+                  <label>Cuộc bầu cử xem kết quả
                     <select value={resultElectionId} onChange={(e) => {
                       const electionId = e.target.value;
                       const selected = elections.find((item) => item.id === electionId);
@@ -1953,10 +1993,11 @@ function App() {
                     <article className="metric-card"><strong>{electionResults.summary.turnoutPercentage}%</strong><span className="metric-label">Tỷ lệ tham gia</span></article>
                   </div>
                   <VoteTrendChart
-                    candidates={electionResults.candidates}
-                    timeline={electionResults.timeline}
+                    candidates={observationElectionId === resultElectionId && simulationData && observationEndsAt ? simulationData.candidates : electionResults.candidates}
+                    timeline={observationElectionId === resultElectionId && simulationData && observationEndsAt ? simulationData.timeline : electionResults.timeline}
                     status={electionResults.election.status}
                   />
+                  {observationElectionId === resultElectionId && simulationData && observationEndsAt && <p className="election-inline-success">Đang hiển thị dữ liệu giả lập · {simulationData.candidates.reduce((sum: number, candidate: any) => sum + candidate.votes, 0)} phiếu mô phỏng · không ảnh hưởng kết quả thật.</p>}
                   <div className="panel-heading"><div><h3>Kết quả theo ứng viên</h3><p>{electionResults.election.title}</p></div><button type="button" className="secondary-button" onClick={() => {
                     const csvRows = [
                       ["Loại dữ liệu", "Nội dung", "Giá trị"],
