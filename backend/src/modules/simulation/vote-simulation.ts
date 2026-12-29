@@ -19,7 +19,7 @@ function deriveStudentPassword(fullName: string, studentCode: string): string {
     .replace(/[đĐ]/g, "d")
     .replace(/\s+/g, "")
     .toLowerCase();
-  const numericId = studentCode.match(/\d+/g)?.join("") ?? "";
+  const numericId = studentCode.match(/(\d+)$/)?.[1] ?? "";
   return `${normalizedName}${numericId}`;
 }
 
