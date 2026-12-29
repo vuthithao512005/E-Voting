@@ -649,6 +649,46 @@ router.get("/:id/eligibility/me", authenticate, async (req, res) => {
   });
 });
 
+// Mo phong chi duoc phep tren mot cuoc bau cu duoc chi dinh trong moi truong local/test.
+router.get("/:id/simulation-preview", authenticate, requireAdmin, async (req, res) => {
+  const electionId = getElectionId(req);
+  if (!electionId) return res.status(400).json({ message: "ID cuoc bau cu khong hop le." });
+  if (env.NODE_ENV === "production" || !env.VOTE_SIMULATION_ENABLED ||
+      !env.VOTE_SIMULATION_ELECTION_ID || env.VOTE_SIMULATION_ELECTION_ID !== electionId) {
+    return res.status(403).json({ message: "Mo phong bo phieu chua duoc bat cho cuoc bau cu nay." });
+  }
+
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+    select: {
+      id: true, title: true, status: true, startAt: true, endAt: true,
+      candidates: { select: { id: true, fullName: true } },
+      _count: { select: { eligibilities: true, participations: true, ballots: true } }
+    }
+  });
+  if (!election) return res.status(404).json({ message: "Khong tim thay cuoc bau cu." });
+  const eligibleUnvotedCount = await prisma.eligibility.count({
+    where: {
+      electionId,
+      student: { role: "STUDENT" },
+      studentId: { notIn: (await prisma.voteParticipation.findMany({
+        where: { electionId, studentId: { not: null } },
+        select: { studentId: true }
+      })).map(item => item.studentId!).filter(Boolean) }
+    }
+  });
+  return res.json({
+    data: {
+      id: election.id, title: election.title, status: election.status,
+      startAt: election.startAt, endAt: election.endAt,
+      candidates: election.candidates,
+      eligibleUnvotedCount,
+      participationCount: election._count.participations,
+      ballotCount: election._count.ballots
+    }
+  });
+});
+
 // Sinh vien bo phieu. Danh tinh chi duoc ghi trong VoteParticipation,
 // con Ballot khong chua studentId.
 router.post("/:id/vote", authenticate, async (req, res) => {
