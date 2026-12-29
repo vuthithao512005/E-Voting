@@ -107,6 +107,7 @@ function App() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [observationEndsAt, setObservationEndsAt] = useState<number | null>(null);
   const [observationNow, setObservationNow] = useState(() => Date.now());
+  const [observationCompleted, setObservationCompleted] = useState(false);
   const [studentWindowOpened, setStudentWindowOpened] = useState(false);
 
   useEffect(() => {
@@ -114,7 +115,10 @@ function App() {
     const timer = window.setInterval(() => {
       const now = Date.now();
       setObservationNow(now);
-      if (now >= observationEndsAt) setObservationEndsAt(null);
+      if (now >= observationEndsAt) {
+        setObservationEndsAt(null);
+        setObservationCompleted(true);
+      }
     }, 1000);
     return () => window.clearInterval(timer);
   }, [observationEndsAt]);
@@ -133,6 +137,7 @@ function App() {
     }
     setActionError("");
     setObservationNow(Date.now());
+    setObservationCompleted(false);
     setObservationEndsAt(Date.now() + 5 * 60 * 1000);
     setActiveSection("Báo cáo");
     void loadElectionResults(selected.id, true);
@@ -1916,7 +1921,7 @@ function App() {
                   </div>
                   {studentWindowOpened && <p className="election-inline-success" role="status">Đã mở cửa sổ Student. Đăng nhập bằng tài khoản sinh viên tại cửa sổ đó.</p>}
                   {observationEndsAt && <p className="election-inline-success" role="status">Đang theo dõi · còn {Math.max(0, Math.ceil((observationEndsAt - observationNow) / 1000))} giây. Biểu đồ được cập nhật tự động mỗi 5 giây.</p>}
-                  {!observationEndsAt && observationNow > Date.now() - 1000 && <p className="election-lock-notice">Phiên theo dõi đã kết thúc hoặc chưa được khởi chạy.</p>}
+                  {observationCompleted && !observationEndsAt && <p className="election-lock-notice">Phiên theo dõi 5 phút đã kết thúc.</p>}
                 </div>
                 <div className="election-form">
                   <label>Chọn cuộc bầu cử
