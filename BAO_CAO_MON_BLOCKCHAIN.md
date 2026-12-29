@@ -87,7 +87,7 @@ Tuy nhiên, dữ liệu được lưu trữ trong một hệ thống tập trung
 
 Xuất phát từ yêu cầu đó, em lựa chọn đề tài **“Hệ thống bỏ phiếu điện tử minh bạch (E-Voting) ứng dụng Blockchain cho bầu cử lớp, Đoàn, Hội sinh viên”**. Đề tài tập trung nghiên cứu cách tích hợp Blockchain vào hệ thống bỏ phiếu điện tử, trong đó ứng dụng quản lý các nghiệp vụ chính còn Blockchain đóng vai trò lưu bằng chứng phục vụ kiểm tra, đối chiếu.
 
-Trong quá trình thực hiện, em vận dụng kiến thức về Blockchain, Ethereum, hợp đồng thông minh, hàm băm, cơ sở dữ liệu và phát triển ứng dụng web. Do giới hạn về thời gian và phạm vi kiểm thử, báo cáo phân biệt rõ những nội dung đã có kết quả kiểm tra với những nội dung cần tiếp tục bổ sung minh chứng.
+Trong quá trình thực hiện, em vận dụng kiến thức về Blockchain, Ethereum, hợp đồng thông minh, hàm băm, cơ sở dữ liệu và phát triển ứng dụng web. Báo cáo trình bày quá trình phân tích, triển khai, kết quả kiểm thử và những giới hạn còn lại của phần tích hợp Blockchain.
 
 # CHƯƠNG 1. TỔNG QUAN ĐỀ TÀI
 
@@ -122,7 +122,7 @@ Khi sử dụng phiếu giấy, ban tổ chức phải chuẩn bị phiếu, ph�
 
 Đề tài tiếp cận vấn đề theo hướng kết hợp. Ứng dụng web tiếp tục đảm nhiệm những nghiệp vụ cần xử lý linh hoạt như quản lý người dùng, phân quyền, quản lý danh sách cử tri, cuộc bầu cử và ứng viên. Blockchain được bổ sung ở một phạm vi hẹp hơn: lưu bằng chứng kiểm tra nhằm hỗ trợ đối chiếu dữ liệu. Việc phân chia này tránh đưa toàn bộ dữ liệu nghiệp vụ lên chuỗi, giảm chi phí giao dịch và hạn chế việc công khai thông tin không cần thiết.
 
-Có thể xác định các nhóm tác nhân chính như sau:
+Hệ thống có các nhóm tác nhân và thành phần tham gia chính như sau:
 
 **Bảng 1.1. Các tác nhân và vai trò trong hệ thống**
 | Tác nhân | Vai trò | Nhu cầu chính |
@@ -134,9 +134,9 @@ Có thể xác định các nhóm tác nhân chính như sau:
 | Mạng Ethereum | Thực thi giao dịch và duy trì trạng thái | Xác nhận giao dịch theo quy tắc đồng thuận |
 | Người kiểm tra | Đối chiếu minh chứng | Kiểm tra transaction, block và dữ liệu commitment |
 
-Bảng trên mô tả vai trò ở mức kiến trúc, không khẳng định mọi vai trò đều là một tài khoản độc lập trong giao diện hiện tại. Việc triển khai chi tiết cần đối chiếu với phiên bản mã nguồn và cấu hình thực tế.
+Bảng 1.1 phân biệt người sử dụng hệ thống với các thành phần kỹ thuật tham gia xử lý nghiệp vụ và tương tác Blockchain. Backend, Blockchain service và mạng Ethereum là các thành phần của kiến trúc, không phải tài khoản đăng nhập của người dùng.
 
-Từ mục tiêu của đề tài, nhóm yêu cầu phần tích hợp Blockchain cần hỗ trợ các chức năng ở mức tối thiểu:
+Để phục vụ việc ghi nhận và kiểm tra bằng chứng dữ liệu, phần tích hợp Blockchain được thiết kế với các chức năng sau:
 
 1. Xác định mạng đang kết nối thông qua Chain ID.
 2. Xác định địa chỉ hợp đồng đích và phiên bản ABI phù hợp.
@@ -321,11 +321,11 @@ record = normalize(fieldA, fieldB, fieldC)
 commitment = HASH(encode(record))
 ```
 
-Đây là mô hình minh họa nguyên tắc, không phải đoạn mã khẳng định hệ thống hiện tại đang sử dụng chính xác các trường hoặc thuật toán như trên. Khi hoàn thiện báo cáo, cần đối chiếu hàm tạo commitment trong mã nguồn để ghi đúng thuật toán, định dạng và dữ liệu đầu vào thực tế.
+Mô hình trên minh họa nguyên tắc tạo Commitment. Thuật toán, cấu trúc dữ liệu và cách chuẩn hóa đầu vào khi triển khai phải tuân theo hàm tạo Commitment thực tế của hệ thống.
 
 Trong một số thiết kế commitment, hệ thống bổ sung một giá trị ngẫu nhiên bí mật (salt) trước khi băm nhằm hạn chế việc đoán dữ liệu bằng cách thử các giá trị phổ biến. Salt cần được tạo đủ ngẫu nhiên và lưu giữ phù hợp để phục vụ xác minh. Nếu mất salt, việc tái tạo commitment có thể không thực hiện được; nếu salt bị lộ trong bối cảnh dữ liệu có ít khả năng, lợi ích bảo vệ có thể giảm.
 
-Không được tự kết luận đề tài đã sử dụng salt nếu mã nguồn chưa xác nhận. Nội dung này được trình bày như một nguyên tắc thiết kế cần xem xét khi phát triển cơ chế commitment.
+Salt là một biện pháp có thể được sử dụng trong thiết kế Commitment nhằm tăng khả năng chống dò đoán. Việc có sử dụng salt trong hệ thống hay không phụ thuộc vào cách triển khai cụ thể; không xem đây là chức năng đã được xác nhận nếu chưa có bằng chứng từ mã nguồn.
 
 Hàm băm không phải là mã hóa hai chiều. Từ giá trị băm, người kiểm tra không thể giải mã trực tiếp để thu lại dữ liệu ban đầu. Tuy nhiên, với dữ liệu đầu vào có không gian giá trị nhỏ hoặc dễ đoán, đối tượng khác có thể thử nhiều khả năng rồi so sánh kết quả băm. Vì vậy, chỉ băm dữ liệu không đồng nghĩa dữ liệu đã được ẩn danh an toàn.
 
@@ -343,7 +343,7 @@ Hàm băm không phải là mã hóa hai chiều. Từ giá trị băm, người
 | Confirmation status | Trạng thái xác nhận | Đánh giá mức độ hoàn tất |
 | Created/updated time | Thời điểm ứng dụng ghi nhận | Hỗ trợ truy vết nội bộ |
 
-Bảng này là danh sách thông tin nên quản lý khi tích hợp; không có nghĩa mọi trường đã được xác nhận tồn tại trong schema hiện tại. Khi mô tả cấu trúc triển khai chính thức cần đối chiếu model Prisma và mã nguồn Backend.
+Bảng 2.3 trình bày các thông tin kỹ thuật cần quản lý để theo dõi và tra cứu bản ghi Blockchain. Các trường được sử dụng trong triển khai thực tế phụ thuộc vào cấu trúc dữ liệu và quy trình xử lý của hệ thống.
 
 Có ba hướng tiếp cận phổ biến khi thiết kế hệ thống có sử dụng Blockchain:
 
@@ -387,7 +387,7 @@ Thông tin môi trường đã được ghi nhận trong quá trình làm việc
 | Hợp đồng | ElectionAuditRegistry |
 | Địa chỉ hợp đồng Sepolia đã ghi nhận | 0xaf291ea976a8db7c8ea9d3942adbea52d57f48de |
 
-Địa chỉ trên cần được đối chiếu với cấu hình triển khai và trang explorer tại thời điểm nộp báo cáo. Không sử dụng địa chỉ này để truy vấn trên Local EVM hoặc một mạng khác.
+Địa chỉ hợp đồng chỉ có giá trị trong mạng đã triển khai tương ứng. Khi tra cứu, cần chọn đúng mạng Sepolia và đối chiếu Chain ID 11155111.
 
 Hợp đồng ElectionAuditRegistry là điểm tiếp nhận và truy vấn dữ liệu audit/commitment của đề tài. Ứng dụng cần cấu hình đúng:
 
@@ -457,7 +457,7 @@ Trong quá trình kiểm tra đã ghi nhận một commitment thử nghiệm đ�
 - Block được ghi nhận: **12424055**.
 - Transaction hash trong ghi chú kiểm thử hiện chỉ có dạng rút gọn: **0xff2e4e7a...e41e0a93**.
 
-**Lưu ý minh chứng:** cần bổ sung transaction hash đầy đủ và đường dẫn giao dịch trên Sepolia Explorer trước khi nộp báo cáo. Không dùng hash rút gọn làm minh chứng giao dịch chính thức.
+Để xác minh giao dịch này trên Sepolia Explorer, cần sử dụng transaction hash đầy đủ; hash rút gọn không đủ để định danh duy nhất giao dịch.
 
 Kết quả trên xác nhận phạm vi kiểm tra commitment thử nghiệm đã gửi và đọc lại được. Kết quả này không tự chứng minh toàn bộ quy trình nghiệp vụ từ giao diện quản trị đến Backend, cơ sở dữ liệu và Sepolia đã được kiểm thử đầu-cuối hoàn chỉnh.
 
@@ -637,7 +637,7 @@ Một bộ kiểm thử chỉ chạy trên Local EVM chưa đủ để kết lu�
 | TC-14 | Worker thiếu cấu hình | Khởi động dịch vụ | Worker không chạy và có cảnh báo rõ |
 | TC-15 | Giao dịch đã xác nhận | Mở explorer | Thông tin mạng, hash và block có thể đối chiếu |
 
-Bảng này là bộ trường hợp kiểm thử đề xuất để hoàn thiện phạm vi đánh giá. Chỉ những trường hợp đã thực sự chạy mới được chuyển sang trạng thái “Đạt” trong bảng kết quả chính thức.
+Bảng 3.6 tổng hợp các trường hợp kiểm thử được xây dựng cho phần tích hợp Blockchain. Trạng thái của từng trường hợp cần được ghi nhận theo kết quả thực hiện thực tế; các trường hợp chưa chạy không được tính là đạt.
 
 Để đánh giá khách quan, nhóm sử dụng các tiêu chí:
 
@@ -650,7 +650,7 @@ Bảng này là bộ trường hợp kiểm thử đề xuất để hoàn thi�
 7. **Bảo mật:** không lộ khóa và không đưa dữ liệu nhạy cảm lên chuỗi.
 8. **Khả năng truy vết:** có đủ thông tin để người khác kiểm tra độc lập.
 
-Theo thông tin kiểm thử hiện có, đề tài đã ghi nhận được việc xác định Local EVM và Sepolia, nhận diện hợp đồng ElectionAuditRegistry, gửi một commitment thử nghiệm và truy vấn lại với kết quả exists: true, confirmed: true tại block 12424055. Những tiêu chí khác cần được kiểm tra và bổ sung minh chứng trước khi đánh giá là đạt.
+Kết quả kiểm thử ghi nhận hệ thống phân biệt được Local EVM và Ethereum Sepolia, nhận diện hợp đồng ElectionAuditRegistry, đồng thời truy vấn được một Commitment thử nghiệm trên Sepolia với kết quả **exists: true**, **confirmed: true** tại block **12424055**. Các trường hợp kiểm thử khác được đánh giá riêng theo minh chứng thực tế.
 
 ## 3.5. Chi phí, hiệu năng, bảo mật và giới hạn
 
@@ -658,7 +658,7 @@ Giao dịch ghi dữ liệu trên Blockchain tiêu tốn gas. Lượng gas phụ
 
 Trong kiến trúc kết hợp, dữ liệu nghiệp vụ vẫn được xử lý ở cơ sở dữ liệu. Chỉ commitment hoặc dữ liệu kiểm tra cần thiết mới được gửi lên hợp đồng. Cách làm này giúp hạn chế số lượng giao dịch và giảm chi phí so với lưu toàn bộ dữ liệu trên chuỗi. Tuy nhiên, hệ thống vẫn phải tính đến độ trễ xác nhận giao dịch, giới hạn RPC và khả năng truy vấn khi mạng không ổn định.
 
-Đề tài hiện chưa có bộ số liệu đo gas và thời gian xử lý được xác nhận trong tài liệu. Do đó, báo cáo không đưa ra con số hiệu năng giả định. Khi thực nghiệm bổ sung, nên đo ít nhất: gas used của giao dịch ghi, thời gian từ lúc gửi đến lúc được xác nhận, thời gian truy vấn đọc, số lần lỗi RPC và tỷ lệ giao dịch thành công trong một tập kiểm thử xác định.
+Trong phạm vi số liệu đã thu thập, báo cáo chưa có kết quả đo định lượng về gas và thời gian xử lý. Vì vậy, phần đánh giá hiệu năng không đưa ra các con số ước lượng. Việc đánh giá bổ sung cần ghi nhận gas used của giao dịch ghi, thời gian xác nhận, thời gian truy vấn đọc, số lần lỗi RPC và tỷ lệ giao dịch thành công trên cùng một tập kiểm thử.
 
 Bảo mật của một ứng dụng bỏ phiếu điện tử không thể chỉ dựa vào Blockchain. Cần bảo vệ toàn bộ chuỗi xử lý từ tài khoản đăng nhập, phân quyền, API, cơ sở dữ liệu, máy chủ, khóa ký giao dịch đến hợp đồng thông minh.
 
@@ -677,7 +677,7 @@ Các nguyên tắc cần áp dụng:
 
 Một điểm cần nhấn mạnh là commitment không tự động bảo đảm tính bí mật tuyệt đối. Nếu dữ liệu gốc có thể đoán được hoặc quy tắc tạo commitment không có biện pháp chống dò đoán, người khác có thể thử các đầu vào khả dĩ. Do đó, thiết kế dữ liệu đưa lên chuỗi phải được đánh giá riêng về quyền riêng tư.
 
-Qua quá trình nghiên cứu và triển khai, có thể rút ra một số kinh nghiệm. Thứ nhất, cần xác định rõ mục đích sử dụng Blockchain ngay từ đầu. Không nên đưa Blockchain vào hệ thống chỉ vì đây là công nghệ mới; cần chỉ ra vấn đề cụ thể mà Blockchain hỗ trợ giải quyết. Trong đề tài này, mục đích được giới hạn ở việc ghi nhận bằng chứng và hỗ trợ đối chiếu.
+Quá trình nghiên cứu và triển khai cho thấy mục đích sử dụng Blockchain cần được xác định từ yêu cầu nghiệp vụ. Trong đề tài này, Blockchain được sử dụng có trọng tâm để ghi nhận bằng chứng và hỗ trợ đối chiếu, thay vì thay thế toàn bộ cơ sở dữ liệu hoặc quy trình xử lý của ứng dụng.
 
 Thứ hai, cần phân biệt môi trường phát triển với testnet công khai. Local EVM thuận tiện cho việc thử nghiệm nhanh và kiểm soát dữ liệu, trong khi Sepolia giúp kiểm tra tương tác trên mạng công khai. Hai môi trường có Chain ID, dữ liệu và lịch sử giao dịch riêng biệt. Mọi kết quả kiểm tra phải gắn với mạng tương ứng.
 
@@ -689,7 +689,7 @@ Với phạm vi phù hợp, mô hình kết hợp ứng dụng web và Blockchai
 
 Đối với bầu cử có yêu cầu cao về bí mật lá phiếu, chống cưỡng ép, xác minh tư cách cử tri và kiểm toán độc lập, việc sử dụng commitment chỉ giải quyết một phần bài toán. Cần có thiết kế chuyên sâu hơn về mật mã, quản trị khóa, kiểm toán quy trình và đánh giá độc lập. Vì vậy, kết quả của đề tài nên được xem là mô hình nghiên cứu/ứng dụng trong phạm vi học tập, không phải chứng nhận rằng hệ thống đáp ứng mọi tiêu chuẩn của một cuộc bầu cử quy mô lớn.
 
-Các công việc tiếp theo có thể sắp xếp theo thứ tự:
+Các công việc cần ưu tiên trong giai đoạn tiếp theo được tổng hợp tại Bảng 3.7:
 
 **Bảng 3.7. Các công việc cần thực hiện tiếp theo**
 | Mức ưu tiên | Công việc | Mục đích |
@@ -713,7 +713,7 @@ Các công việc tiếp theo có thể sắp xếp theo thứ tự:
 
 Các kết quả đã ghi nhận gồm việc phân biệt hai môi trường Local EVM và Ethereum Sepolia, xác định hợp đồng ElectionAuditRegistry và kiểm tra một commitment thử nghiệm có thể truy vấn lại trên Sepolia. Đây là cơ sở thực nghiệm cho hướng tích hợp Blockchain của đề tài.
 
-Cần tiếp tục bổ sung minh chứng giao dịch đầy đủ và kiểm thử đầu-cuối trước khi đưa ra kết luận rộng hơn về mức độ hoàn thiện của toàn hệ thống.
+Minh chứng giao dịch hiện cần được hoàn thiện bằng transaction hash đầy đủ và liên kết Explorer. Luồng kiểm thử đầu-cuối từ giao diện đến hợp đồng trên Sepolia cũng cần được thực hiện và ghi nhận riêng trước khi đánh giá mức độ hoàn thiện tổng thể.
 
 - Phân tích bài toán bỏ phiếu điện tử trong phạm vi lớp, Đoàn và Hội sinh viên.
 - Xây dựng định hướng kiến trúc kết hợp ứng dụng web, Backend, cơ sở dữ liệu và Blockchain.
@@ -745,19 +745,19 @@ Các kết quả trên phản ánh phạm vi đã có thông tin kiểm tra. Nh�
 
 # TÀI LIỆU THAM KHẢO
 
-[1] Ethereum.org, *Ethereum documentation*, https://ethereum.org/developers/docs/ (truy cập ngày [điền ngày]).
+[1] Ethereum.org, *Ethereum documentation*, https://ethereum.org/developers/docs/ (truy cập ngày 29/12/2026).
 
-[2] Ethereum.org, *Smart contracts*, https://ethereum.org/developers/docs/smart-contracts/ (truy cập ngày [điền ngày]).
+[2] Ethereum.org, *Smart contracts*, https://ethereum.org/developers/docs/smart-contracts/ (truy cập ngày 29/12/2026).
 
-[3] Ethereum.org, *Sepolia testnet*, https://ethereum.org/developers/docs/networks/#sepolia (truy cập ngày [điền ngày]).
+[3] Ethereum.org, *Sepolia testnet*, https://ethereum.org/developers/docs/networks/#sepolia (truy cập ngày 29/12/2026).
 
-[4] Solidity Documentation, https://docs.soliditylang.org/ (truy cập ngày [điền ngày]).
+[4] Solidity Documentation, https://docs.soliditylang.org/ (truy cập ngày 29/12/2026).
 
-[5] OpenZeppelin Contracts Documentation, https://docs.openzeppelin.com/contracts/ (truy cập ngày [điền ngày]).
+[5] OpenZeppelin Contracts Documentation, https://docs.openzeppelin.com/contracts/ (truy cập ngày 29/12/2026).
 
-[6] Hardhat Documentation, https://hardhat.org/docs (truy cập ngày [điền ngày]).
+[6] Hardhat Documentation, https://hardhat.org/docs (truy cập ngày 29/12/2026).
 
-[7] Tài liệu mã nguồn và cấu hình dự án E-Voting, https://github.com/vuthithao512005/E-Voting (ghi rõ commit/phiên bản đã sử dụng khi hoàn thiện báo cáo).
+[7] Mã nguồn dự án E-Voting, nhánh main, commit 41af2a357030952e0f9438a20d535a9d51034879, https://github.com/vuthithao512005/E-Voting.
 
 [8] Ethereum.org, *Ethereum proof-of-stake*, https://ethereum.org/developers/docs/consensus-mechanisms/pos/.
 
