@@ -47,12 +47,21 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   // khi cuộc bầu cử đã diễn ra nhiều giờ.
   // Hiển thị toàn bộ lịch sử từ lúc bắt đầu đến mốc dữ liệu mới nhất,
   // không cắt bỏ các phiếu cũ theo một cửa sổ thời gian cố định.
-  const snapshots = [...allSnapshots].sort(
+  const rawSnapshots = [...allSnapshots].sort(
     (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()
   );
-  const firstTimestamp = new Date(snapshots[0].at).getTime();
-  const lastTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
+  const firstTimestamp = new Date(rawSnapshots[0].at).getTime();
+  const lastTimestamp = new Date(rawSnapshots[rawSnapshots.length - 1].at).getTime();
   const timeRange = Math.max(1, lastTimestamp - firstTimestamp);
+
+  // Chỉ giữ mốc đầu tiên và các mốc thực sự phát sinh thay đổi phiếu.
+  // Nhờ đó không vẽ đoạn nằm ngang trong những khoảng thời gian không có lượt bầu mới.
+  const snapshots = rawSnapshots.filter((point, index) =>
+    index === 0 || candidates.some(candidate =>
+      (point.votes[candidate.id] ?? 0) !==
+      (rawSnapshots[index - 1].votes[candidate.id] ?? 0)
+    )
+  );
   const maxVotes = Math.max(1, ...snapshots.flatMap(point => candidates.map(candidate => point.votes[candidate.id] ?? 0)));
   const chartWidth = 1000;
   const chartHeight = 340;
@@ -63,29 +72,39 @@ export default function VoteTrendChart({ candidates, timeline = [], status }: Pr
   const plotWidth = chartWidth - left - right;
   const plotHeight = chartHeight - top - bottom;
 
-  // Nén các khoảng không phát sinh phiếu để chúng chỉ chiếm phần nhỏ trên trục thời gian.
+  // Các khoảng có phiếu mới được giữ theo thời gian thực; khoảng chờ sau mốc phiếu
+  // cuối cùng được nén mạnh để vùng có hoạt động chiếm phần lớn biểu đồ.
   const compressedPositions = [0];
   for (let index = 1; index < snapshots.length; index += 1) {
-    const previous = snapshots[index - 1];
-    const current = snapshots[index];
-    const elapsed = Math.max(0, new Date(current.at).getTime() - new Date(previous.at).getTime());
-    const hasNewVote = candidates.some(candidate =>
-      (current.votes[candidate.id] ?? 0) !== (previous.votes[candidate.id] ?? 0)
+    const elapsed = Math.max(0,
+      new Date(snapshots[index].at).getTime() - new Date(snapshots[index - 1].at).getTime()
     );
-    const segmentWidth = hasNewVote ? Math.max(elapsed, 80) : Math.max(30, Math.min(elapsed * 0.025, 1_500));
-    compressedPositions.push(compressedPositions[index - 1] + segmentWidth);
+    compressedPositions.push(compressedPositions[index - 1] + Math.max(elapsed, 80));
   }
-  const compressedRange = Math.max(1, compressedPositions[compressedPositions.length - 1]);
+  const lastEventTimestamp = new Date(snapshots[snapshots.length - 1].at).getTime();
+  const trailingElapsed = Math.max(0, lastTimestamp - lastEventTimestamp);
+  const trailingWidth = trailingElapsed > 0
+    ? Math.max(30, Math.min(trailingElapsed * 0.025, 1_500))
+    : 0;
+  const compressedRange = Math.max(1,
+    compressedPositions[compressedPositions.length - 1] + trailingWidth
+  );
   const x = (index: number) => left + (compressedPositions[index] / compressedRange) * plotWidth;
   const xAtTime = (timestamp: number) => {
-    if (snapshots.length === 1) return left + plotWidth / 2;
+    if (snapshots.length === 1 && trailingElapsed === 0) return left + plotWidth / 2;
+    if (timestamp <= new Date(snapshots[0].at).getTime()) return x(0);
+    if (timestamp >= lastEventTimestamp) {
+      const ratio = trailingElapsed === 0 ? 0 : (timestamp - lastEventTimestamp) / trailingElapsed;
+      const weighted = compressedPositions[compressedPositions.length - 1] + trailingWidth * ratio;
+      return left + (weighted / compressedRange) * plotWidth;
+    }
     const index = snapshots.findIndex(point => new Date(point.at).getTime() >= timestamp);
-    if (index < 0) return x(snapshots.length - 1);
-    if (index === 0) return x(0);
+    if (index <= 0) return x(0);
     const previousTime = new Date(snapshots[index - 1].at).getTime();
     const currentTime = new Date(snapshots[index].at).getTime();
     const ratio = currentTime === previousTime ? 0 : (timestamp - previousTime) / (currentTime - previousTime);
-    const weighted = compressedPositions[index - 1] + (compressedPositions[index] - compressedPositions[index - 1]) * ratio;
+    const weighted = compressedPositions[index - 1] +
+      (compressedPositions[index] - compressedPositions[index - 1]) * ratio;
     return left + (weighted / compressedRange) * plotWidth;
   };
   const y = (value: number) => top + plotHeight - (value / maxVotes) * plotHeight;
