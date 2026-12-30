@@ -1129,6 +1129,49 @@ router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, r
   const snapshotReferenceMatches = payload.snapshot.electionRef === anchor.electionRef;
   const snapshotVersionMatches = payload.snapshot.version === anchor.snapshotVersion;
   const offChainValid = snapshotReferenceMatches && snapshotVersionMatches && verifyAuditCommitment(payload, anchor.commitment);
+
+  // Rebuild the snapshot from current PostgreSQL records; do not trust the stored snapshot
+  // for this check. The original salt is used only to validate the historical commitment.
+  const currentElection = await prisma.election.findUnique({
+    where: { id: electionId },
+    select: { id: true, eligibleVoterCountSnapshot: true }
+  });
+  if (!currentElection) return res.status(404).json({ message: "Không tìm thấy cuộc bầu cử." });
+
+  const [eligibleCount, participationCount, ballotCount, groupedBallots, candidates] = await Promise.all([
+    currentElection.eligibleVoterCountSnapshot === null
+      ? prisma.eligibility.count({ where: { electionId } })
+      : Promise.resolve(currentElection.eligibleVoterCountSnapshot),
+    prisma.voteParticipation.count({ where: { electionId } }),
+    prisma.ballot.count({ where: { electionId } }),
+    prisma.ballot.groupBy({ by: ["candidateId"], where: { electionId }, _count: { _all: true } }),
+    prisma.candidate.findMany({
+      where: { electionId },
+      select: { id: true, candidateCode: true },
+      orderBy: { candidateCode: "asc" }
+    })
+  ]);
+  const aggregatedVoteCount = groupedBallots.reduce((sum, item) => sum + item._count._all, 0);
+  const candidateVotes = new Map(groupedBallots.map(item => [item.candidateId, item._count._all]));
+  const currentSnapshot = {
+    schema: "e-voting-result-snapshot",
+    version: anchor.snapshotVersion,
+    electionRef: anchor.electionRef,
+    summary: {
+      eligibleCount,
+      participationCount,
+      totalVotes: ballotCount,
+      turnoutPercentage: eligibleCount > 0 ? Number(((participationCount / eligibleCount) * 100).toFixed(2)) : 0
+    },
+    candidates: candidates.map(candidate => ({
+      candidateRef: createHash("sha256").update(candidate.candidateCode, "utf8").digest("hex"),
+      votes: candidateVotes.get(candidate.id) ?? 0
+    }))
+  };
+  const currentDataMatches = participationCount === ballotCount &&
+    aggregatedVoteCount === ballotCount &&
+    canonicalJson(currentSnapshot) === canonicalJson(payload.snapshot);
+
   const onChain = await readOnChainElectionCommitment({
     rpcUrl: env.AUDIT_RPC_URL!,
     chainId: env.AUDIT_CHAIN_ID!,
@@ -1141,8 +1184,9 @@ router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, r
   return res.json({
     data: {
       offChainValid,
+      currentDataMatches,
       onChainMatches,
-      verified: anchor.status === "CONFIRMED" && offChainValid && onChainMatches,
+      verified: anchor.status === "CONFIRMED" && offChainValid && currentDataMatches && onChainMatches,
       status: anchor.status,
       electionRef: anchor.electionRef,
       commitment: anchor.commitment,
