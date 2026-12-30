@@ -1168,9 +1168,11 @@ router.get("/:id/audit-anchor/verify", authenticate, requireAdmin, async (req, r
       votes: candidateVotes.get(candidate.id) ?? 0
     }))
   };
+  const currentCommitment = createAuditCommitment(currentSnapshot, payload.salt);
   const currentDataMatches = participationCount === ballotCount &&
     aggregatedVoteCount === ballotCount &&
-    canonicalJson(currentSnapshot) === canonicalJson(payload.snapshot);
+    canonicalJson(currentSnapshot) === canonicalJson(payload.snapshot) &&
+    currentCommitment.toLowerCase() === anchor.commitment.toLowerCase();
 
   const onChain = await readOnChainElectionCommitment({
     rpcUrl: env.AUDIT_RPC_URL!,
