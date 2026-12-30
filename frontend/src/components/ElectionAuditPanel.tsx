@@ -22,6 +22,7 @@ type AuditAnchor = {
 };
 type AuditVerification = {
   offChainValid: boolean;
+  currentDataMatches: boolean;
   onChainMatches: boolean;
   verified: boolean;
   status: AuditStatus;
@@ -135,8 +136,10 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
       if (action === "verify") {
         setVerification(data.data as AuditVerification);
         setMessage(data.data?.verified
-          ? "Commitment hợp lệ và đã được xác nhận trên Blockchain."
-          : "Đã hoàn tất đối chiếu. Hãy kiểm tra trạng thái off-chain và on-chain bên dưới.");
+          ? "Dữ liệu hiện tại khớp snapshot đã neo và Commitment đã được xác nhận trên Blockchain."
+          : data.data?.currentDataMatches === false
+            ? "Phát hiện dữ liệu PostgreSQL hiện tại khác snapshot đã neo. Kết quả xác minh không đạt."
+            : "Đã hoàn tất đối chiếu. Hãy kiểm tra các trạng thái bên dưới.");
       } else {
         setVerification(null);
         setMessage(data.message || "Đã cập nhật trạng thái kiểm toán.");
@@ -224,8 +227,12 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
       {verification && <div className="audit-verification-result">
         <strong>{"Kết quả đối chiếu"}</strong>
         <div className="audit-check-row">
-          <span>{"Snapshot + salt khớp commitment đã lưu"}</span>
+          <span>{"Snapshot gốc + salt khớp commitment đã lưu"}</span>
           <b className={verification.offChainValid ? "audit-check-pass" : "audit-check-fail"}>{verification.offChainValid ? "Đạt" : "Không đạt"}</b>
+        </div>
+        <div className="audit-check-row">
+          <span>{"Commitment tính từ dữ liệu hiện tại khớp mã đã neo"}</span>
+          <b className={verification.currentDataMatches ? "audit-check-pass" : "audit-check-fail"}>{verification.currentDataMatches ? "Đạt" : "Không đạt"}</b>
         </div>
         <div className="audit-check-row">
           <span>{"Commitment trên Blockchain khớp"}</span>
@@ -235,7 +242,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
           <span>{"Đã xác nhận đủ điều kiện"}</span>
           <b className={verification.verified ? "audit-check-pass" : "audit-check-fail"}>{verification.verified ? "Đã xác minh" : "Chưa xác minh"}</b>
         </div>
-        <small>{"Snapshot và salt không được hiển thị trên giao diện. Kết quả này chỉ xác nhận tính nhất quán của commitment, không chứng minh toàn bộ quá trình kiểm phiếu chính xác hoặc ẩn danh."}</small>
+        <small>{"Snapshot và salt không được hiển thị trên giao diện. Kết quả đối chiếu kiểm tra dữ liệu hiện tại so với snapshot đã neo; không chứng minh toàn bộ quá trình kiểm phiếu chính xác hoặc ẩn danh."}</small>
       </div>}
     </>}
     <p className="muted-note audit-privacy-note">{"Không lưu lá phiếu, mã sinh viên hoặc lựa chọn từng cử tri lên Blockchain. Không hiển thị salt hoặc dữ liệu giải mã trong giao diện."}</p>

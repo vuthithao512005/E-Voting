@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 
 const baseUrl = "http://127.0.0.1:5173";
 const apiUrl = "http://127.0.0.1:3000";
@@ -525,10 +526,67 @@ try {
   const verifyBody = await verifyResponse.json();
   assert.equal(verifyBody.data.verified, true);
   assert.equal(verifyBody.data.offChainValid, true);
+  assert.equal(verifyBody.data.currentDataMatches, true,
+    "A freshly rebuilt PostgreSQL result snapshot must match the anchored commitment.");
   assert.equal(verifyBody.data.onChainMatches, true);
-  await adminPage.getByText("Commitment hợp lệ và đã được xác nhận trên Blockchain.", { exact: true }).waitFor();
+  await adminPage.getByText("Dữ liệu hiện tại khớp snapshot đã neo và Commitment đã được xác nhận trên Blockchain.", { exact: true }).waitFor();
   await adminPage.getByText("Đã xác minh", { exact: true }).waitFor();
-  console.log("PASS real Admin Blockchain audit workflow: publish commitment, read confirmed anchor, verify off-chain and on-chain match");
+
+  // Tamper with one disposable test ballot, verify the live PostgreSQL snapshot is rejected,
+  // then restore the exact row and verify that the original commitment passes again.
+  const backendRequire = createRequire(new URL("../../backend/package.json", import.meta.url));
+  const { Client } = backendRequire("pg");
+  const auditTestDb = new Client({ connectionString: process.env.DATABASE_URL });
+  await auditTestDb.connect();
+  const ballotResult = await auditTestDb.query(
+    'SELECT "id", "electionId", "candidateId", "createdAt" FROM "Ballot" WHERE "electionId" = $1 LIMIT 1',
+    [adminCreatedElectionId]
+  );
+  const originalBallot = ballotResult.rows[0];
+  assert.ok(originalBallot, "The disposable E2E election must contain a ballot to test live-data mismatch.");
+  try {
+    await auditTestDb.query('DELETE FROM "Ballot" WHERE "id" = $1', [originalBallot.id]);
+    const mismatchVerifyResponse = await adminPage.request.get(
+      apiUrl + "/api/elections/" + adminCreatedElectionId + "/audit-anchor/verify",
+      { headers: { authorization: "Bearer " + adminToken } }
+    );
+    assert.equal(mismatchVerifyResponse.status(), 200);
+    const mismatchVerifyBody = await mismatchVerifyResponse.json();
+    assert.equal(mismatchVerifyBody.data.offChainValid, true,
+      "The original encrypted snapshot and salt must remain valid after live DB tampering.");
+    assert.equal(mismatchVerifyBody.data.currentDataMatches, false,
+      "A changed PostgreSQL ballot set must not match the anchored snapshot.");
+    assert.equal(mismatchVerifyBody.data.onChainMatches, true,
+      "The original on-chain commitment must remain unchanged.");
+    assert.equal(mismatchVerifyBody.data.verified, false,
+      "Verification must fail when current PostgreSQL data differs from the anchored snapshot.");
+
+    await adminPage.getByRole("button", { name: "Xác minh commitment" }).click();
+    await adminPage.getByText("Phát hiện dữ liệu PostgreSQL hiện tại khác snapshot đã neo. Kết quả xác minh không đạt.", { exact: true }).waitFor();
+    const currentDataCheck = adminPage.locator(".audit-verification-result .audit-check-row").nth(1);
+    await currentDataCheck.getByText("Không đạt", { exact: true }).waitFor();
+  } finally {
+    await auditTestDb.query(
+      'INSERT INTO "Ballot" ("id", "electionId", "candidateId", "createdAt") VALUES ($1, $2, $3, $4)',
+      [originalBallot.id, originalBallot.electionId, originalBallot.candidateId, originalBallot.createdAt]
+    );
+    await auditTestDb.end();
+  }
+
+  const restoredVerifyResponse = await adminPage.request.get(
+    apiUrl + "/api/elections/" + adminCreatedElectionId + "/audit-anchor/verify",
+    { headers: { authorization: "Bearer " + adminToken } }
+  );
+  assert.equal(restoredVerifyResponse.status(), 200);
+  const restoredVerifyBody = await restoredVerifyResponse.json();
+  assert.equal(restoredVerifyBody.data.currentDataMatches, true,
+    "Restoring the exact PostgreSQL ballot row must restore a matching live snapshot.");
+  assert.equal(restoredVerifyBody.data.verified, true,
+    "The original commitment must verify again after the test data is restored.");
+
+  await adminPage.getByRole("button", { name: "Xác minh commitment" }).click();
+  await adminPage.getByText("Dữ liệu hiện tại khớp snapshot đã neo và Commitment đã được xác nhận trên Blockchain.", { exact: true }).waitFor();
+  console.log("PASS real Admin Blockchain audit workflow: unchanged data passes, tampered PostgreSQL data fails, restored data passes again without changing the on-chain commitment");
 } finally {
   await adminPage.close();
   await browser.close();
