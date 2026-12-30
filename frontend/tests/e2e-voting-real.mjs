@@ -525,10 +525,12 @@ try {
   const verifyBody = await verifyResponse.json();
   assert.equal(verifyBody.data.verified, true);
   assert.equal(verifyBody.data.offChainValid, true);
+  assert.equal(verifyBody.data.currentDataMatches, true,
+    "A freshly rebuilt PostgreSQL result snapshot must match the anchored commitment.");
   assert.equal(verifyBody.data.onChainMatches, true);
-  await adminPage.getByText("Commitment hợp lệ và đã được xác nhận trên Blockchain.", { exact: true }).waitFor();
+  await adminPage.getByText("Dữ liệu hiện tại khớp snapshot đã neo và Commitment đã được xác nhận trên Blockchain.", { exact: true }).waitFor();
   await adminPage.getByText("Đã xác minh", { exact: true }).waitFor();
-  console.log("PASS real Admin Blockchain audit workflow: publish commitment, read confirmed anchor, verify off-chain and on-chain match");
+  console.log("PASS real Admin Blockchain audit workflow: publish commitment, rebuild current PostgreSQL snapshot, verify off-chain/current-data/on-chain match");
 } finally {
   await adminPage.close();
   await browser.close();
