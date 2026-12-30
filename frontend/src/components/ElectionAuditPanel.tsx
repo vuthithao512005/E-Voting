@@ -22,6 +22,7 @@ type AuditAnchor = {
 };
 type AuditVerification = {
   offChainValid: boolean;
+  currentDataMatches: boolean;
   onChainMatches: boolean;
   verified: boolean;
   status: AuditStatus;
@@ -224,8 +225,12 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
       {verification && <div className="audit-verification-result">
         <strong>{"Kết quả đối chiếu"}</strong>
         <div className="audit-check-row">
-          <span>{"Snapshot + salt khớp commitment đã lưu"}</span>
+          <span>{"Snapshot gốc + salt khớp commitment đã lưu"}</span>
           <b className={verification.offChainValid ? "audit-check-pass" : "audit-check-fail"}>{verification.offChainValid ? "Đạt" : "Không đạt"}</b>
+        </div>
+        <div className="audit-check-row">
+          <span>{"Dữ liệu PostgreSQL hiện tại khớp snapshot đã neo"}</span>
+          <b className={verification.currentDataMatches ? "audit-check-pass" : "audit-check-fail"}>{verification.currentDataMatches ? "Đạt" : "Không đạt"}</b>
         </div>
         <div className="audit-check-row">
           <span>{"Commitment trên Blockchain khớp"}</span>
