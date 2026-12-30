@@ -535,15 +535,17 @@ try {
   // Tamper with one disposable test ballot, verify the live PostgreSQL snapshot is rejected,
   // then restore the exact row and verify that the original commitment passes again.
   const backendRequire = createRequire(new URL("../../backend/package.json", import.meta.url));
-  const { PrismaClient } = backendRequire("@prisma/client");
-  const auditTestPrisma = new PrismaClient();
-  const originalBallot = await auditTestPrisma.ballot.findFirst({
-    where: { electionId: adminCreatedElectionId },
-    select: { id: true, electionId: true, candidateId: true, createdAt: true }
-  });
+  const { Client } = backendRequire("pg");
+  const auditTestDb = new Client({ connectionString: process.env.DATABASE_URL });
+  await auditTestDb.connect();
+  const ballotResult = await auditTestDb.query(
+    'SELECT "id", "electionId", "candidateId", "createdAt" FROM "Ballot" WHERE "electionId" = $1 LIMIT 1',
+    [adminCreatedElectionId]
+  );
+  const originalBallot = ballotResult.rows[0];
   assert.ok(originalBallot, "The disposable E2E election must contain a ballot to test live-data mismatch.");
   try {
-    await auditTestPrisma.ballot.delete({ where: { id: originalBallot.id } });
+    await auditTestDb.query('DELETE FROM "Ballot" WHERE "id" = $1', [originalBallot.id]);
     const mismatchVerifyResponse = await adminPage.request.get(
       apiUrl + "/api/elections/" + adminCreatedElectionId + "/audit-anchor/verify",
       { headers: { authorization: "Bearer " + adminToken } }
@@ -564,8 +566,11 @@ try {
     const currentDataCheck = adminPage.locator(".audit-verification-result .audit-check-row").nth(1);
     await currentDataCheck.getByText("Không đạt", { exact: true }).waitFor();
   } finally {
-    await auditTestPrisma.ballot.create({ data: originalBallot });
-    await auditTestPrisma.$disconnect();
+    await auditTestDb.query(
+      'INSERT INTO "Ballot" ("id", "electionId", "candidateId", "createdAt") VALUES ($1, $2, $3, $4)',
+      [originalBallot.id, originalBallot.electionId, originalBallot.candidateId, originalBallot.createdAt]
+    );
+    await auditTestDb.end();
   }
 
   const restoredVerifyResponse = await adminPage.request.get(
