@@ -231,7 +231,7 @@ export default function ElectionAuditPanel({ token, electionId, electionTitle }:
           <b className={verification.offChainValid ? "audit-check-pass" : "audit-check-fail"}>{verification.offChainValid ? "Đạt" : "Không đạt"}</b>
         </div>
         <div className="audit-check-row">
-          <span>{"Dữ liệu PostgreSQL hiện tại khớp snapshot đã neo"}</span>
+          <span>{"Commitment tính từ dữ liệu hiện tại khớp mã đã neo"}</span>
           <b className={verification.currentDataMatches ? "audit-check-pass" : "audit-check-fail"}>{verification.currentDataMatches ? "Đạt" : "Không đạt"}</b>
         </div>
         <div className="audit-check-row">
