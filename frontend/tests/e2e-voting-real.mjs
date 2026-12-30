@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 
 const baseUrl = "http://127.0.0.1:5173";
 const apiUrl = "http://127.0.0.1:3000";
@@ -533,7 +534,8 @@ try {
 
   // Tamper with one disposable test ballot, verify the live PostgreSQL snapshot is rejected,
   // then restore the exact row and verify that the original commitment passes again.
-  const { PrismaClient } = await import("../../backend/node_modules/@prisma/client/index.js");
+  const backendRequire = createRequire(new URL("../../backend/package.json", import.meta.url));
+  const { PrismaClient } = backendRequire("@prisma/client");
   const auditTestPrisma = new PrismaClient();
   const originalBallot = await auditTestPrisma.ballot.findFirst({
     where: { electionId: adminCreatedElectionId },
